@@ -83,9 +83,11 @@ test.describe.serial("Trượt, kháng nghị và quyền duyệt", () => {
     await expect(page.locator("video")).toHaveCount(0);
   });
 
-  test("cả 3 chấm Chưa đạt → trượt, level giữ nguyên", async ({ browser }) => {
+  test("2 người cùng chấm Chưa đạt → trượt, level giữ nguyên", async ({ browser }) => {
     test.skip(!proofId, "Bước nộp chưa chạy được");
     for (const reviewer of await assignedReviewerHandles(proofId)) {
+      // D77: đủ 2 phiếu trùng nhau là chốt, lượt duyệt còn lại được đóng.
+      if ((await proofRow(proofId))?.status === "failed") break;
       const assignmentId = await assignmentIdFor(proofId, reviewer);
       await reviewViaUi(browser, { reviewer, assignmentId: assignmentId!, verdict: "fail", submitter: SUBMITTER });
     }

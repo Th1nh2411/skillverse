@@ -12,7 +12,9 @@ import { reviewViaUi, submitProofViaUi, uniqueVideo } from "./helpers/proof";
  * → finalizeProof chốt: người nộp thấy Lên cấp, user_skills.level = 4.
  * Chạy tuần tự trong một describe (serial) vì các bước phụ thuộc nhau.
  */
-test.describe.serial("Nộp bằng chứng → 3 người duyệt Đạt → Lên cấp", () => {
+const DECIDED = new Set(["passed", "failed", "expired", "removed"]);
+
+test.describe.serial("Nộp bằng chứng → 2 người đồng ý Đạt → Lên cấp", () => {
   const SUBMITTER = { handle: "minhhoang" as const, displayName: "Minh Hoàng" };
   const SKILL = { slug: "that-nut-day", name: "Thắt nút dây" };
   let proofId = "";
@@ -34,11 +36,11 @@ test.describe.serial("Nộp bằng chứng → 3 người duyệt Đạt → Lê
     expect(await userSkillLevel(SUBMITTER.handle, SKILL.slug)).toBe(3);
   });
 
-  test("trạng thái bằng chứng của tôi: tiến độ 0/3, video là URL ký có hạn", async ({ page }) => {
+  test("trạng thái bằng chứng của tôi: tiến độ 0/2, video là URL ký có hạn", async ({ page }) => {
     test.skip(!proofId, "Bước nộp chưa chạy được");
     await loginAs(page, SUBMITTER.handle);
     await gotoScreen(page, `/proofs/${proofId}`, "Trạng thái bằng chứng");
-    await expect(page.getByText(/0\s*\/\s*3 người đã duyệt/).first()).toBeVisible();
+    await expect(page.getByText(/0\s*\/\s*2 người đã duyệt/).first()).toBeVisible();
     const src = await page.locator("video").first().getAttribute("src").catch(() => null);
     const source = src ?? (await page.locator("video source").first().getAttribute("src").catch(() => null));
     if (source) {
@@ -64,18 +66,23 @@ test.describe.serial("Nộp bằng chứng → 3 người duyệt Đạt → Lê
     await expectBasicA11y(page, "Hàng đợi duyệt");
   });
 
-  test("3 người duyệt chấm Đạt", async ({ browser }) => {
+  test("người duyệt chấm Đạt: đủ 2 người đồng ý (hoặc 1 người tin cậy) là chốt", async ({ browser }) => {
     test.skip(!proofId, "Bước nộp chưa chạy được");
     const reviewers = await assignedReviewerHandles(proofId);
     expect(reviewers.length).toBe(3);
-    for (const [i, reviewer] of reviewers.entries()) {
+    let votes = 0;
+    for (const reviewer of reviewers) {
+      // D77: chốt ngay khi đủ phiếu đồng ý → lượt duyệt còn lại được đóng, không chấm tiếp.
+      if (DECIDED.has((await proofRow(proofId))?.status ?? "")) break;
       const assignmentId = await assignmentIdFor(proofId, reviewer);
       await reviewViaUi(browser, { reviewer, assignmentId: assignmentId!, verdict: "pass", submitter: SUBMITTER });
-      if (i < reviewers.length - 1) {
+      votes += 1;
+      if (!DECIDED.has((await proofRow(proofId))?.status ?? "")) {
         // Chưa đủ phiếu: level KHÔNG được đổi
         expect(await userSkillLevel(SUBMITTER.handle, SKILL.slug)).toBe(3);
       }
     }
+    expect(votes, "Không cần cả 3 người duyệt nữa").toBeLessThanOrEqual(2);
     await expect.poll(async () => (await proofRow(proofId))?.status, { timeout: 15_000 }).toBe("passed");
     await expect.poll(() => userSkillLevel(SUBMITTER.handle, SKILL.slug)).toBe(4);
   });

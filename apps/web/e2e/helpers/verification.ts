@@ -37,11 +37,18 @@ export async function submitProofViaApi(
   return out.proofId;
 }
 
-/** Mọi người được phân công chấm cùng một kết luận; trả về danh sách handle người duyệt. */
+/**
+ * Người được phân công lần lượt chấm cùng một kết luận cho tới khi bằng chứng được chốt
+ * (D77: 2 phiếu trùng nhau hoặc 1 người duyệt tin cậy); trả về danh sách handle ĐÃ chấm.
+ */
 export async function reviewAllViaApi(request: APIRequestContext, proofId: string, verdict: "pass" | "fail"): Promise<string[]> {
   const reviewers = await assignedReviewerHandles(proofId);
   expect(reviewers.length, "Phải có 3 người được phân công").toBe(3);
+  const voted: string[] = [];
   for (const reviewer of reviewers) {
+    const row = await e2eDb().proof.findUnique({ where: { id: proofId }, select: { status: true } });
+    if (row && row.status !== "pending" && row.status !== "in_review") break;
+    voted.push(reviewer);
     const assignmentId = await assignmentIdFor(proofId, reviewer);
     const token = await devToken(request, reviewer);
     const task = await trpcQuery(request, token, "review.task", { assignmentId });
@@ -55,7 +62,7 @@ export async function reviewAllViaApi(request: APIRequestContext, proofId: strin
     });
     expect(res.status, res.raw.slice(0, 300)).toBe(200);
   }
-  return reviewers;
+  return voted;
 }
 
 /** Số dòng của các bảng không được phép mất bản ghi (để chứng minh "không xóa gì"). */

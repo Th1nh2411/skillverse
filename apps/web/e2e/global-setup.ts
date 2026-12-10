@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { E2E_BASE_URL, e2eEnv } from "./env";
+import { closeE2eDb, e2eDb } from "./helpers/db";
 
 /**
  * Trước mỗi lượt chạy e2e:
@@ -16,9 +17,23 @@ export default async function globalSetup(): Promise<void> {
     const run = (args: string[]) =>
       execFileSync("pnpm", args, { cwd: dbDir, env, stdio: ["ignore", "inherit", "inherit"] });
     run(["exec", "prisma", "migrate", "deploy"]);
+    await clearGrowthTables();
     run(["run", "seed"]);
   }
   if (process.env.E2E_SKIP_WARMUP !== "1") await warmUp();
+}
+
+/**
+ * Bảng của giai đoạn tăng trưởng (sự kiện đo lường, giới hạn tần suất, mã đăng nhập) trỏ tới users nhưng
+ * SEED_RESET chưa xóa chúng → xóa trước để lượt seed kế tiếp không vướng khóa ngoại và giới hạn tần suất
+ * của lượt chạy trước không ảnh hưởng lượt này.
+ */
+async function clearGrowthTables(): Promise<void> {
+  const db = e2eDb();
+  for (const table of ["events", "rate_limits", "auth_email_codes"]) {
+    await db.$executeRawUnsafe(`DELETE FROM ${table}`).catch(() => undefined);
+  }
+  await closeE2eDb();
 }
 
 const WARM_PAGES: Array<[handle: string | null, path: string]> = [
@@ -32,6 +47,12 @@ const WARM_PAGES: Array<[handle: string | null, path: string]> = [
   // Giai đoạn 2
   ["minhhoang", "/proof/new?skill=that-nut-day"],
   ["minhhoang", "/review"],
+  // Mở cửa cho khách
+  [null, "/home"],
+  [null, "/discover"],
+  [null, "/skills/dan-len"],
+  [null, "/skills/tree/thu-cong"],
+  [null, "/u/minhhoang"],
 ];
 
 const trpc = (p: string, input: unknown) =>

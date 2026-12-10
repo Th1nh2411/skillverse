@@ -16,9 +16,22 @@ async function bearer(request: APIRequestContext, handle: string): Promise<strin
 
 test.describe("API tRPC", () => {
   test("chưa đăng nhập bị chặn ở các procedure giai đoạn 1", async ({ request }) => {
-    for (const path of ["profile.me", "skill.search", "discover.home", "onboarding.options"]) {
+    for (const path of ["profile.me", "onboarding.options", "save.list", "notification.list", "review.queue"]) {
       const res = await request.get(q(path), { failOnStatusCode: false });
       expect(res.status(), `${path} phải trả 401 khi chưa đăng nhập`).toBe(401);
+    }
+  });
+
+  test("khách đọc được các procedure công khai (D79)", async ({ request }) => {
+    const input = (v: unknown) => `?input=${encodeURIComponent(JSON.stringify({ json: v }))}`;
+    for (const url of [
+      `/api/trpc/discover.home${input({})}`,
+      `/api/trpc/skill.detail${input({ slug: "nhom-lua" })}`,
+      `/api/trpc/skill.tree${input({ categorySlug: "sinh-ton" })}`,
+      `/api/trpc/feed.public${input({ limit: 5 })}`,
+    ]) {
+      const res = await request.get(url, { failOnStatusCode: false });
+      expect(res.status(), `${url.split("?")[0]} phải mở cho khách`).toBe(200);
     }
   });
 
