@@ -19,6 +19,12 @@ export type DomainErrorCode =
  * - TIP_EDIT_WINDOW_CLOSED: quá thời hạn sửa mẹo.
  * - TIP_UNSAFE_TEXT: mẹo chứa thẻ HTML hoặc liên kết không an toàn.
  * - TIP_MEDIA_INVALID: file ảnh / clip của mẹo không hợp lệ (sai người, sai loại, quá lớn, chưa tải xong, đã dùng).
+ * - FEATURE_DISABLED: tính năng đang tắt ở app_config.features (D108).
+ * - PHONE_REQUIRED: cờ phone_verification bật và tài khoản chưa xác thực số điện thoại → UI mở luồng xác thực rồi thử lại (D111).
+ * - PHONE_INVALID / PHONE_ALREADY_VERIFIED / PHONE_TAKEN / PHONE_CODE_INVALID / PHONE_CODE_EXPIRED /
+ *   PHONE_TOO_MANY_ATTEMPTS / SMS_FAILED: các nhánh của luồng xác thực số điện thoại.
+ * - SQUAD_LIMIT (đã ở đủ số tổ) / SQUAD_SKILL_TAKEN (đã có tổ ở kỹ năng này) / SQUAD_FULL / SQUAD_INVITE_INVALID /
+ *   SQUAD_CHEER_LIMIT (hết lượt cổ vũ / nhắc đồng đội này hôm nay) / SQUAD_ALREADY_PRACTICED (nhắc người đã luyện tuần này).
  */
 export type DomainErrorReason =
   | "AGE_REQUIRED"
@@ -30,7 +36,22 @@ export type DomainErrorReason =
   | "TIP_DAILY_LIMIT"
   | "TIP_EDIT_WINDOW_CLOSED"
   | "TIP_UNSAFE_TEXT"
-  | "TIP_MEDIA_INVALID";
+  | "TIP_MEDIA_INVALID"
+  | "FEATURE_DISABLED"
+  | "PHONE_REQUIRED"
+  | "PHONE_INVALID"
+  | "PHONE_ALREADY_VERIFIED"
+  | "PHONE_TAKEN"
+  | "PHONE_CODE_INVALID"
+  | "PHONE_CODE_EXPIRED"
+  | "PHONE_TOO_MANY_ATTEMPTS"
+  | "SMS_FAILED"
+  | "SQUAD_LIMIT"
+  | "SQUAD_SKILL_TAKEN"
+  | "SQUAD_FULL"
+  | "SQUAD_INVITE_INVALID"
+  | "SQUAD_CHEER_LIMIT"
+  | "SQUAD_ALREADY_PRACTICED";
 
 export class DomainError extends Error {
   constructor(

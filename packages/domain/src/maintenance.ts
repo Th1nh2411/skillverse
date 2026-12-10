@@ -14,6 +14,8 @@ import { isoWeekStartVn } from "./analytics";
 import { enqueuePush } from "./push";
 import { notifyRecapReady, previousVnMonth } from "./recap";
 import { sendRhythmNudges, type RhythmPushFn } from "./rhythm";
+import { cleanupPhoneVerifications } from "./phone";
+import { completeSquadWeeks, squadWeekDueSql } from "./squads";
 
 const DAY_MS = 86_400_000;
 
@@ -59,13 +61,17 @@ export async function weeklyReputationRecovery(db: Db, p: { now?: Date } = {}): 
   return { recovered };
 }
 
-/** Dọn dữ liệu tạm: bộ đếm giới hạn tần suất cũ, mã email hết hạn, token magic link hết hạn. */
-export async function cleanupTransient(db: Db, p: { now?: Date } = {}): Promise<{ rateLimits: number; emailCodes: number; tokens: number }> {
+/** Dọn dữ liệu tạm: bộ đếm giới hạn tần suất cũ, mã email hết hạn, token magic link hết hạn, mã xác thực số điện thoại hết hạn. */
+export async function cleanupTransient(
+  db: Db,
+  p: { now?: Date } = {},
+): Promise<{ rateLimits: number; emailCodes: number; tokens: number; phoneCodes: number }> {
   const now = p.now ?? new Date();
   const rl = await cleanupRateLimits(db, { now });
   const codes = await db.authEmailCode.deleteMany({ where: { expires: { lt: now } } });
   const tokens = await db.authVerificationToken.deleteMany({ where: { expires: { lt: now } } });
-  return { rateLimits: rl.deleted, emailCodes: codes.count, tokens: tokens.count };
+  const phone = await cleanupPhoneVerifications(db, { now });
+  return { rateLimits: rl.deleted, emailCodes: codes.count, tokens: tokens.count, phoneCodes: phone.deleted };
 }
 
 // ---------------------------------------------------------------------------
@@ -175,6 +181,7 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
       tip_media: boolean;
       rhythm: boolean;
       recap: boolean;
+      squad: boolean;
     }[]
   >`
     SELECT
@@ -205,6 +212,7 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
         EXISTS (SELECT 1 FROM rate_limits WHERE window_start < ${now}::timestamptz - interval '1 day')
         OR EXISTS (SELECT 1 FROM auth_email_codes WHERE expires < ${now})
         OR EXISTS (SELECT 1 FROM auth_verification_tokens WHERE expires < ${now})
+        OR EXISTS (SELECT 1 FROM phone_verifications WHERE expires_at < ${now})
       ) AS transient,
       EXISTS (
         SELECT 1 FROM proofs p
@@ -247,7 +255,9 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
               SELECT 1 FROM recaps r
               WHERE r.user_id = wa.user_id AND r.year = ${prev.year}::int AND r.month = ${prev.month}::int AND r.notified_at IS NOT NULL)
         )
-      ) AS recap`;
+      ) AS recap,
+      -- D110: cờ groups bật và có tổ vừa đủ "cả tổ đã luyện tuần này" chưa được báo.
+      ${squadWeekDueSql(now)} AS squad`;
   const r = rows[0]!;
   const reengage = await getReengagementDue(db, { now });
   return {
@@ -264,6 +274,7 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
     cleanupTipMedia: r.tip_media,
     rhythmNudge: r.rhythm,
     recapReady: r.recap,
+    squadWeekDone: r.squad,
   };
 }
 
@@ -284,6 +295,7 @@ export function createDomainJobHandlers(db: Db, o: { rhythmPush?: RhythmPushFn }
   return {
     rhythmNudge: () => sendRhythmNudges(db, { push: o.rhythmPush ?? defaultRhythmPush(db) }),
     recapReady: () => notifyRecapReady(db),
+    squadWeekDone: () => completeSquadWeeks(db),
     reassignExpiredReviews: () => reassignExpiredReviews(db),
     expireStaleProofs: () => expireStaleProofs(db),
     topUpReviewers: () => topUpReviewers(db),

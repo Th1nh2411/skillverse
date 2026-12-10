@@ -7,6 +7,7 @@ import { assertAgeAllowsPublic } from "./age";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { loadLevelTitles, milestoneLabel } from "./milestones";
+import { assertPhoneAllowsPublic } from "./phone";
 import { assignReviewers, finalizeProof, type FinalizeProofResult } from "./proofs";
 
 const DAY_MS = 86_400_000;
@@ -23,9 +24,12 @@ export async function activeSanctionKinds(db: Db, userId: string, now: Date = ne
   return new Set(rows.map((r) => r.kind));
 }
 
-/** Chặn người bị khóa / suspension / post_ban / chưa đủ tuổi đăng nội dung (bài, bình luận, tin nhắn, đề xuất, đề nghị trao đổi). */
+/**
+ * Chặn người bị khóa / suspension / post_ban / chưa đủ tuổi đăng nội dung (bài, bình luận, tin nhắn, đề xuất, đề nghị
+ * trao đổi, tạo / vào tổ đội). Khi cờ `phone_verification` bật (D111): thêm chốt số điện thoại đã xác thực, xét SAU tuổi.
+ */
 export async function assertCanPost(db: Db, userId: string, now: Date = new Date()): Promise<void> {
-  const u = await db.user.findFirst({ where: { id: userId, deletedAt: null }, select: { status: true, ageBand: true } });
+  const u = await db.user.findFirst({ where: { id: userId, deletedAt: null }, select: { status: true, ageBand: true, phoneVerifiedAt: true } });
   if (!u) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
   if (u.status === "banned") throw new DomainError("FORBIDDEN", "Tài khoản đã bị khóa.");
   const kinds = await activeSanctionKinds(db, userId, now);
@@ -33,6 +37,8 @@ export async function assertCanPost(db: Db, userId: string, now: Date = new Date
   if (kinds.has("post_ban")) throw new DomainError("FORBIDDEN", "Bạn đang bị cấm đăng nội dung.");
   // D78: nội dung công khai cần đủ 16 tuổi (AGE_REQUIRED khi chưa khai, AGE_RESTRICTED khi dưới 16).
   assertAgeAllowsPublic(u.ageBand);
+  // D111: PHONE_REQUIRED khi cờ bật và chưa xác thực số (cờ tắt → không làm gì).
+  await assertPhoneAllowsPublic(db, u);
 }
 
 async function assertEditor(db: Db, userId: string): Promise<void> {

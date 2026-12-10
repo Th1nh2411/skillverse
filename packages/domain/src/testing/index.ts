@@ -86,7 +86,7 @@ export const fx = {
     }> = {},
   ) {
     const h = o.handle ?? `u_${uid()}`;
-    return db.user.create({
+    const u = await db.user.create({
       data: {
         handle: h,
         displayName: o.displayName ?? `Người ${h}`,
@@ -101,6 +101,8 @@ export const fx = {
         ageBand: o.ageBand === undefined ? "18p" : o.ageBand,
       },
     });
+    // D114: users.email cho phép null (tài khoản Zalo / Facebook) — người dùng fixture luôn có email.
+    return { ...u, email: u.email! };
   },
 
   /** Kỹ năng có `maxLevel` cấp, mỗi cấp có criteria_versions v1 (mặc định 2 tiêu chí). */

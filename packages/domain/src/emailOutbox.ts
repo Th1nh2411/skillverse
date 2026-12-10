@@ -246,7 +246,7 @@ export async function collectActivityEmails(db: Db, p: { now?: Date } = {}): Pro
       AND n.kind = ANY(${rules.activity_kinds}::text[])
       AND n.created_at >= ${since} AND n.created_at <= ${until}
       AND u.deleted_at IS NULL AND u.status <> 'banned'
-      AND lower(split_part(u.email, '@', 2)) <> ALL(${rules.skip_domains}::text[])
+      AND u.email IS NOT NULL AND lower(split_part(u.email, '@', 2)) <> ALL(${rules.skip_domains}::text[])
       AND NOT EXISTS (SELECT 1 FROM notification_prefs np WHERE np.user_id = n.user_id AND np.email_activity = false)
       AND (l.user_id IS NULL OR (l.created_at <= ${capFrom} AND n.created_at > l.until))
     ORDER BY n.user_id, n.created_at DESC
@@ -303,7 +303,7 @@ export async function collectWeeklyDigests(db: Db, p: { now?: Date; force?: bool
     SELECT u.id FROM users u
     WHERE u.deleted_at IS NULL AND u.status <> 'banned' AND u.onboarded_at IS NOT NULL
       AND (u.age_band IS NULL OR u.age_band <> 'u16')
-      AND lower(split_part(u.email, '@', 2)) <> ALL(${rules.skip_domains}::text[])
+      AND u.email IS NOT NULL AND lower(split_part(u.email, '@', 2)) <> ALL(${rules.skip_domains}::text[])
       AND NOT EXISTS (SELECT 1 FROM notification_prefs np WHERE np.user_id = u.id AND np.email_digest = false)
       AND NOT EXISTS (SELECT 1 FROM email_outbox o WHERE o.dedupe_key = 'digest:' || u.id::text || ':' || ${week})
       AND (EXISTS (SELECT 1 FROM user_skills us WHERE us.user_id = u.id)
@@ -560,7 +560,13 @@ export async function drainEmailOutbox(
       await skip("user_unavailable");
       continue;
     }
-    if (rules.skip_domains.includes(emailDomain(u.email))) {
+    // D114: tài khoản Zalo / Facebook không có email → không có gì để gửi.
+    const to = u.email;
+    if (!to) {
+      await skip("no_email");
+      continue;
+    }
+    if (rules.skip_domains.includes(emailDomain(to))) {
       await skip("skip_domain");
       continue;
     }
@@ -575,8 +581,8 @@ export async function drainEmailOutbox(
     try {
       const msg =
         r.kind === "activity"
-          ? renderActivityEmail({ to: u.email, userId: u.id, payload: r.payload as ActivityPayload, ctx: p.ctx })
-          : renderDigestEmail({ to: u.email, userId: u.id, payload: r.payload as DigestPayload, ctx: p.ctx });
+          ? renderActivityEmail({ to, userId: u.id, payload: r.payload as ActivityPayload, ctx: p.ctx })
+          : renderDigestEmail({ to, userId: u.id, payload: r.payload as DigestPayload, ctx: p.ctx });
       await p.send(msg);
       await db.emailOutbox.updateMany({ where: { id: r.id }, data: { status: "sent", sentAt: now, error: null } });
       await recordEvent(db, { name: "email_sent", userId: u.id, props: { kind: r.kind }, now });

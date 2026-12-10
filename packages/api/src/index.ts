@@ -67,3 +67,30 @@ export { runCron, cronIdle, cleanupProofMedia, cleanupTipMedia, verifyCronSecret
 export { PublicReadLimiter, publicReadLimiter, type PublicReadDecision } from "./publicRateLimit";
 export { createWebPushSender, flushPushNow, getPushSender, shouldFlushPushAfter, vapidFromEnv, type VapidConfig } from "./push";
 export { appBaseUrl, signUnsubscribeToken, unsubscribeUrl, verifyUnsubscribeToken } from "./unsubscribe";
+export {
+  FACEBOOK_USERINFO_URL,
+  ZALO_AUTHORIZATION_URL,
+  ZALO_TOKEN_URL,
+  ZALO_USERINFO_URL,
+  createZaloTokenFetch,
+  facebookProfile,
+  facebookProviderOptions,
+  fetchZaloProfile,
+  loginMethodForProvider,
+  loginProviderFlags,
+  zaloProfile,
+  zaloProvider,
+  type SocialProfile,
+  type ZaloProfile,
+} from "./auth/providers";
+export {
+  DEFAULT_SMS_BODY,
+  createConsoleSms,
+  createHttpSms,
+  getSmsProvider,
+  phoneKeysFor,
+  phoneSecretFromEnv,
+  renderSmsBody,
+  smsFromEnv,
+  type HttpSmsConfig,
+} from "./sms";

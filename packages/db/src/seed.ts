@@ -331,6 +331,8 @@ async function reset() {
   for (const t of [
     "push_outbox", "push_subscriptions", "email_outbox", "notification_prefs",
     "practice_logs", "weekly_activity", "rhythm_nudges", "recap_shares", "recaps",
+    // D109 / D111: tổ đội + lượt xác thực số điện thoại.
+    "squad_weeks", "squad_cheers", "squad_members", "squads", "phone_verifications",
   ]) {
     await prisma.$executeRawUnsafe(`DELETE FROM ${t}`);
   }
@@ -812,6 +814,44 @@ async function main() {
       actions: ats.length,
     })),
   });
+
+  // D109: một tổ đội mẫu ở "Thắt nút dây" — minhhoang (chủ tổ) + quocbao + ducanh. quocbao đã luyện tuần này và vừa cổ
+  // vũ minhhoang; minhhoang chưa luyện tuần này nên mục tiêu tuần chung còn dang dở. Mã mời cố định để dễ thử ở local.
+  const squadRules = await prisma.appConfig.findUnique({ where: { key: "squad_rules" } });
+  const squad = await prisma.squad.create({
+    data: {
+      skillId: skills.get("that-nut-day")!.id,
+      name: "Tổ nút dây",
+      createdBy: mh,
+      inviteCode: "demo-to-nut-day-0001",
+      maxMembers: (squadRules?.value as { max_members?: number } | undefined)?.max_members ?? 5,
+      createdAt: new Date(thisMonday - 9 * 86400000),
+    },
+  });
+  await prisma.squadMember.createMany({
+    data: [
+      { squadId: squad.id, userId: mh, role: "owner", joinedAt: new Date(thisMonday - 9 * 86400000) },
+      { squadId: squad.id, userId: users.get("quocbao")!, role: "member", joinedAt: new Date(thisMonday - 8 * 86400000) },
+      { squadId: squad.id, userId: users.get("ducanh")!, role: "member", joinedAt: new Date(thisMonday - 6 * 86400000) },
+    ],
+  });
+  const seededAt = new Date();
+  await prisma.weeklyActivity.createMany({
+    data: [{ userId: users.get("quocbao")!, isoWeekStart: new Date(thisMonday), firstActionAt: seededAt, actions: 1 }],
+    skipDuplicates: true,
+  });
+  await prisma.squadCheer.create({
+    data: { squadId: squad.id, fromUser: users.get("quocbao")!, toUser: mh, kind: "cheer", createdAt: new Date(seededAt.getTime() - 26 * 3600000) },
+  });
+  await prisma.notification.create({
+    data: { userId: mh, kind: "squad_cheer", refType: "squad", refId: squad.id, createdAt: new Date(seededAt.getTime() - 26 * 3600000) },
+  });
+  // D108: BẬT cờ `groups` ở dữ liệu dev để dựng được giao diện tổ đội (migration để mặc định TẮT — production không
+  // chạy seed này). `phone_verification` giữ tắt: bật bằng admin.setFeature khi cần thử.
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO app_config (key, value) VALUES ('features', '{"groups": true, "phone_verification": false}'::jsonb)
+     ON CONFLICT (key) DO UPDATE SET value = app_config.value || '{"groups": true}'::jsonb`,
+  );
 
   console.log(
     `Seed xong: ${SKILLS.length} kỹ năng, ${USERS.length} người dùng, ${TIPS.length} mẹo nhanh. Đăng nhập dev bằng handle, vd. "minhhoang", "bientap", "nguoimoi".`,

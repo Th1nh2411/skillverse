@@ -7,6 +7,8 @@
  * - form-action gồm accounts.google.com vì Chrome áp form-action cho chuyển hướng sau POST đăng nhập;
  * - Google One Tap (Google Identity Services, D81): script + khung + gọi mạng + stylesheet từ accounts.google.com/gsi/.
  *   One Tap dùng FedCM / postMessage nên COOP là "same-origin-allow-popups" (theo hướng dẫn GIS) thay vì "same-origin".
+ * - D113: đăng nhập Facebook / Zalo là chuyển hướng cả trang sau POST /api/auth/signin/<provider> nên chỉ cần thêm
+ *   nguồn của họ vào form-action (và chỉ khi đã cấu hình khóa). Không nạp script, ảnh hay khung nào từ hai bên này.
  */
 export type HeaderKV = { key: string; value: string };
 
@@ -21,6 +23,14 @@ function origin(url: string | undefined): string | null {
 
 /** Nguồn của Google Identity Services (One Tap). Chỉ đường dẫn /gsi/, không mở cả accounts.google.com cho script. */
 const GSI = "https://accounts.google.com/gsi/";
+
+/** Trang đăng nhập của Facebook / Zalo mà trình duyệt được chuyển tới sau form đăng nhập (D113). */
+function socialLoginFormTargets(env: Record<string, string | undefined>): string[] {
+  const out: string[] = [];
+  if (env.AUTH_FACEBOOK_ID && env.AUTH_FACEBOOK_SECRET) out.push("https://www.facebook.com", "https://m.facebook.com");
+  if (env.AUTH_ZALO_ID && env.AUTH_ZALO_SECRET) out.push("https://oauth.zaloapp.com", "https://id.zalo.me");
+  return out;
+}
 
 export function buildCsp(env: Record<string, string | undefined> = process.env): string {
   const isDev = env.NODE_ENV !== "production";
@@ -42,7 +52,7 @@ export function buildCsp(env: Record<string, string | undefined> = process.env):
     "manifest-src": "'self'",
     "object-src": "'none'",
     "base-uri": "'self'",
-    "form-action": "'self' https://accounts.google.com",
+    "form-action": ["'self'", "https://accounts.google.com", ...socialLoginFormTargets(env)].join(" "),
     "frame-ancestors": "'none'",
   };
   const parts = Object.entries(directives).map(([k, v]) => `${k} ${v}`);

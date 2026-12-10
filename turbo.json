@@ -22,7 +22,11 @@
     "AUTH_DEV_LOGIN",
     "VAPID_PUBLIC_KEY",
     "VAPID_PRIVATE_KEY",
-    "VAPID_SUBJECT"
+    "VAPID_SUBJECT",
+    "AUTH_FACEBOOK_ID",
+    "AUTH_FACEBOOK_SECRET",
+    "AUTH_ZALO_ID",
+    "AUTH_ZALO_SECRET"
   ],
   "tasks": {
     "build": {
@@ -75,6 +79,13 @@
     "TEST_DATABASE_URL",
     "DATABASE_POOL_MAX",
     "SEED_RESET",
-    "E2E_SKIP_WARMUP"
+    "E2E_SKIP_WARMUP",
+    "PHONE_ENC_KEY",
+    "SMS_PROVIDER",
+    "SMS_HTTP_URL",
+    "SMS_HTTP_AUTH",
+    "SMS_HTTP_HEADERS",
+    "SMS_HTTP_BODY",
+    "SMS_HTTP_OK_PATTERN"
   ]
 }

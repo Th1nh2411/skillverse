@@ -611,6 +611,7 @@ model Skill {
   skillSwapsTeachSkill  SkillSwap[]   @relation("skill_swaps_teach_skill_idToskills")
   category              Category      @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   createdByUser         User?         @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  squads                Squad[]
   userSkills            UserSkill[]
   xpLedger              XpLedger[]
   practiceLogs          PracticeLog[]
@@ -665,7 +666,8 @@ model User {
   id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   handle              String              @unique
   displayName         String              @map("display_name")
-  email               String              @unique
+  /// D114: null với tài khoản đăng nhập Zalo / Facebook (không lưu email chưa xác minh).
+  email               String?             @unique
   avatarUrl           String?             @map("avatar_url")
   homeCell            String?             @map("home_cell")
   shareLocation       Boolean             @default(false) @map("share_location")
@@ -687,6 +689,10 @@ model User {
   isFounding          Boolean             @default(false) @map("is_founding")
   /// D86: đã đọc bộ quy tắc cộng đồng.
   rulesAckAt          DateTime?           @map("rules_ack_at") @db.Timestamptz(6)
+  /// D111: số điện thoại đã xác thực — bản mã hóa AES-GCM (chỉ để hiện bản che cho chính chủ) + HMAC để chống trùng.
+  phoneE164Enc        String?             @map("phone_e164_enc")
+  phoneHash           String?             @unique @map("phone_hash")
+  phoneVerifiedAt     DateTime?           @map("phone_verified_at") @db.Timestamptz(6)
   appealsResolvedBy   Appeal[]            @relation("appeals_resolved_byTousers")
   appealsUser         Appeal[]            @relation("appeals_user_idTousers")
   authAccounts        AuthAccount[]
@@ -737,6 +743,7 @@ model User {
   rhythmNudges        RhythmNudge[]
   recaps              Recap[]
   recapShares         RecapShare[]
+  squadMemberships    SquadMember[]
 
   @@map("users")
 }
@@ -1141,4 +1148,74 @@ model Companion {
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("companions")
+}
+
+/// D111: lượt xác thực số điện thoại đang chờ (một dòng mỗi người; chỉ lưu HMAC của mã).
+model PhoneVerification {
+  userId       String   @id @map("user_id") @db.Uuid
+  phoneHash    String   @map("phone_hash")
+  phoneE164Enc String   @map("phone_e164_enc")
+  codeHash     String   @map("code_hash")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(6)
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt], map: "idx_phone_verifications_expires")
+  @@map("phone_verifications")
+}
+
+/// D109: tổ đội 2–5 người theo một kỹ năng.
+model Squad {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  skillId    String        @map("skill_id") @db.Uuid
+  name       String
+  createdBy  String        @map("created_by") @db.Uuid
+  inviteCode String        @unique @map("invite_code")
+  maxMembers Int           @default(5) @map("max_members")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  archivedAt DateTime?     @map("archived_at") @db.Timestamptz(6)
+  skill      Skill         @relation(fields: [skillId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  members    SquadMember[]
+
+  @@index([skillId], map: "idx_squads_skill", where: raw("(archived_at IS NULL)"))
+  @@map("squads")
+}
+
+model SquadMember {
+  squadId  String    @map("squad_id") @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz(6)
+  leftAt   DateTime? @map("left_at") @db.Timestamptz(6)
+  /// 'owner' | 'member' (CHECK trong SQL).
+  role     String    @default("member")
+  squad    Squad     @relation(fields: [squadId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user     User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([squadId, userId])
+  @@index([userId], map: "idx_squad_members_user", where: raw("(left_at IS NULL)"))
+  @@map("squad_members")
+}
+
+model SquadCheer {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  squadId   String   @map("squad_id") @db.Uuid
+  fromUser  String   @map("from_user") @db.Uuid
+  toUser    String   @map("to_user") @db.Uuid
+  /// 'cheer' | 'nudge' (CHECK trong SQL).
+  kind      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([fromUser, toUser, createdAt(sort: Desc)], map: "idx_squad_cheers_pair")
+  @@index([squadId, createdAt(sort: Desc)], map: "idx_squad_cheers_squad")
+  @@map("squad_cheers")
+}
+
+/// Dấu "tuần này cả tổ đã luyện" (cron báo một lần mỗi tổ mỗi tuần).
+model SquadWeek {
+  squadId      String   @map("squad_id") @db.Uuid
+  isoWeekStart DateTime @map("iso_week_start") @db.Date
+  completedAt  DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+
+  @@id([squadId, isoWeekStart])
+  @@map("squad_weeks")
 }

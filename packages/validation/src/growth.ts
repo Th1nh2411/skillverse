@@ -44,6 +44,11 @@ export const ANALYTICS_EVENTS = [
   // D101 / D102: companion_choose do server ghi (lần đầu chọn / đổi loài), character_view do client gửi.
   "companion_choose",
   "character_view",
+  // D109: tổ đội — cả bốn đều do server ghi.
+  "squad_create",
+  "squad_join",
+  "squad_cheer",
+  "squad_week_done",
 ] as const;
 export const analyticsEventName = z.enum(ANALYTICS_EVENTS);
 export type AnalyticsEventName = z.infer<typeof analyticsEventName>;

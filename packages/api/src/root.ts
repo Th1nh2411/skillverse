@@ -25,6 +25,7 @@ import { communityRouter } from "./routers/community";
 import { pushRouter } from "./routers/push";
 import { characterRouter, companionRouter } from "./routers/gameLayer";
 import { practiceRouter, recapRouter, rhythmRouter } from "./routers/retention";
+import { appInfoRouter, phoneRouter, squadRouter } from "./routers/scale";
 
 export const appRouter = router({
   health: publicProcedure.query(() => ({ ok: true as const })),
@@ -62,6 +63,10 @@ export const appRouter = router({
   rhythm: rhythmRouter,
   practice: practiceRouter,
   recap: recapRouter,
+  /** Giai đoạn 4 (sau cờ tính năng): cờ cho UI, tổ đội, xác thực số điện thoại. */
+  app: appInfoRouter,
+  squad: squadRouter,
+  phone: phoneRouter,
 });
 
 export type AppRouter = typeof appRouter;

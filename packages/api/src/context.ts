@@ -1,7 +1,7 @@
 import { getPrisma, type PrismaClient, type UserStatus } from "@skillverse/db";
 import type { AgeBand } from "@skillverse/validation";
 import { getSessionUser, sessionTokenFromHeaders } from "./auth/session";
-import type { PushSender } from "@skillverse/domain";
+import type { PushSender, SmsProvider } from "@skillverse/domain";
 import { getPushSender } from "./push";
 import { getStorage, type Storage } from "./storage";
 
@@ -29,6 +29,10 @@ export type Context = {
   ip?: string | null;
   /** D92: sender web push; null / thiếu = tính năng tắt (chưa cấu hình VAPID). Test truyền bản giả. */
   push?: PushSender | null;
+  /** D111: kênh gửi mã xác thực số điện thoại. Thiếu = theo biến SMS_* ; null = tắt. Test truyền bản giả. */
+  sms?: SmsProvider | null;
+  /** D111: bí mật dẫn xuất khóa số điện thoại. Thiếu / null = PHONE_ENC_KEY, dự phòng AUTH_SECRET. Test truyền chuỗi cố định. */
+  phoneSecret?: string | null;
 };
 
 /** IP đầu tiên trong `x-forwarded-for` (Vercel tự đặt, client không giả được), dự phòng `x-real-ip`. */
@@ -53,6 +57,8 @@ export async function createContext(opts: {
   storage?: Storage;
   ip?: string | null;
   push?: PushSender | null;
+  sms?: SmsProvider | null;
+  phoneSecret?: string | null;
 }): Promise<Context> {
   return {
     db: opts.db ?? getPrisma(),
@@ -60,6 +66,8 @@ export async function createContext(opts: {
     storage: opts.storage ?? lazyStorage,
     ip: opts.ip ?? null,
     push: opts.push === undefined ? getPushSender() : opts.push,
+    sms: opts.sms,
+    phoneSecret: opts.phoneSecret ?? null,
   };
 }
 

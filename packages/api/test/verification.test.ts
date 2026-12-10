@@ -233,6 +233,7 @@ describe("cron", () => {
       "reassignExpiredReviews",
       "recapReady",
       "rhythmNudge",
+      "squadWeekDone",
       "topUpReviewers",
       "weeklyReputationRecovery",
     ]);

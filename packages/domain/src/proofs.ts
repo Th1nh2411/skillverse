@@ -6,6 +6,7 @@
  */
 import type { Prisma, ProofStatus, Tx } from "@skillverse/db";
 import { assertAgeAllowsPublic } from "./age";
+import { assertPhoneAllowsPublic } from "./phone";
 import { recordEvent } from "./analytics";
 import { getConfig, getRarityThresholds, getReviewRules, type MediaLimits, type ReputationDeltas, type ReviewRules } from "./config";
 import { withTx, type Db } from "./db";
@@ -102,12 +103,14 @@ export async function submitProof(db: Db, p: SubmitProofParams): Promise<SubmitP
   return withTx(db, async (tx) => {
     const user = await tx.user.findFirst({
       where: { id: p.userId, deletedAt: null },
-      select: { id: true, status: true, ageBand: true },
+      select: { id: true, status: true, ageBand: true, phoneVerifiedAt: true },
     });
     if (!user) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
     if (user.status === "banned") throw new DomainError("FORBIDDEN", "Tài khoản đã bị khóa.");
     // D78: video bằng chứng là nội dung công khai → cần đủ 16 tuổi (chưa khai tuổi → AGE_REQUIRED).
     assertAgeAllowsPublic(user.ageBand);
+    // D111: cờ phone_verification bật → cần số điện thoại đã xác thực (PHONE_REQUIRED), xét sau tuổi.
+    await assertPhoneAllowsPublic(tx, user);
 
     const skill = await tx.skill.findFirst({
       where: { id: p.skillId, status: "active" },

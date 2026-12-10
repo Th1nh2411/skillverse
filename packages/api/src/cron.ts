@@ -53,6 +53,7 @@ export const CRON_JOBS: JobName[] = [
   "cleanupTipMedia",
   "rhythmNudge",
   "recapReady",
+  "squadWeekDone",
   // D90–D92: kênh gọi lại chạy SAU CÙNG để thông báo do các tác vụ trên vừa tạo được gửi ngay trong lượt này.
   "emailOutbox",
   "pushOutbox",

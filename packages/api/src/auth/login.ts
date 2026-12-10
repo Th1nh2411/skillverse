@@ -10,7 +10,7 @@ import { createAuthAdapter } from "./adapter";
 import { createSessionFor, getSessionUser } from "./session";
 
 /** Giá trị `props.method` của sự kiện login_complete (admin.metrics gom theo đây). */
-export type LoginMethod = "email_code" | "email" | "google" | "one_tap";
+export type LoginMethod = "email_code" | "email" | "google" | "one_tap" | "facebook" | "zalo";
 
 export type LoginSuccess = {
   ok: true;

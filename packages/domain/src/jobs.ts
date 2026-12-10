@@ -11,6 +11,8 @@ export type JobName =
   | "cleanupTipMedia"
   | "rhythmNudge"
   | "recapReady"
+  /** D110: cả tổ đã luyện tuần này → thông báo một lần cho mỗi thành viên. */
+  | "squadWeekDone"
   | "closeExpiredProposals"
   | "weeklyReputationRecovery"
   | "closeDuels"

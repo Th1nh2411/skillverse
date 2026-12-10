@@ -52,4 +52,13 @@ export const unsubscribeToken = z.string().regex(/^[A-Za-z0-9_-]{20,200}$/);
 /**
  * Sự kiện analytics chỉ server được ghi — `analytics.track` từ chối (client không thể giả số email / push đã gửi).
  */
-export const SERVER_ONLY_EVENTS = ["email_sent", "email_unsubscribe", "push_sent", "reaction_received"] as const;
+export const SERVER_ONLY_EVENTS = [
+  "email_sent",
+  "email_unsubscribe",
+  "push_sent",
+  "reaction_received",
+  "squad_create",
+  "squad_join",
+  "squad_cheer",
+  "squad_week_done",
+] as const;

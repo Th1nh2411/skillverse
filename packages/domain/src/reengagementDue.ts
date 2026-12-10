@@ -22,7 +22,7 @@ export async function getReengagementDue(db: Db, p: { now?: Date } = {}): Promis
             AND n.created_at <= ${now}::timestamptz - make_interval(mins => COALESCE((cfg.v->>'activity_delay_minutes')::int, 15))
             AND n.kind IN (SELECT jsonb_array_elements_text(cfg.v->'activity_kinds'))
             AND u.deleted_at IS NULL AND u.status <> 'banned'
-            AND lower(split_part(u.email, '@', 2)) NOT IN (SELECT jsonb_array_elements_text(cfg.v->'skip_domains'))
+            AND u.email IS NOT NULL AND lower(split_part(u.email, '@', 2)) NOT IN (SELECT jsonb_array_elements_text(cfg.v->'skip_domains'))
             AND NOT EXISTS (SELECT 1 FROM notification_prefs np WHERE np.user_id = n.user_id AND np.email_activity = false)
             AND NOT EXISTS (
               SELECT 1 FROM email_outbox o

@@ -15,6 +15,7 @@ import {
   resolveDisputedProof,
   resolveReport,
   sanctionUser,
+  setFeature,
   setFounding,
   updateMilestone,
 } from "@skillverse/domain";
@@ -27,6 +28,7 @@ import {
   resolveDisputedProofInput,
   resolveReportInput,
   sanctionUserInput,
+  setFeatureInput,
   setFoundingInput,
   updateMilestoneInput,
 } from "@skillverse/validation";
@@ -126,6 +128,14 @@ export const adminRouter = router({
   setFounding: editorProcedure.input(setFoundingInput).mutation(({ ctx, input }) =>
     setFounding(ctx.db, { editorId: ctx.user.id, userId: input.userId, handle: input.handle, value: input.value }),
   ),
+
+  /**
+   * D108: bật / tắt một cờ tính năng (`groups` | `phone_verification`). Trả các cờ đang lưu { groups, phone_verification }.
+   * Cờ đăng nhập Zalo / Facebook không đổi ở đây — chúng theo khóa môi trường của server.
+   */
+  setFeature: editorProcedure
+    .input(setFeatureInput)
+    .mutation(({ ctx, input }) => setFeature(ctx.db, { editorId: ctx.user.id, key: input.key, value: input.value })),
 
   /** Tạo trận đấu 1v1 (biên tập viên điều phối thử thách). */
   createDuel: editorProcedure.input(createDuelInput).mutation(({ ctx, input }) =>

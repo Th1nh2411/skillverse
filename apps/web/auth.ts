@@ -1,22 +1,31 @@
 /**
- * Auth.js v5: Google + email magic link, adapter tự viết (packages/api), session strategy "database".
+ * Auth.js v5: Google + email magic link (+ Facebook, Zalo khi có khóa — D113), adapter tự viết (packages/api), session strategy "database".
  * Cookie phiên chứa nguyên auth_sessions.session_token; app di động dùng cùng token làm Bearer.
  *
  * D81 — hai đường đăng nhập bổ sung KHÔNG đi qua chuyển hướng của Auth.js nhưng dùng chung adapter + auth_sessions:
  *  - mã 6 số: email magic link kèm luôn mã; kiểm mã ở POST /api/auth/email-code;
  *  - Google One Tap: POST /api/auth/one-tap xác minh ID token (chỉ cần AUTH_GOOGLE_ID).
+ *
+ * D113 / D114 — Facebook (`AUTH_FACEBOOK_ID/SECRET`) và Zalo (`AUTH_ZALO_ID/SECRET`) tự bật khi có đủ khóa. Cả hai KHÔNG
+ * lấy email: tài khoản tạo ra không có email nên không bao giờ tự liên kết với tài khoản khác theo email chưa xác minh.
+ * Cấu hình provider nằm ở packages/api (auth/providers.ts); provider Zalo CHƯA kiểm chứng với tài liệu chính thức.
  */
 import NextAuth from "next-auth";
 import type { Provider } from "next-auth/providers";
+import Facebook from "next-auth/providers/facebook";
 import Google from "next-auth/providers/google";
 import Nodemailer from "next-auth/providers/nodemailer";
 import {
   allowLoginEmail,
   createAuthAdapter,
+  facebookProviderOptions,
   googleOneTapClientId,
   issueEmailCode,
+  loginMethodForProvider,
+  loginProviderFlags,
   recordLoginComplete,
   SESSION_MAX_AGE_SECONDS,
+  zaloProvider,
 } from "@skillverse/api";
 import { getPrisma } from "@skillverse/db";
 import { sendMagicLink } from "@/lib/server/email";
@@ -26,6 +35,12 @@ const providers: Provider[] = [];
 if (process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET) {
   providers.push(Google({ allowDangerousEmailAccountLinking: false }));
 }
+
+const facebookOptions = facebookProviderOptions();
+if (facebookOptions) providers.push(Facebook(facebookOptions));
+
+const zalo = zaloProvider();
+if (zalo) providers.push(zalo);
 
 providers.push(
   Nodemailer({
@@ -48,6 +63,13 @@ providers.push(
 
 /** Có bật đăng nhập Google không (UI dùng để ẩn/hiện nút). */
 export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+
+/**
+ * Có bật đăng nhập Facebook / Zalo không (D113) — UI ẩn / hiện nút: `signIn("facebook")`, `signIn("zalo")`.
+ * Cùng giá trị với `app.features().facebook_login / zalo_login`.
+ */
+export const facebookEnabled = loginProviderFlags().facebook;
+export const zaloEnabled = loginProviderFlags().zalo;
 
 /**
  * Client ID cho Google One Tap (công khai, không phải bí mật) — null khi chưa cấu hình AUTH_GOOGLE_ID.
@@ -77,13 +99,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   events: {
-    // Analytics tự lưu (D80): login_complete theo phương thức cho magic link ("email") và Google OAuth ("google").
+    // Analytics tự lưu (D80): login_complete theo phương thức cho magic link ("email"), Google OAuth ("google"),
+    // Facebook ("facebook") và Zalo ("zalo").
     // Mã 6 số / One Tap ghi ở route riêng. recordLoginComplete không bao giờ ném lỗi.
     async signIn({ user, account, isNewUser }) {
       if (!user.id) return;
       await recordLoginComplete(getPrisma(), {
         userId: user.id,
-        method: account?.provider === "google" ? "google" : "email",
+        method: loginMethodForProvider(account?.provider),
         isNewUser: Boolean(isNewUser),
       });
     },
