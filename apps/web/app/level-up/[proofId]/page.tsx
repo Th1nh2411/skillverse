@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { MilestoneBar, MilestonePatch } from "@/components/ui/milestone";
 import { milestoneName } from "@/lib/milestone";
 import { skillIcon } from "@/lib/skill-visual";
+import { Companion, companionLabel } from "@/components/game/companion/companion";
 import { ValueMomentMark } from "@/components/retention/push-prompt";
 
 export const metadata: Metadata = { title: "Xong mốc", robots: { index: false, follow: true } };
@@ -18,6 +19,8 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
   const { proofId } = await params;
   const api = await getServerCaller();
   const s = await orNotFound(api.levelUp.summary({ proofId }));
+  // Bạn đồng hành ăn mừng cùng chủ thành tích (khách xem qua liên kết chia sẻ thì không có).
+  const companion = s.isOwner ? await api.companion.me().catch(() => null) : null;
   const badge = s.badges[0];
   const unlocked = s.unlockedSkills[0];
   const milestone = milestoneName(s.levelTitle, s.level);
@@ -47,6 +50,11 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
           label={`${s.skill.name}, mốc ${milestone}`}
           className="relative"
         />
+        {companion ? (
+          <div className="rise-in absolute -bottom-3 -right-[58px] [animation-delay:1.9s]">
+            <Companion {...companion} mood="celebrating" size={84} ground={false} label={`${companionLabel(companion)} đang ăn mừng`} />
+          </div>
+        ) : null}
       </div>
 
       <h1 className="rise-in mt-6 font-display text-hero font-extrabold leading-tight [animation-delay:1.9s]">

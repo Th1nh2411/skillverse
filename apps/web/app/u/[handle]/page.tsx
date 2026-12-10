@@ -10,6 +10,11 @@ import { Avatar } from "@/components/ui/misc";
 import { InfoSheet } from "@/components/ui/sheet";
 import { formatNumber } from "@/lib/skill-visual";
 import { RhythmChip } from "@/components/retention/profile-retention";
+import { FoundingMark } from "@/components/community/founding-mark";
+import { UserTipList } from "@/components/tips/tip-list";
+import { CharacterCard } from "@/components/game/character-card";
+import { Companion, companionLabel } from "@/components/game/companion/companion";
+import { PatchJacket } from "@/components/game/jacket/patch-jacket";
 import { FollowButton, MessageButton } from "./actions";
 import { SwapPanel } from "./swap-panel";
 
@@ -37,6 +42,7 @@ export default async function PeerProfilePage({ params }: Params) {
   const p = await orNotFound(api.profile.byHandle({ handle }));
   if (p.isMe) redirect("/profile");
   const viewer = await getViewer();
+  const patches = await api.profile.patches({ handle: p.handle, limit: 12 }).catch(() => null);
   // Trao đổi kỹ năng chỉ dành cho người đã đăng nhập và đủ 16 tuổi; khách chỉ xem hồ sơ.
   const canSwap = Boolean(viewer?.onboarded) && viewer?.ageBand !== "u16";
   const [mine, theirs, swaps] = canSwap
@@ -62,7 +68,10 @@ export default async function PeerProfilePage({ params }: Params) {
       <section className="flex items-center gap-4 px-5 pt-2">
         <Avatar name={p.displayName} size={72} />
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="truncate font-display text-title font-extrabold leading-tight">{p.displayName}</h1>
+          <h1 className="flex min-w-0 items-center gap-1.5 font-display text-title font-extrabold leading-tight">
+            <span className="truncate">{p.displayName}</span>
+            {p.isFounding ? <FoundingMark size={19} /> : null}
+          </h1>
           <div className="tabular flex flex-wrap items-center gap-x-3 text-sm text-muted">
             <span>Hạng {p.xp.level}</span>
             <span className="inline-flex items-center gap-1 text-teal">
@@ -94,6 +103,20 @@ export default async function PeerProfilePage({ params }: Params) {
         {canSwap || !viewer ? <MessageButton handle={p.handle} /> : null}
       </div>
 
+      {/* Áo khoác huy hiệu + thẻ nhân vật (D102, D104): công khai như hồ sơ. */}
+      {patches && patches.totals.patches > 0 ? (
+        <div className="mx-3 mt-5 rounded-hero border border-border bg-surface bg-dotgrid px-3.5 py-3">
+          <PatchJacket handle={p.handle} initial={patches} />
+        </div>
+      ) : null}
+      <CharacterCard
+        character={p.character}
+        className="mx-5 mt-5"
+        companion={
+          p.companion ? <Companion {...p.companion} size={104} ground={false} label={companionLabel(p.companion)} /> : null
+        }
+      />
+
       <section aria-labelledby="featured" className="mt-6 flex flex-col">
         <h2 id="featured" className="px-5 text-lead font-bold">
           Kỹ năng
@@ -109,6 +132,13 @@ export default async function PeerProfilePage({ params }: Params) {
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="tips" className="mt-6 flex flex-col">
+        <h2 id="tips" className="px-5 text-lead font-bold">
+          Mẹo
+        </h2>
+        <UserTipList handle={p.handle} />
       </section>
 
       {canSwap ? (

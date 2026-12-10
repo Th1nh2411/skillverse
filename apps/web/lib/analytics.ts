@@ -18,6 +18,7 @@ export type AnalyticsEvent =
   | "proof_submit"
   | "save"
   | "share"
+  | "tip_view"
   | "inapp_browser_detected"
   | "inapp_escape_click"
   | "install_prompt"
@@ -26,7 +27,9 @@ export type AnalyticsEvent =
   | "push_prompt_shown"
   | "push_granted"
   | "push_denied"
-  | "recap_view";
+  | "recap_view"
+  // Lớp trò chơi (D106): lượt xem thẻ nhân vật do client gửi; companion_choose do máy chủ ghi.
+  | "character_view";
 
 type Props = Record<string, string | number | boolean>;
 

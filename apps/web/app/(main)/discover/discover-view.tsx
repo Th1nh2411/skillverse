@@ -1,4 +1,5 @@
 "use client";
+import { RegionTiles } from "@/components/game/map/region-tiles";
 import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MapPin, Plus, Search, TrendingUp, Users, X } from "lucide-react";
@@ -6,9 +7,10 @@ import { useDeferredValue, useState } from "react";
 import type { RouterOutputs } from "@skillverse/api";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { LevelPatch } from "@/components/ui/level-patch";
+import { FoundingMark } from "@/components/community/founding-mark";
 import { Avatar, EmptyState, Skeleton } from "@/components/ui/misc";
 import { milestoneName } from "@/lib/milestone";
-import { CategoryArt, SearchArt } from "@/components/illustrations";
+import { SearchArt } from "@/components/illustrations";
 import { categoryIcon, formatNumber, skillIcon } from "@/lib/skill-visual";
 import { useGate } from "@/components/gate";
 import { DiscoverMore } from "@/components/retention/discover-more";
@@ -138,21 +140,9 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
       {showCategories && data.categories.length > 0 ? (
         <section aria-labelledby="trees" className="flex flex-col gap-3 px-5 pt-6">
           <h2 id="trees" className="text-lead font-bold">
-            Cây kỹ năng
+            Bản đồ
           </h2>
-          <ul className="grid grid-cols-2 gap-3">
-            {data.categories.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={`/skills/tree/${c.slug}`}
-                  className="pressable flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface px-3 pb-3 pt-2 text-center hover:border-border-strong"
-                >
-                  <CategoryArt slug={c.slug} size={112} className="text-muted" />
-                  <span className="text-sm font-semibold">{c.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <RegionTiles regions={data.categories} className="pb-1.5" />
         </section>
       ) : null}
       {data.rarest.length > 0 ? (
@@ -248,7 +238,10 @@ function Nearby({ nearby }: { nearby: Home["nearby"] }) {
               >
                 <Avatar name={p.displayName} size={40} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body font-semibold">{p.displayName}</span>
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className="truncate text-body font-semibold">{p.displayName}</span>
+                    {p.isFounding ? <FoundingMark size={14} /> : null}
+                  </span>
                   {p.topSkills[0] ? (
                     <span className="truncate text-meta text-muted">
                       {p.topSkills[0].name}: mốc {milestoneName(p.topSkills[0].levelTitle, p.topSkills[0].level)}
