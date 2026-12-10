@@ -93,7 +93,20 @@ export function trackOnce(name: AnalyticsEvent, props?: Props, scope = ""): void
 /**
  * Ghi nhận bắt đầu đăng nhập theo phương thức. `login_complete` do máy chủ tự ghi khi tạo phiên
  * (email, email_code, google, one_tap) nên phía trình duyệt không gửi lại.
+ *
+ * MỘT lần đăng nhập = MỘT `login_start`:
+ * - Google / One Tap / dev: gửi khi người dùng bấm.
+ * - Email: gửi một lần lúc bấm "Gửi mã" (`markEmailLoginStart`). Nhập mã (kể cả nhập sai rồi nhập lại) KHÔNG gửi thêm,
+ *   vì đó vẫn là cùng một lần thử. Phương thức ghi theo lối người dùng sẽ thấy tiếp theo: màn nhập mã → `email_code`;
+ *   không lưu được email vào sessionStorage (chỉ còn cách bấm link) → `email`.
  */
-export function markLoginStart(method: "google" | "one_tap" | "email" | "email_code" | "dev"): void {
+export type LoginMethod = "google" | "one_tap" | "email" | "email_code" | "dev";
+
+export function markLoginStart(method: LoginMethod): void {
   track("login_start", { method });
+}
+
+/** Bắt đầu đăng nhập bằng email. `codeStep` = màn nhập mã 6 số sẽ hiện ngay sau đó (đã lưu được email cho tab này). */
+export function markEmailLoginStart(codeStep: boolean): void {
+  markLoginStart(codeStep ? "email_code" : "email");
 }

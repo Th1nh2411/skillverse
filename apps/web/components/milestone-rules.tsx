@@ -9,6 +9,10 @@ import { SelfMark, VerifiedMark } from "@/components/milestone-tick";
 /**
  * Số người đồng ý cần để chốt (D77: review_rules.required_agree = 2, không vượt số người duyệt của mốc).
  * skill.detail chưa trả con số này nên suy ra từ `minReviewers`; proof.status thì có sẵn `required`.
+ *
+ * TODO(api): bỏ hằng số 2 ở đây. Cần máy chủ trả `requiredAgree` (= min(app_config.review_rules.required_agree, minReviewers))
+ * cho từng mốc trong `skill.detail().levels[]` và cho `target` của màn gửi video (`proof.target` / `proof.limits`),
+ * giống trường `required` mà `proof.status` và `review.queue` đã có. Khi có thì thay `agreeNeeded(minReviewers)` bằng trường đó.
  */
 export function agreeNeeded(minReviewers: number): number {
   return Math.max(1, Math.min(2, minReviewers));
@@ -17,7 +21,7 @@ export function agreeNeeded(minReviewers: number): number {
 export function MilestoneRulesInfo({ reviewers, reviewerTitle }: { reviewers: number; reviewerTitle: string | null }) {
   return (
     <InfoSheet title="Nhờ xác nhận" label="Nhờ xác nhận là gì">
-      <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 rounded-[12px] bg-surface px-3 py-2.5 text-[13px] font-semibold text-text">
+      <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 rounded-ctl bg-surface px-3 py-2.5 text-meta font-semibold text-text">
         <span className="inline-flex items-center gap-2">
           <VerifiedMark size={22} />
           Đã xác nhận

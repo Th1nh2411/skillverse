@@ -12,9 +12,11 @@ import { MilestoneBar } from "@/components/ui/milestone";
 import { ArtHeader, CategoryArt } from "@/components/illustrations";
 import { milestoneName } from "@/lib/milestone";
 import { skillIcon } from "@/lib/skill-visual";
+import { useGuestState, type GuestTick } from "@/lib/guest-progress";
 
 type Tree = RouterOutputs["skill"]["tree"];
-type Node = Tree["nodes"][number];
+/** `guestLevel`: số mốc khách đã đánh dấu trên máy này (chỉ có ở phía trình duyệt). */
+type Node = Tree["nodes"][number] & { guestLevel?: number };
 
 const PATCH = 60;
 const LABEL_H = 66;
@@ -84,7 +86,40 @@ function defaultSelection(nodes: Node[], placed: Placed[]) {
   )?.skillId;
 }
 
-export function SkillTreeView({ tree }: { tree: Tree }) {
+/** Mốc khách tự đánh dấu trên máy, tính theo kỹ năng: L cao nhất mà 1..L đều đã đánh dấu (khớp `selfLevel` của domain). */
+function guestSelfLevels(ticks: GuestTick[]): Map<string, number> {
+  const bySlug = new Map<string, Set<number>>();
+  for (const t of ticks) {
+    if (!t.slug) continue;
+    const set = bySlug.get(t.slug) ?? new Set<number>();
+    set.add(t.level);
+    bySlug.set(t.slug, set);
+  }
+  const out = new Map<string, number>();
+  for (const [slug, levels] of bySlug) {
+    let l = 0;
+    while (levels.has(l + 1)) l += 1;
+    if (l > 0) out.set(slug, l);
+  }
+  return out;
+}
+
+export function SkillTreeView({ tree: serverTree }: { tree: Tree }) {
+  const { viewer } = useGate();
+  const guest = useGuestState();
+  // Khách: tiến độ nằm trong localStorage → ghép vào nút để chấm mốc, thanh tiến độ và đường mòn khớp trang kỹ năng.
+  const tree = useMemo<Tree>(() => {
+    if (viewer.signedIn || guest.ticks.length === 0) return serverTree;
+    const local = guestSelfLevels(guest.ticks);
+    if (local.size === 0) return serverTree;
+    return {
+      ...serverTree,
+      nodes: serverTree.nodes.map((n) => {
+        const l = Math.min(local.get(n.slug) ?? 0, n.maxLevel);
+        return l > n.selfLevel ? { ...n, selfLevel: l, guestLevel: l } : n;
+      }),
+    };
+  }, [serverTree, viewer.signedIn, guest.ticks]);
   const { placed, loose, rows, frac } = useMemo(() => layout(tree), [tree]);
   const [selectedId, setSelectedId] = useState(() => defaultSelection(tree.nodes, placed));
   const selected = tree.nodes.find((n) => n.skillId === selectedId);
@@ -99,7 +134,6 @@ export function SkillTreeView({ tree }: { tree: Tree }) {
     return () => ro.disconnect();
   }, []);
 
-  const { viewer } = useGate();
   const depthOf = new Map(placed.map((p) => [p.node.skillId, p.depth]));
   const levelOf = new Map(tree.nodes.map((n) => [n.skillId, Math.max(n.level, n.selfLevel)]));
   const height = rows * ROW_H - (ROW_H - PATCH - LABEL_H) + TOP;
@@ -113,15 +147,15 @@ export function SkillTreeView({ tree }: { tree: Tree }) {
           <IconLink href="/discover" label="Quay lại khám phá" icon={ArrowLeft} />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="truncate font-display text-[22px] font-extrabold leading-tight">{tree.category.name}</h1>
-          <p className="tabular inline-flex items-center gap-1 text-[13px] text-muted">
+          <h1 className="truncate font-display text-title font-extrabold leading-tight">{tree.category.name}</h1>
+          <p className="tabular inline-flex items-center gap-1 text-meta text-muted">
             <Lock size={12} aria-hidden />
             {tree.unlockedCount}/{tree.totalCount} đã mở
           </p>
         </div>
       </ArtHeader>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-1 pt-1 text-[12px] text-muted" aria-label="Chú giải">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-1 pt-1 text-caption text-muted" aria-label="Chú giải">
         <li className="flex items-center gap-1.5">
           <span aria-hidden className="size-[8px] rounded-full bg-accent" />
           Đã xác nhận
@@ -194,7 +228,7 @@ export function SkillTreeView({ tree }: { tree: Tree }) {
 
         {loose.length > 0 ? (
           <section aria-labelledby="loose" className="mt-8 border-t border-dashed border-border pt-5">
-            <h2 id="loose" className="px-2 text-[14px] font-semibold text-muted">
+            <h2 id="loose" className="px-2 text-sm font-semibold text-muted">
               Kỹ năng riêng lẻ
             </h2>
             <div className="mt-3 grid grid-cols-3 gap-y-4">
@@ -239,7 +273,7 @@ function TreeNode({
       aria-pressed={selected}
       onClick={onSelect}
       style={style}
-      className={`group flex w-[104px] flex-col items-center gap-1.5 justify-self-center rounded-[14px] pb-1 pt-0 ${
+      className={`group flex w-[104px] flex-col items-center gap-1.5 justify-self-center rounded-btn pb-1 pt-0 ${
         positioned ? "absolute -translate-x-1/2" : ""
       }`}
     >
@@ -268,14 +302,14 @@ function TreeNode({
         ) : null}
       </span>
       <span
-        className={`line-clamp-2 rounded-[6px] bg-bg px-1 text-center text-[13px] font-semibold leading-tight ${
+        className={`line-clamp-2 rounded-tag bg-bg px-1 text-center text-meta font-semibold leading-tight ${
           node.state === "locked" ? "text-muted" : "text-text"
         } ${selected ? "text-accent" : ""}`}
       >
         {node.name}
       </span>
       {node.state === "locked" && lockHint ? (
-        <span className="line-clamp-2 px-1 text-center text-[11px] leading-tight text-muted">
+        <span className="line-clamp-2 px-1 text-center text-caption leading-tight text-muted">
           Xong mốc {lockHint}
         </span>
       ) : node.state !== "locked" ? (
@@ -301,15 +335,17 @@ function NodeSheet({ node }: { node: Node }) {
   const { pending } = flow;
   const { viewer, under16 } = useGate();
   const done = node.selfLevel >= node.maxLevel;
+  // Khách đã đánh dấu vài mốc trên máy: `next` từ máy chủ không còn đúng → chỉ hiện tiến độ, chi tiết ở trang kỹ năng.
+  const guestLevel = node.guestLevel ?? 0;
   return (
     <section
       aria-label={`Kỹ năng ${node.name}`}
       aria-live="polite"
-      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[560px] rounded-t-[22px] border-t border-border bg-surface-2 px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-3"
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[560px] rounded-t-hero border border-b-0 border-border bg-sheet px-5 shadow-[var(--shadow-float)] pb-[max(env(safe-area-inset-bottom),16px)] pt-3"
     >
-      <Link href={`/skills/${node.slug}`} className="-mx-2 flex min-h-11 items-center gap-1 rounded-[12px] px-2 hover:bg-surface-3">
-        <h2 className="min-w-0 flex-1 truncate font-display text-[21px] font-extrabold leading-tight">{node.name}</h2>
-        <span className="text-[13px] font-semibold text-muted">Chi tiết</span>
+      <Link href={`/skills/${node.slug}`} className="-mx-2 flex min-h-11 items-center gap-1 rounded-ctl px-2 hover:bg-surface-3">
+        <h2 className="min-w-0 flex-1 truncate font-display text-title font-extrabold leading-tight">{node.name}</h2>
+        <span className="text-meta font-semibold text-muted">Chi tiết</span>
         <ChevronRight size={18} className="text-muted" aria-hidden />
       </Link>
       <MilestoneBar value={node.selfLevel} max={node.maxLevel} verified={node.verifiedCount} showCount showNext={node.state !== "locked" && !done} className="mt-1" />
@@ -317,7 +353,7 @@ function NodeSheet({ node }: { node: Node }) {
       {node.state === "locked" ? (
         <ul className="mt-4 flex flex-col gap-2" aria-label="Điều kiện mở">
           {unmet.map((p) => (
-            <li key={p.skillId} className="flex items-center gap-2.5 text-[14px]">
+            <li key={p.skillId} className="flex items-center gap-2.5 text-sm">
               <Lock size={16} className="shrink-0 text-muted" aria-hidden />
               <span>
                 <b className="font-semibold">{p.name}</b>: xong mốc {milestoneName(p.requiredLevelTitle, p.requiredLevel)}
@@ -325,15 +361,20 @@ function NodeSheet({ node }: { node: Node }) {
             </li>
           ))}
         </ul>
+      ) : guestLevel > 0 ? (
+        <p className={`tabular mt-3 flex items-center gap-2 text-sm font-semibold ${done ? "text-teal" : "text-text"}`}>
+          <Check size={18} strokeWidth={3} className={done ? "" : "text-muted"} aria-hidden />
+          {done ? `Xong cả ${node.maxLevel} mốc` : `Xong ${guestLevel} mốc trên máy này`}
+        </p>
       ) : next ? (
         <div className="mt-3 flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h3 className="text-[15px] font-bold">
+            <h3 className="text-body font-bold">
               <span className="font-semibold text-accent">Mốc tiếp: </span>
               {milestoneName(next.title, next.level)}
             </h3>
             {next.task ? (
-              <p className="flex items-start gap-2 text-[14px] leading-snug text-muted">
+              <p className="flex items-start gap-2 text-sm leading-snug text-muted">
                 <Video size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                 <span className="line-clamp-2">{next.task}</span>
               </p>
@@ -341,7 +382,7 @@ function NodeSheet({ node }: { node: Node }) {
           </div>
         </div>
       ) : (
-        <p className="mt-4 flex items-center gap-2 text-[14px] font-semibold text-teal">
+        <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-teal">
           <Check size={18} aria-hidden />
           Xong cả {node.maxLevel} mốc
         </p>
@@ -350,7 +391,7 @@ function NodeSheet({ node }: { node: Node }) {
       {!viewer.signedIn ? (
         // Khách: đánh dấu mốc ở trang kỹ năng (nơi thấy đủ 5 mốc và tiến độ lưu tạm).
         <ButtonLink href={`/skills/${node.slug}`} className="mt-3 w-full">
-          Bắt đầu
+          {guestLevel > 0 ? "Tiếp tục" : "Bắt đầu"}
         </ButtonLink>
       ) : node.state !== "locked" && next ? (
         <div className="mt-3 flex gap-2.5">

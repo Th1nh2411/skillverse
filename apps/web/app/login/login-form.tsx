@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { GoogleMark, GoogleOneTap } from "@/components/google-one-tap";
 import { InAppBanner } from "@/components/inapp-banner";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { markLoginStart } from "@/lib/analytics";
+import { markEmailLoginStart, markLoginStart } from "@/lib/analytics";
 import { verifyEmailCode } from "@/lib/auth-client";
 import { safeNext } from "@/lib/safe-next";
 import { signInEmail, signInGoogle } from "./actions";
@@ -21,11 +21,13 @@ function ssGet(key: string): string | null {
     return null;
   }
 }
-function ssSet(key: string, value: string) {
+function ssSet(key: string, value: string): boolean {
   try {
     window.sessionStorage.setItem(key, value);
+    return true;
   } catch {
     // Không lưu được: màn nhập mã sẽ chỉ nhắc mở link trong email.
+    return false;
   }
 }
 const noop = () => () => undefined;
@@ -57,7 +59,7 @@ export function LoginForm({
       ) : (
         <div className="mt-8 flex flex-col gap-4">
           {error ? (
-            <p role="alert" className="flex items-start gap-2 text-[14px] text-danger">
+            <p role="alert" className="flex items-start gap-2 text-sm text-danger">
               <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
               Không đăng nhập được. Thử lại hoặc dùng cách khác.
             </p>
@@ -78,13 +80,14 @@ export function LoginForm({
             className="flex flex-col gap-2"
             onSubmit={(e) => {
               const email = new FormData(e.currentTarget).get("email");
-              if (typeof email === "string") ssSet(EMAIL_KEY, email.trim());
+              const saved = typeof email === "string" && ssSet(EMAIL_KEY, email.trim());
               ssSet(NEXT_KEY, next);
-              markLoginStart("email");
+              // Một lần gửi email = một login_start; nhập mã sau đó không gửi thêm (xem lib/analytics).
+              markEmailLoginStart(saved);
             }}
           >
             <input type="hidden" name="next" value={next} />
-            <label htmlFor="email" className="text-[13px] font-semibold text-muted">
+            <label htmlFor="email" className="text-meta font-semibold text-muted">
               Email
             </label>
             <div className="flex gap-2">
@@ -96,7 +99,10 @@ export function LoginForm({
                 autoComplete="email"
                 inputMode="email"
                 placeholder="ban@email.com"
-                className="min-h-[52px] min-w-0 flex-1 rounded-[var(--radius-btn)] border border-border bg-surface px-4 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                className="min-h-[52px] min-w-0 flex-1 field px-4"
               />
               <Button type="submit" variant={googleEnabled ? "secondary" : "primary"} className="shrink-0">
                 Gửi mã
@@ -109,7 +115,7 @@ export function LoginForm({
 
       {devHandles.length > 0 ? (
         <section aria-labelledby="dev-login" className="mt-auto flex flex-col gap-2 border-t border-dashed border-border pt-5">
-          <h2 id="dev-login" className="text-[13px] font-semibold text-muted">
+          <h2 id="dev-login" className="text-meta font-semibold text-muted">
             Đăng nhập thử (dev)
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -144,7 +150,6 @@ function CodeStep({ next }: { next: string }) {
   async function submit(code: string) {
     if (!email) return;
     setState({ kind: "checking" });
-    markLoginStart("email_code");
     const r = await verifyEmailCode(email, code);
     if (r.ok) {
       setState({ kind: "done" });
@@ -184,8 +189,8 @@ function CodeStep({ next }: { next: string }) {
       <div className="flex items-start gap-3">
         <MailCheck size={24} className="mt-0.5 shrink-0 text-teal" aria-hidden />
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-[17px] font-bold">{email ? "Nhập mã 6 số" : "Mở email để vào"}</h2>
-          <p className="text-[14px] text-muted">{email ? "Link trong email cũng dùng được." : "Bấm link đăng nhập trong email vừa gửi."}</p>
+          <h2 className="text-lead font-bold">{email ? "Nhập mã 6 số" : "Mở email để vào"}</h2>
+          <p className="text-sm text-muted">{email ? "Link trong email cũng dùng được." : "Bấm link đăng nhập trong email vừa gửi."}</p>
         </div>
       </div>
 
@@ -240,14 +245,14 @@ function CodeStep({ next }: { next: string }) {
                   fill(0, e.clipboardData.getData("text"));
                 }}
                 onFocus={(e) => e.currentTarget.select()}
-                className={`tabular h-14 w-full min-w-0 max-w-[52px] rounded-[12px] border bg-surface text-center font-display text-[24px] font-extrabold text-text focus:border-accent focus:outline-none disabled:opacity-60 ${
-                  state.kind === "error" ? "border-danger" : "border-border"
+                className={`tabular h-14 w-full min-w-0 max-w-[52px] rounded-ctl field text-center font-display text-title font-extrabold disabled:opacity-60 ${
+                  state.kind === "error" ? "border-danger" : ""
                 }`}
               />
             ))}
           </div>
-          <p aria-live="polite" className={`min-h-5 text-[14px] ${state.kind === "error" ? "text-danger" : "text-muted"}`}>
-            {state.kind === "error" ? state.message : state.kind === "checking" || state.kind === "done" ? "Đang kiểm tra" : ""}
+          <p aria-live="polite" className={`min-h-5 text-sm ${state.kind === "error" ? "text-danger" : "text-muted"}`}>
+            {state.kind === "error" ? state.message : state.kind === "checking" || state.kind === "done" ? "Đang kiểm tra…" : ""}
           </p>
         </form>
       ) : null}

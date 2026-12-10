@@ -2,7 +2,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Bookmark, Cake, Check, Mail, MessageCircle, Sprout, UserPlus, Video } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { signInGoogle } from "@/app/login/actions";
 import { GoogleMark, GoogleOneTap } from "@/components/google-one-tap";
 import { InAppBanner } from "@/components/inapp-banner";
@@ -61,6 +61,8 @@ export function useGate() {
 }
 
 const AGE_EVENT = "sv:age-error";
+/** Giới hạn của `milestone.syncGuest` (D79: skillLevelIds ≤ 20). */
+const SYNC_CHUNK = 20;
 
 /** Gọi từ MutationCache (nằm ngoài GateProvider): báo lỗi tuổi để sheet hiện ngay tại màn đang đứng. */
 export function reportAgeError(e: unknown): void {
@@ -134,7 +136,7 @@ function SoftWall({ reason, viewer, onClose }: { reason: WallReason | null; view
 
   return (
     <Sheet open={open} onClose={onClose} title="Giữ tiến độ của bạn">
-      <p className="flex items-start gap-2.5 pt-1 text-[15px] leading-snug text-text">
+      <p className="flex items-start gap-2.5 pt-1 text-body leading-snug text-text">
         <Icon size={19} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         {text}
       </p>
@@ -156,7 +158,7 @@ function SoftWall({ reason, viewer, onClose }: { reason: WallReason | null; view
         <button
           type="button"
           onClick={onClose}
-          className="mx-auto inline-flex min-h-11 items-center rounded-[10px] px-4 text-[14px] font-medium text-muted hover:text-text"
+          className="pressable mx-auto inline-flex min-h-11 items-center rounded-ctl px-4 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-text"
         >
           Để sau
         </button>
@@ -177,26 +179,32 @@ function AfterLogin({ onboarded }: { onboarded: boolean }) {
   const sync = useMutation(trpc.milestone.syncGuest.mutationOptions());
   const started = useRef(false);
 
+  const { mutateAsync } = sync;
   useEffect(() => {
     if (!onboarded || started.current) return;
-    const ids = readGuest().ticks.map((t) => t.id);
+    // Mốc thấp trước: máy chủ áp theo thứ tự cấp trong từng lần gọi, nên các lô cũng phải đi từ thấp lên cao.
+    const ids = [...readGuest().ticks].sort((a, b) => a.level - b.level).map((t) => t.id);
     if (ids.length === 0) return;
     started.current = true;
-    sync.mutate(
-      { skillLevelIds: ids },
-      {
-        onSuccess: (r) => {
-          clearGuest();
-          if (r.applied > 0) toast(`Đã giữ ${r.applied} mốc của bạn`);
-          router.refresh();
-        },
-        // Lỗi mạng: giữ nguyên dữ liệu trên máy, lần mở sau thử lại.
-        onError: () => {
-          started.current = false;
-        },
-      },
-    );
-  }, [onboarded, sync, toast, router]);
+    void (async () => {
+      let applied = 0;
+      try {
+        // `milestone.syncGuest` nhận tối đa SYNC_CHUNK id mỗi lần → chia lô, gửi lần lượt.
+        for (let i = 0; i < ids.length; i += SYNC_CHUNK) {
+          const r = await mutateAsync({ skillLevelIds: ids.slice(i, i + SYNC_CHUNK) });
+          applied += r.applied;
+        }
+        clearGuest();
+      } catch {
+        // Lỗi mạng giữa chừng: giữ nguyên dữ liệu trên máy, lần mở sau thử lại (mốc đã áp bị máy chủ lặng lẽ bỏ qua).
+        started.current = false;
+      }
+      if (applied > 0) {
+        toast(`Đã giữ ${applied} mốc của bạn`);
+        router.refresh();
+      }
+    })();
+  }, [onboarded, mutateAsync, toast, router]);
 
   return null;
 }
@@ -220,7 +228,7 @@ function AgeSheet({
         <BirthYearForm onDone={onBand} />
       ) : (
         <>
-          <p className="flex items-start gap-2.5 pt-1 text-[15px] leading-snug text-text">
+          <p className="flex items-start gap-2.5 pt-1 text-body leading-snug text-text">
             <Sprout size={19} className="mt-0.5 shrink-0 text-teal" aria-hidden />
             Bạn vẫn học, đánh dấu mốc và lưu thoải mái.
           </p>
@@ -242,6 +250,8 @@ export function BirthYearForm({ onDone, submitLabel = "Xong" }: { onDone: (band:
   const trpc = useTRPC();
   const router = useRouter();
   const [year, setYear] = useState("");
+  // Form này có thể xuất hiện hai lần trên một trang (bước onboarding + sheet tuổi đang đóng) → id phải riêng.
+  const fieldId = useId();
   const years = useMemo(() => birthYears(new Date().getFullYear()), []);
   const save = useMutation(
     trpc.user.setBirthYear.mutationOptions({
@@ -259,21 +269,21 @@ export function BirthYearForm({ onDone, submitLabel = "Xong" }: { onDone: (band:
         if (year) save.mutate({ year: Number(year) });
       }}
     >
-      <p className="flex items-start gap-2.5 text-[14px] leading-snug">
+      <p className="flex items-start gap-2.5 text-sm leading-snug">
         <Cake size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         Để nội dung hợp với tuổi của bạn. Chỉ nhóm tuổi được lưu.
       </p>
-      <label htmlFor="birth-year" className="sr-only">
+      <label htmlFor={fieldId} className="sr-only">
         Năm sinh
       </label>
       <select
-        id="birth-year"
+        id={fieldId}
         name="year"
         required
         value={year}
         onChange={(e) => setYear(e.target.value)}
         autoComplete="bday-year"
-        className="tabular min-h-[52px] w-full rounded-[var(--radius-btn)] border border-border bg-surface px-4 text-[17px] font-semibold text-text focus:border-accent focus:outline-none"
+        className="tabular min-h-[52px] w-full field px-4 text-lead font-semibold"
       >
         <option value="" disabled>
           Chọn năm
@@ -285,13 +295,13 @@ export function BirthYearForm({ onDone, submitLabel = "Xong" }: { onDone: (band:
         ))}
       </select>
       {save.error ? (
-        <p role="alert" className="text-[14px] text-danger">
+        <p role="alert" className="text-sm text-danger">
           {save.error.message || "Chưa lưu được. Thử lại nhé."}
         </p>
       ) : null}
       <Button type="submit" disabled={!year || save.isPending} className="w-full">
         <Check size={18} strokeWidth={3} aria-hidden />
-        {save.isPending ? "Đang lưu" : submitLabel}
+        {save.isPending ? "Đang lưu…" : submitLabel}
       </Button>
     </form>
   );
