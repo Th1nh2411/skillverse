@@ -10,12 +10,15 @@
  */
 @theme {
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
-  /* Tiêu đề: Baloo 2 (600–800). Số đo dọc của Baloo cao (ascent+descent ≈ 1.6em) nên chiều cao dòng của ba cỡ tiêu đề
-     được chốt ở dưới và chữ hơi khít lại; đã kiểm tiêu đề nhiều dòng có dấu chồng (Ế, ặ, ữ). */
-  --font-display: var(--font-baloo), var(--font-be-vietnam), ui-rounded, system-ui, sans-serif;
+  /* Tiêu đề: Grenze (800 cho h1 / hero, 600 cho h2 / h3). Hẹp và mảnh hơn chữ thân nên cỡ tiêu đề nhỉnh hơn một bậc;
+     chiều cao dòng 1.15–1.2 đủ cho dấu chồng (ắ, ố, ữ) ở tiêu đề nhiều dòng. */
+  --font-display: var(--font-grenze), var(--font-be-vietnam), ui-serif, Georgia, serif;
+  /* Nhãn kiểu danh hiệu (chữ hoa nhỏ): CHỈ cho nghề trên thẻ nhân vật, tên huy hiệu / mốc trên áo khoác, tên vùng trên
+     bản đồ. Không dùng cho nội dung, nút, hay cỡ dưới 13px. */
+  --font-label: var(--font-alegreya-sc), var(--font-grenze), ui-serif, Georgia, serif;
   /* Chữ viết tay: CHỈ cho điểm nhấn (ghi chú mẹo, nhãn phấn của mốc tự đánh dấu, lời bạn đồng hành, chú thích nhỏ).
      Không bao giờ dùng cho nội dung hay nút. */
-  --font-hand: var(--font-playpen), var(--font-be-vietnam), cursive;
+  --font-hand: var(--font-mansalva), var(--font-be-vietnam), cursive;
 
   /* Thang chữ: 5 cỡ nội dung + 3 cỡ tiêu đề. Dòng cao đủ cho dấu chồng tiếng Việt (ễ, ặ, ữ). */
   --text-caption: 0.75rem; /* 12 — nhãn phụ nhỏ nhất, không dùng nhỏ hơn */
@@ -28,15 +31,12 @@
   --text-body--line-height: 1.5;
   --text-lead: 1.0625rem; /* 17 — tên mốc, tiêu đề khối */
   --text-lead--line-height: 1.35;
-  --text-title: 1.375rem; /* 22 — tiêu đề phụ (Baloo 2) */
+  --text-title: 1.5rem; /* 24 — tiêu đề phụ (Grenze) */
   --text-title--line-height: 1.2;
-  --text-title--letter-spacing: -0.005em;
-  --text-display: 1.75rem; /* 28 — tiêu đề màn (Baloo 2) */
-  --text-display--line-height: 1.14;
-  --text-display--letter-spacing: -0.012em;
-  --text-hero: 2.125rem; /* 34 — chỉ trang chào và đăng nhập */
-  --text-hero--line-height: 1.1;
-  --text-hero--letter-spacing: -0.018em;
+  --text-display: 1.875rem; /* 30 — tiêu đề màn (Grenze) */
+  --text-display--line-height: 1.17;
+  --text-hero: 2.375rem; /* 38 — chỉ trang chào và đăng nhập */
+  --text-hero--line-height: 1.15;
 
   /* Bo góc: 4 bậc theo thứ bậc, không tùy hứng */
   --radius-tag: 6px; /* nhãn nhỏ, chip chữ */
@@ -200,6 +200,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
+}
+/* Grenze: 800 cho h1 / hero, 600 cho h2 / h3 (đặt ở đây, ngoài layer, để thắng `font-extrabold` còn sót ở từng chỗ). */
+:is(h2, h3).font-display {
+  font-weight: 600;
 }
 /* Tiêu đề không để mồ côi một chữ ở dòng cuối */
 h1,

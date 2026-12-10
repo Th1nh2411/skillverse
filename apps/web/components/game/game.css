@@ -1,0 +1,154 @@
+/*
+ * Lớp trò chơi "Sổ tay thám hiểm": bạn đồng hành, áo khoác huy hiệu, bản đồ đường mòn, thẻ nhân vật.
+ * CSS thuần (không qua Tailwind) để các thành phần trong components/game tự mang kiểu của mình.
+ * Quy ước: docs/THEME-REVIEW.md mục 5.
+ */
+
+/* Bạn đồng hành là VẬT THỂ như miếng huy hiệu: giữ màu của nó ở cả hai giao diện (nhãn dán trên giấy / trên rừng đêm). */
+:root {
+  --cmp-ink: #1c241e;
+  --cmp-paper: #ebe5d2;
+  --cmp-pop: #2a9d8a;
+}
+html[data-theme="light"] {
+  --cmp-paper: #fbf9f3;
+}
+
+.cmp-figure {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+/* Thở rất nhẹ + chớp mắt: chỉ là dấu hiệu "đang sống", không đòi chú ý. */
+.cmp-live .cmp-figure {
+  animation: cmp-breathe 4.6s ease-in-out infinite;
+}
+.cmp-live .cmp-blink {
+  transform-box: fill-box;
+  transform-origin: 50% 55%;
+  animation: cmp-blink 5.2s linear infinite;
+}
+/* Ăn mừng: nhún ba lần rồi đứng yên. */
+.cmp-live.cmp-celebrating .cmp-figure {
+  animation: cmp-hop 560ms cubic-bezier(0.3, 0.7, 0.4, 1) 3;
+}
+.cmp-live.cmp-celebrating .cmp-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cmp-spark 840ms ease-out 2 both;
+}
+.cmp-live.cmp-celebrating .cmp-spark:nth-child(2) {
+  animation-delay: 140ms;
+}
+.cmp-live.cmp-celebrating .cmp-spark:nth-child(3) {
+  animation-delay: 280ms;
+}
+.cmp-live.cmp-resting .cmp-figure {
+  animation: cmp-breathe 6.5s ease-in-out infinite;
+}
+@keyframes cmp-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.012, 0.982);
+  }
+}
+@keyframes cmp-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes cmp-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(0) scale(1.04, 0.94);
+  }
+  55% {
+    transform: translateY(-7%) scale(0.98, 1.03);
+  }
+}
+@keyframes cmp-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Lớn lên một bậc / được chọn: nảy vào một lần (≤ 900ms). */
+.cmp-pop-in {
+  animation: cmp-pop-in 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes cmp-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lời bạn đồng hành: mảnh giấy ghi chú có đuôi nhỏ */
+.cmp-bubble {
+  position: relative;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 16px 16px 16px 6px;
+  background: var(--color-surface);
+  font-family: var(--font-hand);
+}
+
+/* Bản đồ: chỗ đang đứng nhấp nhẹ một lần khi mở, không lặp */
+.map-here {
+  animation: map-here 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes map-here {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Áo khoác: miếng huy hiệu vừa mở nảy nhẹ khi chạm */
+.jacket-patch {
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.jacket-patch:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-live .cmp-figure,
+  .cmp-live .cmp-blink,
+  .cmp-live.cmp-celebrating .cmp-figure,
+  .cmp-live.cmp-celebrating .cmp-spark,
+  .cmp-live.cmp-resting .cmp-figure,
+  .cmp-pop-in,
+  .map-here {
+    animation: none;
+  }
+  .jacket-patch:active {
+    transform: none;
+  }
+}

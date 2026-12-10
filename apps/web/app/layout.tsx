@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { SwRegister } from "@/components/sw-register";
 import { THEME_COLOR, THEME_COOKIE, themeFrom } from "@/lib/theme";
-import { Baloo_2, Be_Vietnam_Pro, Playpen_Sans } from "next/font/google";
+import { Alegreya_SC, Be_Vietnam_Pro, Grenze, Mansalva } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { getViewer } from "@/lib/server/trpc";
 import { googleClientId, googleEnabled } from "@/auth";
@@ -15,17 +15,28 @@ const beVietnam = Be_Vietnam_Pro({
   display: "swap",
 });
 
-/** Font tiêu đề: Baloo 2 (tròn, vui, biến thiên 400–800; chỉ dùng 600–800); có subset vietnamese, đã kiểm dấu chồng. */
-const baloo = Baloo_2({
+/** Font tiêu đề: Grenze (nét khắc kiểu RPG; 800 cho h1 / hero, 600 cho h2 / h3 và tên dòng); có subset vietnamese. */
+const grenze = Grenze({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-baloo",
+  weight: ["600", "800"],
+  variable: "--font-grenze",
   display: "swap",
 });
 
-/** Chữ viết tay CHỈ cho điểm nhấn (ghi chú mẹo, nhãn phấn, lời bạn đồng hành). Không dùng cho nội dung hay nút. */
-const playpen = Playpen_Sans({
+/** Nhãn kiểu danh hiệu (chữ hoa nhỏ): CHỈ cho nghề trên thẻ nhân vật, tên huy hiệu / mốc trên áo khoác, tên vùng trên bản đồ. */
+const alegreyaSc = Alegreya_SC({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-playpen",
+  weight: ["700", "800"],
+  variable: "--font-alegreya-sc",
+  display: "swap",
+  preload: false,
+});
+
+/** Chữ viết tay CHỈ cho điểm nhấn (ghi chú mẹo, nhãn phấn, lời bạn đồng hành). Không dùng cho nội dung hay nút. */
+const mansalva = Mansalva({
+  subsets: ["latin", "vietnamese"],
+  weight: "400",
+  variable: "--font-mansalva",
   display: "swap",
   preload: false,
 });
@@ -56,7 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     googleEnabled,
   };
   return (
-    <html lang="vi" data-theme={theme} className={`${beVietnam.variable} ${baloo.variable} ${playpen.variable}`}>
+    <html lang="vi" data-theme={theme} className={`${beVietnam.variable} ${grenze.variable} ${alegreyaSc.variable} ${mansalva.variable}`}>
       <body className="min-h-dvh">
         <Providers viewer={viewer}>{children}</Providers>
         <SwRegister />

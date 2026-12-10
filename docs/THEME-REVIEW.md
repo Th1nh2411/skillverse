@@ -82,13 +82,14 @@ Nút chính bị tắt: nền `surface-3`, chữ `muted` (4,9:1 sáng, 5,9:1 t�
 
 ### Chữ
 
-Ba họ chữ, ba vai trò (đều có subset `vietnamese`, đã kiểm dấu chồng Ế, ặ, ữ ở tiêu đề nhiều dòng):
+Bốn họ chữ, bốn vai trò (đều có subset `vietnamese`; chủ sản phẩm chọn từ bảng mẫu để có cảm giác RPG bụi bặm, D107):
 
 - **Be Vietnam Pro** (`font-sans`): mọi nội dung, nút, nhãn.
-- **Baloo 2** (`font-display`, biến thiên, dùng 600–800): tiêu đề. Tròn và vui, thay cho Bitter (slab) vì chủ sản phẩm muốn ứng dụng nhìn là nhớ. Số đo dọc của Baloo cao (ascent + descent ≈ 1,6em) nên ba cỡ tiêu đề chốt chiều cao dòng thấp hơn và khít chữ nhẹ ngay trong token; không cần `leading-*` riêng ở từng chỗ. Không đặt `leading-none` cho tiêu đề có thể xuống dòng.
-- **Playpen Sans** (`font-hand`, 400/600): chữ viết tay CHỈ cho điểm nhấn: ghi chú mẹo, nhãn phấn của mốc tự đánh dấu, lời bạn đồng hành, chú thích nhỏ trên bản đồ. Không bao giờ dùng cho nội dung dài hay nút. Không preload (chỉ tải khi màn có dùng).
+- **Grenze** (`font-display`, 600 và 800): mọi tiêu đề. 800 cho h1 / hero, 600 cho h2 / h3 và tên dòng (quy tắc `:is(h2, h3).font-display` trong `globals.css`). Grenze hẹp và mảnh hơn Bitter / Baloo nên ba cỡ tiêu đề nhỉnh hơn một bậc (24 / 30 / 38) và chiều cao dòng 1,15–1,2; đã kiểm dấu chồng (ắ, ố, ữ) ở tiêu đề nhiều dòng tại 360px. Không đặt `leading-none` cho tiêu đề có thể xuống dòng.
+- **Alegreya SC** (`font-label`, 700 / 800): nhãn kiểu danh hiệu, CHỈ cho nghề trên thẻ nhân vật, tên huy hiệu / mốc trên áo khoác, tên vùng trên bản đồ. Không dùng cho nội dung, nút, hay cỡ dưới 13px.
+- **Mansalva** (`font-hand`, 400): chữ viết tay CHỈ cho điểm nhấn: ghi chú mẹo, nhãn phấn của mốc tự đánh dấu, lời bạn đồng hành. Không dùng cho nội dung dài hay nút.
 
-Thẻ chia sẻ OG (`app/og/**`) chỉ nhúng Be Vietnam Pro (TTF trong `app/og/fonts`), không phụ thuộc font tiêu đề nên không đổi.
+Alegreya SC và Mansalva không preload (chỉ tải khi màn có dùng). Thẻ chia sẻ OG (`app/og/**`) chỉ nhúng Be Vietnam Pro (TTF trong `app/og/fonts`), không phụ thuộc font tiêu đề nên không đổi.
 
 5 cỡ nội dung + 3 cỡ tiêu đề, khai báo trong `@theme` kèm chiều cao dòng:
 
@@ -99,9 +100,9 @@ Thẻ chia sẻ OG (`app/og/**`) chỉ nhúng Be Vietnam Pro (TTF trong `app/og/
 | `text-sm` | 14 / 1,5 | mô tả, nút vừa |
 | `text-body` | 15 / 1,5 | nội dung |
 | `text-lead` | 17 / 1,35 | tên mốc, tiêu đề khối |
-| `text-title` | 22 / 1,2, khít −0,005em | tiêu đề phụ (Baloo 2) |
-| `text-display` | 28 / 1,14, khít −0,012em | tiêu đề màn (Baloo 2) |
-| `text-hero` | 34 / 1,1, khít −0,018em | trang chào, đăng nhập |
+| `text-title` | 24 / 1,2 | tiêu đề phụ (Grenze) |
+| `text-display` | 30 / 1,17 | tiêu đề màn (Grenze) |
+| `text-hero` | 38 / 1,15 | trang chào, đăng nhập |
 
 Ô nhập luôn 16px (chặn iOS phóng to). Số liệu dùng `tabular`.
 
