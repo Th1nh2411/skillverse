@@ -87,10 +87,26 @@ export async function reviewViaUi(
       await expect(marks.nth(i)).toHaveAttribute("aria-pressed", "true");
     }
 
-    const comment = page.getByRole("textbox", { name: /nhận xét/i });
-    if ((await comment.count()) > 0) await comment.first().fill(opts.verdict === "pass" ? "Rõ ràng, đạt tiêu chí." : "Chưa đạt thời gian yêu cầu.");
-
+    // D85 "cổ vũ + xác nhận": lời cổ vũ là tùy chọn; phiếu "chưa đạt" BẮT BUỘC kèm một mẹo.
+    const praise = page.getByRole("textbox", { name: "Cổ vũ" });
+    await expect(praise).toBeVisible();
     const send = opts.verdict === "pass" ? /^Gửi: Đạt$/ : /^Gửi: Chưa đạt$/;
+    if (opts.verdict === "pass") {
+      await praise.fill("Quay rõ, tay rất vững.");
+    } else {
+      const tip = page.getByRole("textbox", { name: "Gợi ý một mẹo" });
+      // Chưa có mẹo → không gửi được, ô mẹo báo lỗi tại chỗ.
+      await page.getByRole("button", { name: send }).click();
+      await expect(page.getByText(/Thêm một mẹo/)).toBeVisible();
+      await expect(tip).toBeFocused();
+      const presets = page.getByRole("group", { name: /Gợi ý: Gợi ý một mẹo/ }).getByRole("button");
+      if ((await presets.count()) > 0) {
+        await presets.first().click();
+        await expect(tip).not.toHaveValue("");
+      } else {
+        await tip.fill("Quay gần tay hơn để thấy rõ nút thắt.");
+      }
+    }
     await page.getByRole("button", { name: send }).click();
     await expect(page.getByText(/Đã gửi phiếu/).first()).toBeVisible({ timeout: 30_000 });
   } finally {

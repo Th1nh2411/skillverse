@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { MilestoneBar } from "@/components/ui/milestone";
 import { MilestoneRulesInfo } from "@/components/milestone-rules";
+import { MilestoneMeta } from "@/components/community/milestone-meta";
 import { MarkLabel, TickNode, useMilestoneFlow, type MilestoneTarget, type TickState } from "@/components/milestone-tick";
 import { SummitArt } from "@/components/illustrations";
 import { useGate } from "@/components/gate";
@@ -20,6 +21,9 @@ export type TrailLevel = {
   xpReward: number;
   checked: boolean;
   verified: boolean;
+  /** Số mẹo gắn với mốc này (D82) và số người đang ở mốc này (D83). */
+  tipCount: number;
+  learnersHere: number;
 };
 
 /** Tiến độ = mốc cao nhất L mà mọi mốc 1..L đã tự đánh dấu hoặc đã được công nhận (khớp domain). */
@@ -43,7 +47,7 @@ export function MilestoneTrail({
   verifiedLevel,
   pendingProofId,
   prerequisitesMet,
-  reviewers,
+  requiredAgree,
   reviewerTitle,
 }: {
   slug: string;
@@ -52,7 +56,8 @@ export function MilestoneTrail({
   verifiedLevel: number;
   pendingProofId: string | null;
   prerequisitesMet: boolean | null;
-  reviewers: number;
+  /** Số người đồng ý cần để chốt mốc đang nhờ xác nhận (`levels[].requiredAgree` từ máy chủ). */
+  requiredAgree: number | null;
   reviewerTitle: string | null;
 }) {
   const { viewer, requireAccount, under16 } = useGate();
@@ -170,6 +175,16 @@ export function MilestoneTrail({
                   : undefined;
           const last = i === levels.length - 1;
           const isNext = state === "next";
+          const meta = (
+            <MilestoneMeta
+              slug={slug}
+              skillLevelId={lv.skillLevelId}
+              name={name}
+              tipCount={lv.tipCount}
+              learnersHere={lv.learnersHere}
+              always={isNext}
+            />
+          );
 
           const head = (
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -206,6 +221,7 @@ export function MilestoneTrail({
               {isNext ? (
                 <div className="mb-3 mt-1 flex min-w-0 flex-1 flex-col gap-3 rounded-card bg-surface p-3.5 outline outline-1 outline-accent-line">
                   {head}
+                  {meta}
                   {lv.description ? (
                     <p className="flex items-start gap-2 text-sm leading-relaxed text-muted">
                       <Lightbulb size={16} className="mt-0.5 shrink-0 text-accent" aria-label="Cách làm" />
@@ -227,7 +243,7 @@ export function MilestoneTrail({
                         <div className="flex items-center gap-1">
                           {verifyAction(false)}
                           <span className="tabular shrink-0 px-1 text-meta font-bold text-accent">+{lv.xpReward} XP</span>
-                          <MilestoneRulesInfo reviewers={reviewers} reviewerTitle={reviewerTitle} />
+                          <MilestoneRulesInfo requiredAgree={requiredAgree} reviewerTitle={reviewerTitle} />
                         </div>
                       ) : null}
                     </div>
@@ -253,10 +269,11 @@ export function MilestoneTrail({
                   ) : (
                     <div className="flex min-h-14 px-1 py-2">{head}</div>
                   )}
+                  {lv.tipCount > 0 || lv.learnersHere > 0 ? <div className="px-1 pb-2.5">{meta}</div> : null}
                   {verifyLevel === lv.level && state === "checked" && !under16 ? (
                     <div className="flex items-center px-1 pb-1">
                       {verifyAction(true)}
-                      <MilestoneRulesInfo reviewers={reviewers} reviewerTitle={reviewerTitle} />
+                      <MilestoneRulesInfo requiredAgree={requiredAgree} reviewerTitle={reviewerTitle} />
                     </div>
                   ) : null}
                 </div>

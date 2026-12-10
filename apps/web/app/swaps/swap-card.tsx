@@ -6,6 +6,7 @@ import { CalendarClock, MapPin, Star } from "lucide-react";
 import { useId, useState } from "react";
 import type { RouterOutputs } from "@skillverse/api";
 import { Button } from "@/components/ui/button";
+import { FoundingMark } from "@/components/community/founding-mark";
 import { Avatar } from "@/components/ui/misc";
 import { useTRPC } from "@/lib/trpc";
 import { MODE_LABEL } from "../u/[handle]/swap-panel";
@@ -40,6 +41,7 @@ export function SwapCard({ swap }: { swap: Swap }) {
         <Link href={`/u/${swap.other.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5">
           <Avatar name={swap.other.displayName} size={36} />
           <span className="truncate text-body font-semibold">{swap.other.displayName}</span>
+          {swap.other.isFounding ? <FoundingMark size={14} /> : null}
         </Link>
         <span className="shrink-0 text-caption font-semibold text-muted">{STATUS[swap.status]}</span>
       </div>

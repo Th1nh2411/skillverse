@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, CircleX, ShieldCheck, Upload, Video, X } from "lucide-react";
-import { agreeNeeded, MilestoneRulesInfo } from "@/components/milestone-rules";
+import { MilestoneRulesInfo } from "@/components/milestone-rules";
+import { RulesBlock } from "@/components/community/rules-block";
 import { CameraRecorder } from "@/components/camera-recorder";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,8 @@ type Props = {
     /** Tên mốc, vd. "Trời gió". */
     name: string;
     criteria: { id: string; text: string }[];
-    minReviewers: number;
+    /** Số người đồng ý cần để chốt (`levels[].requiredAgree` từ máy chủ). */
+    requiredAgree: number;
     /** Tên mốc tối thiểu của người duyệt. */
     reviewerTitle: string | null;
   };
@@ -261,6 +263,8 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
         />
       </div>
 
+      <RulesBlock context="video" className="mx-5 mt-4" />
+
       {risky ? (
         <label className="mx-5 mt-4 flex cursor-pointer items-start gap-3 rounded-btn border border-accent-line bg-accent-soft px-3.5 py-3">
           <input
@@ -281,8 +285,8 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
         ) : null}
         <div className="flex items-center justify-center gap-1.5 text-meta text-muted">
           <ShieldCheck size={15} className="text-teal" aria-hidden />
-          <span className="tabular">Cần {agreeNeeded(target.minReviewers)} người đồng ý</span>
-          <MilestoneRulesInfo reviewers={target.minReviewers} reviewerTitle={target.reviewerTitle} />
+          <span className="tabular">Cần {target.requiredAgree} người đồng ý</span>
+          <MilestoneRulesInfo requiredAgree={target.requiredAgree} reviewerTitle={target.reviewerTitle} />
         </div>
         <Button className="w-full" disabled={!canSubmit} onClick={submit}>
           {phase.kind === "uploading" ? (

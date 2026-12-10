@@ -7,18 +7,10 @@ import { SelfMark, VerifiedMark } from "@/components/milestone-tick";
  * Luật duyệt giấu sau ⓘ (progressive disclosure).
  */
 /**
- * Số người đồng ý cần để chốt (D77: review_rules.required_agree = 2, không vượt số người duyệt của mốc).
- * skill.detail chưa trả con số này nên suy ra từ `minReviewers`; proof.status thì có sẵn `required`.
- *
- * TODO(api): bỏ hằng số 2 ở đây. Cần máy chủ trả `requiredAgree` (= min(app_config.review_rules.required_agree, minReviewers))
- * cho từng mốc trong `skill.detail().levels[]` và cho `target` của màn gửi video (`proof.target` / `proof.limits`),
- * giống trường `required` mà `proof.status` và `review.queue` đã có. Khi có thì thay `agreeNeeded(minReviewers)` bằng trường đó.
+ * `requiredAgree`: số người đồng ý cần để chốt — LUÔN lấy từ máy chủ (D85: `skill.detail().levels[].requiredAgree`,
+ * `proof.status().requiredAgree`), giao diện không tự tính. null (chưa có dữ liệu) thì bỏ con số khỏi câu.
  */
-export function agreeNeeded(minReviewers: number): number {
-  return Math.max(1, Math.min(2, minReviewers));
-}
-
-export function MilestoneRulesInfo({ reviewers, reviewerTitle }: { reviewers: number; reviewerTitle: string | null }) {
+export function MilestoneRulesInfo({ requiredAgree, reviewerTitle }: { requiredAgree: number | null; reviewerTitle: string | null }) {
   return (
     <InfoSheet title="Nhờ xác nhận" label="Nhờ xác nhận là gì">
       <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 rounded-ctl bg-surface px-3 py-2.5 text-meta font-semibold text-text">
@@ -43,8 +35,8 @@ export function MilestoneRulesInfo({ reviewers, reviewerTitle }: { reviewers: nu
         <li className="flex items-start gap-3">
           <ShieldCheck size={20} className="mt-0.5 shrink-0 text-teal" aria-hidden />
           <span className="tabular">
-            Người {reviewerTitle ? `đã xong mốc ${reviewerTitle}` : "giỏi hơn"} được chọn ngẫu nhiên, xem ẩn danh. Cần{" "}
-            {agreeNeeded(reviewers)} người đồng ý.
+            Người {reviewerTitle ? `đã xong mốc ${reviewerTitle}` : "giỏi hơn"} được chọn ngẫu nhiên, xem ẩn danh.
+            {requiredAgree ? ` Cần ${requiredAgree} người đồng ý.` : ""}
           </span>
         </li>
         <li className="flex items-start gap-3">

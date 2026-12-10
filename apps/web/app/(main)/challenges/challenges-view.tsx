@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 import type { RouterOutputs } from "@skillverse/api";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { LevelPatch } from "@/components/ui/level-patch";
+import { FoundingMark } from "@/components/community/founding-mark";
 import { Avatar, EmptyState, Skeleton, QueryError } from "@/components/ui/misc";
 import { SummitArt } from "@/components/illustrations";
 import { InfoSheet } from "@/components/ui/sheet";
@@ -289,6 +290,7 @@ function DuelCard({ d }: { d: Duel }) {
                 <span className="truncate text-sm font-semibold">
                   {s.displayName}
                 </span>
+                {s.isFounding ? <FoundingMark size={14} /> : null}
                 {won ? (
                   <Crown
                     size={16}

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useState } from "react";
+import { RulesBlock } from "@/components/community/rules-block";
+import { FoundingMark } from "@/components/community/founding-mark";
 import { BackButton } from "@/components/ui/back-button";
 import { Avatar, Skeleton, QueryError } from "@/components/ui/misc";
 import { clockTime } from "@/lib/time";
@@ -13,7 +15,7 @@ export function Conversation({
   other,
 }: {
   threadId: string;
-  other: { handle: string; displayName: string; avatarUrl: string | null };
+  other: { handle: string; displayName: string; avatarUrl: string | null; isFounding?: boolean };
 }) {
   const trpc = useTRPC();
   const qc = useQueryClient();
@@ -37,6 +39,7 @@ export function Conversation({
         <Link href={`/u/${other.handle}`} className="flex min-w-0 items-center gap-2.5 rounded-ctl py-1 pr-2">
           <Avatar name={other.displayName} size={34} />
           <h1 className="truncate text-lead font-bold">{other.displayName}</h1>
+          {other.isFounding ? <FoundingMark size={16} /> : null}
         </Link>
       </header>
 
@@ -70,6 +73,7 @@ export function Conversation({
         )}
       </ol>
 
+      {canSend ? <RulesBlock context="message" className="mx-3 mb-2" /> : null}
       {canSend ? (
         <form
           onSubmit={(e) => {

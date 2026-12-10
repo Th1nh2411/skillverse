@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useState } from "react";
+import { FoundingMark } from "@/components/community/founding-mark";
+import { RulesBlock } from "@/components/community/rules-block";
 import { Avatar, QueryError } from "@/components/ui/misc";
 import { timeAgo } from "@/lib/time";
 import { useGate } from "@/components/gate";
@@ -30,6 +32,7 @@ export function Comments({ proposalId, count }: { proposalId: string; count: num
       <h2 id="comments" className="tabular text-body font-bold">
         Bình luận{count > 0 ? ` (${count})` : ""}
       </h2>
+      {under16 ? null : <RulesBlock context="comment" />}
       {under16 ? null : (
       <form
         onSubmit={(e) => {
@@ -72,6 +75,7 @@ export function Comments({ proposalId, count }: { proposalId: string; count: num
                 <Link href={`/u/${c.author.handle}`} className="font-semibold hover:underline">
                   {c.author.displayName}
                 </Link>{" "}
+                {c.author.isFounding ? <FoundingMark size={14} className="mr-1" /> : null}
                 <span className="text-muted">{timeAgo(c.createdAt)}</span>
               </p>
               <p className="whitespace-pre-line text-sm leading-snug">{c.body}</p>

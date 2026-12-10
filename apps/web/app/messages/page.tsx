@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerCaller } from "@/lib/server/trpc";
 import { BackButton } from "@/components/ui/back-button";
+import { FoundingMark } from "@/components/community/founding-mark";
 import { Avatar, EmptyState } from "@/components/ui/misc";
 import { ArtHeader, ChatArt, TrailArt } from "@/components/illustrations";
 import { timeAgo } from "@/lib/time";
@@ -32,7 +33,10 @@ export default async function MessagesPage() {
                 <Avatar name={t.other.displayName} size={44} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className={`truncate text-body ${t.unread > 0 ? "font-bold" : "font-semibold"}`}>{t.other.displayName}</span>
+                    <span className="flex min-w-0 items-center gap-1">
+                      <span className={`truncate text-body ${t.unread > 0 ? "font-bold" : "font-semibold"}`}>{t.other.displayName}</span>
+                      {t.other.isFounding ? <FoundingMark size={14} /> : null}
+                    </span>
                     {t.lastMessage ? (
                       <time className="shrink-0 text-caption text-muted" dateTime={t.lastMessage.createdAt.toISOString()}>
                         {timeAgo(t.lastMessage.createdAt)}

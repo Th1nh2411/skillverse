@@ -4,6 +4,8 @@ import {
   BadgeCheck,
   Check,
   ChevronRight,
+  Lightbulb,
+  PenLine,
   Plus,
   ShieldAlert,
   TriangleAlert,
@@ -18,6 +20,9 @@ import { LevelPatch } from "@/components/ui/level-patch";
 import { CriteriaVote } from "@/components/criteria-vote";
 import { SaveButton } from "@/components/save-button";
 import { CategoryArt } from "@/components/illustrations";
+import { LearnersStrip } from "@/components/community/learners";
+import { TipCard } from "@/components/tips/tip-card";
+import { tipFromView } from "@/components/tips/types";
 import { MilestoneTrail } from "./milestone-trail";
 import { InfoSheet } from "@/components/ui/sheet";
 import { titleAt } from "@/lib/milestone";
@@ -125,10 +130,14 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
       </section>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-3">
-        <span className="tabular inline-flex items-center gap-1.5 text-meta text-muted">
-          <Users size={14} aria-hidden />
-          <b className="font-bold text-text">{formatNumber(d.practicingCount)}</b> đang luyện
-        </span>
+        {d.learnerCount > 0 ? (
+          <LearnersStrip slug={d.slug} count={d.learnerCount} preview={d.learnerPreview} maxLevel={d.maxLevel} />
+        ) : (
+          <span className="tabular inline-flex items-center gap-1.5 text-meta text-muted">
+            <Users size={14} aria-hidden />
+            <b className="font-bold text-text">{formatNumber(d.practicingCount)}</b> đang luyện
+          </span>
+        )}
         {d.riskLevel !== "none" ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft py-0.5 pl-2.5 pr-1 text-meta font-semibold text-accent">
             {d.riskLevel === "high" ? <ShieldAlert size={15} aria-hidden /> : <TriangleAlert size={15} aria-hidden />}
@@ -154,18 +163,70 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
           xpReward: l.xpReward,
           checked: l.checked,
           verified: l.verified,
+          tipCount: l.tipCount,
+          learnersHere: l.learnersHere,
         }))}
         verifiedLevel={myLevel}
         pendingProofId={d.myPendingProof?.proofId ?? null}
         prerequisitesMet={d.myPrerequisitesMet}
-        reviewers={verifyRef?.minReviewers ?? 2}
+        requiredAgree={verifyRef?.requiredAgree ?? null}
         reviewerTitle={verifyRef ? titleAt(d.levels, verifyRef.minReviewerLevel) : null}
       />
+
+      <Tips d={d} />
 
       {viewer && viewer.onboarded && viewer.ageBand !== "u16" && (d.openProposals.length > 0 || d.levels.length > 0) ? (
         <Proposals slug={d.slug} proposals={d.openProposals} levels={d.levels} />
       ) : null}
     </div>
+  );
+}
+
+/** "Mẹo": tối đa 3 mẹo hay nhất + lối vào danh sách đầy đủ và màn viết mẹo. */
+function Tips({ d }: { d: Detail }) {
+  return (
+    <section aria-labelledby="tips" className="mt-8 flex flex-col border-t border-border pt-5">
+      <div className="flex items-center justify-between gap-2 px-5">
+        <h2 id="tips" className="tabular flex items-center gap-2 text-lead font-bold">
+          Mẹo
+          {d.tipCount > 0 ? (
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent">
+              <Lightbulb size={16} aria-hidden />
+              {formatNumber(d.tipCount)}
+            </span>
+          ) : null}
+        </h2>
+        <Link
+          href={`/tips/new?skill=${d.slug}`}
+          className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-ctl px-2 text-sm font-semibold text-accent hover:bg-surface-2"
+        >
+          <PenLine size={16} aria-hidden />
+          Viết mẹo
+        </Link>
+      </div>
+      {d.topTips.length === 0 ? (
+        <p className="px-5 pt-1 text-sm text-muted">Chưa có mẹo nào. Bạn viết mẹo đầu tiên nhé.</p>
+      ) : (
+        <>
+          <ul className="flex flex-col">
+            {d.topTips.map((t) => (
+              <li key={t.id} className="border-b border-border">
+                <TipCard tip={tipFromView(t)} showSkill={false} />
+              </li>
+            ))}
+          </ul>
+          {d.tipCount > d.topTips.length ? (
+            <Link
+              href={`/skills/${d.slug}/tips`}
+              className="tabular mx-5 inline-flex min-h-12 items-center gap-1 text-sm font-semibold text-accent hover:underline"
+            >
+              Xem cả {formatNumber(d.tipCount)} mẹo
+              <ChevronRight size={16} aria-hidden />
+            </Link>
+          ) : null}
+        </>
+      )}
+    </section>
   );
 }
 

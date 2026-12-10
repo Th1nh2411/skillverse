@@ -4,12 +4,15 @@ import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { Check, MessageCircle, PartyPopper, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { RouterOutputs } from "@skillverse/api";
+import { FoundingMark } from "@/components/community/founding-mark";
 import { ReportSheet } from "@/components/report-sheet";
 import { SaveButton } from "@/components/save-button";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { LevelPatch } from "@/components/ui/level-patch";
 import { Avatar, EmptyState, Skeleton } from "@/components/ui/misc";
 import { TrailArt } from "@/components/illustrations";
+import { TipCard } from "@/components/tips/tip-card";
+import { tipFromFeed } from "@/components/tips/types";
 import { milestoneName } from "@/lib/milestone";
 import { formatNumber, skillIcon } from "@/lib/skill-visual";
 import { timeAgo } from "@/lib/time";
@@ -87,7 +90,7 @@ function FeedList({ feed, items, firstPopular }: { feed: FeedQuery; items: Item[
               {i === firstPopular && i > 0 ? (
                 <p className="px-5 pb-1 pt-4 text-meta font-semibold text-muted">Phổ biến trong cộng đồng</p>
               ) : null}
-              {it.kind === "level_up" && it.levelUp ? <LevelUpItem it={it} /> : <PostItem it={it} />}
+              <FeedItemView it={it} />
             </li>
           ))}
         </ul>
@@ -101,6 +104,13 @@ function FeedList({ feed, items, firstPopular }: { feed: FeedQuery; items: Item[
       ) : null}
     </section>
   );
+}
+
+/** Một dòng bảng tin: mẹo nhanh → thẻ mẹo; lên mốc → dòng thành tích; còn lại → bài viết. */
+function FeedItemView({ it }: { it: Item }) {
+  const tip = tipFromFeed(it);
+  if (tip) return <TipCard tip={tip} />;
+  return it.kind === "level_up" && it.levelUp ? <LevelUpItem it={it} /> : <PostItem it={it} />;
 }
 
 function Author({ it }: { it: Item }) {
@@ -125,6 +135,7 @@ function LevelUpItem({ it }: { it: Item }) {
           <Link href={`/u/${it.author.handle}`} className="font-bold hover:underline">
             {it.author.displayName}
           </Link>{" "}
+          {it.author.isFounding ? <FoundingMark size={15} className="mr-1" /> : null}
           <Check size={15} strokeWidth={3} className="inline -translate-y-px text-accent" aria-hidden />
           <span className="sr-only">xong mốc</span>{" "}
           <b className="font-bold text-accent">{milestoneName(lu.levelTitle, lu.level)}</b>
@@ -172,6 +183,7 @@ function PostItem({ it }: { it: Item }) {
             <Link href={`/u/${it.author.handle}`} className="font-bold hover:underline">
               {it.author.displayName}
             </Link>
+            {it.author.isFounding ? <FoundingMark size={15} className="ml-1" /> : null}
           </p>
           <p className="truncate text-meta text-muted">
             {it.skill ? (

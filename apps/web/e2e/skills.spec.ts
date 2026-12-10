@@ -66,7 +66,8 @@ test.describe("Chi tiết kỹ năng", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Lửa bằng que/);
     // holder_count 214 → Hiếm (ngưỡng app_config.rarity_thresholds)
     await expect(page.getByLabel(/Hiếm/).or(page.getByText(/^Hiếm$/)).first()).toBeVisible();
-    await expect(page.getByText(/đang luyện/i).first()).toBeVisible();
+    // D83: có người học thì hiện chồng ảnh đại diện + số (nút mở danh sách "Đang học"); chưa có ai thì giữ dòng "đang luyện".
+    await expect(page.getByRole("button", { name: /người đang học kỹ năng này/ }).or(page.getByText(/đang luyện/i)).first()).toBeVisible();
     // Người dùng không thấy "Cấp N": tiến độ là thanh mốc 3/5 + tên mốc
     // seed D73: minhhoang tự đánh dấu thêm mốc 4 → tiến độ 4/5 (đã công nhận 3)
     await expect(page.getByRole("progressbar", { name: /Xong [34] trên 5 mốc/ }).first()).toBeVisible();

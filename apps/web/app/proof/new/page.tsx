@@ -178,7 +178,7 @@ async function Compose({ slug, challengeId }: { slug: string; challengeId?: stri
         level: target,
         name: milestoneName(level.title, target),
         criteria: level.criteria.map((c) => ({ id: c.id, text: c.text })),
-        minReviewers: level.minReviewers,
+        requiredAgree: level.requiredAgree,
         reviewerTitle: titleAt(d.levels, level.minReviewerLevel),
       }}
     />
