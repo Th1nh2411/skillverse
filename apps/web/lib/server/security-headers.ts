@@ -4,7 +4,9 @@
  * - script/style 'unsafe-inline' vì App Router chèn script inline (không dùng nonce để giữ trang tĩnh được);
  * - kho video (MinIO/R2) cho upload presigned PUT (connect-src) và xem video presigned GET (media-src);
  * - font tự host qua next/font (font-src 'self'), ảnh đại diện Google (googleusercontent);
- * - form-action gồm accounts.google.com vì Chrome áp form-action cho chuyển hướng sau POST đăng nhập.
+ * - form-action gồm accounts.google.com vì Chrome áp form-action cho chuyển hướng sau POST đăng nhập;
+ * - Google One Tap (Google Identity Services, D81): script + khung + gọi mạng + stylesheet từ accounts.google.com/gsi/.
+ *   One Tap dùng FedCM / postMessage nên COOP là "same-origin-allow-popups" (theo hướng dẫn GIS) thay vì "same-origin".
  */
 export type HeaderKV = { key: string; value: string };
 
@@ -17,17 +19,24 @@ function origin(url: string | undefined): string | null {
   }
 }
 
+/** Nguồn của Google Identity Services (One Tap). Chỉ đường dẫn /gsi/, không mở cả accounts.google.com cho script. */
+const GSI = "https://accounts.google.com/gsi/";
+
 export function buildCsp(env: Record<string, string | undefined> = process.env): string {
   const isDev = env.NODE_ENV !== "production";
+  // Chỉ nới CSP cho Google khi đã cấu hình đăng nhập Google.
+  const google = Boolean(env.AUTH_GOOGLE_ID || env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
+  const g = (suffix = "") => (google ? ` ${GSI}${suffix}` : "");
   const storage = [...new Set([origin(env.S3_PUBLIC_ENDPOINT), origin(env.S3_ENDPOINT)].filter(Boolean))].join(" ");
   const directives: Record<string, string> = {
     "default-src": "'self'",
-    "script-src": `'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-    "style-src": "'self' 'unsafe-inline'",
+    "script-src": `'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${g("client")}`,
+    "style-src": `'self' 'unsafe-inline'${g("style")}`,
     "img-src": "'self' data: blob: https://*.googleusercontent.com",
     "font-src": "'self' data:",
     "media-src": `'self' blob: ${storage}`.trim(),
-    "connect-src": `'self' ${storage}`.trim(),
+    "connect-src": `'self' ${storage}`.trim() + g(),
+    ...(google ? { "frame-src": `'self' ${GSI}` } : {}),
     "worker-src": "'self' blob:",
     "manifest-src": "'self'",
     "object-src": "'none'",
@@ -49,7 +58,10 @@ export function securityHeaders(env: Record<string, string | undefined> = proces
     { key: "X-Frame-Options", value: "DENY" },
     // Quay video trong app (MediaRecorder) cần camera + micro; vị trí cho "gần bạn".
     { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()" },
-    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    {
+      key: "Cross-Origin-Opener-Policy",
+      value: env.AUTH_GOOGLE_ID || env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "same-origin-allow-popups" : "same-origin",
+    },
   ];
   if (env.NODE_ENV === "production") {
     headers.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" });

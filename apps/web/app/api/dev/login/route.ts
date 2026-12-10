@@ -5,9 +5,10 @@
  *   - form `handle=...&next=/profile` → 303 về `next` (đường dẫn nội bộ) + Set-Cookie
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { devLogin, devLoginEnabled, SECURE_SESSION_COOKIE, SESSION_COOKIE } from "@skillverse/api";
+import { devLogin, devLoginEnabled } from "@skillverse/api";
 import { getPrisma } from "@skillverse/db";
 import { handle as handleSchema } from "@skillverse/validation";
+import { setSessionCookie } from "@/lib/server/request";
 
 function safeNext(v: unknown): string {
   return typeof v === "string" && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\") ? v : "/";
@@ -39,7 +40,6 @@ export async function POST(req: NextRequest) {
   const result = await devLogin(getPrisma(), parsed.data);
   if (!result) return NextResponse.json({ ok: false, error: "Không tìm thấy người dùng." }, { status: 404 });
 
-  const secure = req.nextUrl.protocol === "https:";
   const res = isJson
     ? NextResponse.json({
         ok: true,
@@ -48,12 +48,6 @@ export async function POST(req: NextRequest) {
         expires: result.expires.toISOString(),
       })
     : NextResponse.redirect(new URL(next, req.url), 303);
-  res.cookies.set(secure ? SECURE_SESSION_COOKIE : SESSION_COOKIE, result.sessionToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure,
-    path: "/",
-    expires: result.expires,
-  });
+  setSessionCookie(res, req, result);
   return res;
 }
