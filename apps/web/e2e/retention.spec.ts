@@ -246,7 +246,9 @@ test.describe.serial("Tổng kết tháng", () => {
     await gotoScreen(page, `/recap/${year}/${month}`, "Tổng kết tháng");
     const deck = page.getByRole("region", { name: /Tổng kết Tháng/ });
     const next = deck.getByRole("button", { name: "Trang sau" });
-    while (await next.isEnabled()) await next.click();
+    const pages = Number(((await deck.getByText(/^1\/\d+$/).textContent()) ?? "1/1").split("/")[1]);
+    for (let i = 1; i < pages; i++) await next.click();
+    await expect(deck.getByText(`${pages}/${pages}`)).toBeVisible();
     await deck.getByRole("button", { name: "Thu hồi link" }).click();
     await expect(deck.getByRole("button", { name: "Thu hồi link" })).toHaveCount(0);
     expect((await request.get(`/og/recap/${share}`)).status()).toBe(404);

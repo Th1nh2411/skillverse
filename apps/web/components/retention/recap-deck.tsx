@@ -123,13 +123,20 @@ export function RecapDeck({ recap }: { recap: Recap }) {
   const [index, setIndex] = useState(0);
   const count = slides.length;
 
+  // Trang đang cuộn tới (bấm mũi tên liên tiếp khi còn đang trượt thì cộng dồn, không giẫm lên nhau).
+  const pending = useRef<number | null>(null);
+
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     let raf = 0;
     const on = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))));
+      raf = requestAnimationFrame(() => {
+        const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+        if (pending.current === i) pending.current = null;
+        setIndex(i);
+      });
     };
     el.addEventListener("scroll", on, { passive: true });
     return () => {
@@ -138,12 +145,18 @@ export function RecapDeck({ recap }: { recap: Recap }) {
     };
   }, []);
 
-  const go = useCallback((i: number) => {
-    const el = scroller.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: i * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
-  }, []);
+  const step = useCallback(
+    (delta: number) => {
+      const el = scroller.current;
+      if (!el) return;
+      const from = pending.current ?? Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+      const to = Math.min(count - 1, Math.max(0, from + delta));
+      pending.current = to;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollTo({ left: to * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
+    },
+    [count],
+  );
 
   return (
     <section aria-roledescription="carousel" aria-label={`Tổng kết ${recap.monthLabel}`} className="flex min-h-0 flex-1 flex-col">
@@ -170,11 +183,11 @@ export function RecapDeck({ recap }: { recap: Recap }) {
         ))}
       </div>
       <div className="flex items-center justify-between px-3 pt-2">
-        <NavButton label="Trang trước" icon={ChevronLeft} disabled={index === 0} onClick={() => go(index - 1)} />
+        <NavButton label="Trang trước" icon={ChevronLeft} disabled={index === 0} onClick={() => step(-1)} />
         <span className="tabular text-meta font-semibold text-muted" aria-live="polite">
           {index + 1}/{count}
         </span>
-        <NavButton label="Trang sau" icon={ChevronRight} disabled={index >= count - 1} onClick={() => go(index + 1)} />
+        <NavButton label="Trang sau" icon={ChevronRight} disabled={index >= count - 1} onClick={() => step(1)} />
       </div>
     </section>
   );
