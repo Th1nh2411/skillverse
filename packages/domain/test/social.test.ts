@@ -121,7 +121,8 @@ describe("feed", () => {
     expect(r1.likeCount).toBe(1);
     await reactToPost(db, { postId: fNew.id, userId: stranger.id, kind: "like", on: true });
     expect((await reactToPost(db, { postId: fNew.id, userId: me.id, kind: "cheer", on: false })).likeCount).toBe(1);
-    expect(await db.notification.count({ where: { userId: friend.id, kind: "post_reaction" } })).toBe(2);
+    // D93: hai người cổ vũ cùng một bài → MỘT thông báo chưa đọc (gộp như mẹo).
+    expect(await db.notification.count({ where: { userId: friend.id, kind: "post_reaction" } })).toBe(1);
 
     const c = await commentOnPost(db, { postId: fNew.id, userId: me.id, body: "  Hay quá  " });
     expect(c.commentCount).toBe(1);

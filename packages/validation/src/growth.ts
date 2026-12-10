@@ -1,5 +1,6 @@
 /** Giai đoạn tăng trưởng: analytics tự lưu, nhóm tuổi, khách xem, đồng bộ mốc của khách, đăng nhập bằng mã. */
 import { z } from "zod";
+import { SERVER_ONLY_EVENTS } from "./notify";
 
 // ---------------------------------------------------------------------------
 // Analytics (D80)
@@ -26,6 +27,15 @@ export const ANALYTICS_EVENTS = [
   "tip_create",
   "tip_view",
   "tip_save",
+  // D92–D94: vòng quay lại. push_prompt_shown / push_granted / push_denied do client gửi; bốn sự kiện còn lại chỉ
+  // server ghi (SERVER_ONLY_EVENTS trong notify.ts — analytics.track từ chối).
+  "push_prompt_shown",
+  "push_granted",
+  "push_denied",
+  "email_sent",
+  "email_unsubscribe",
+  "push_sent",
+  "reaction_received",
   // D101 / D102: companion_choose do server ghi (lần đầu chọn / đổi loài), character_view do client gửi.
   "companion_choose",
   "character_view",
@@ -95,7 +105,7 @@ export const analyticsProps = z
 
 /** analytics.track (công khai). */
 export const analyticsTrackInput = z.object({
-  name: analyticsEventName,
+  name: analyticsEventName.refine((n) => !(SERVER_ONLY_EVENTS as readonly string[]).includes(n), "Sự kiện này chỉ server được ghi"),
   props: analyticsProps.optional(),
   anonId,
 });

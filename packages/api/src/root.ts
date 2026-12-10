@@ -22,6 +22,7 @@ import { milestoneRouter, saveRouter } from "./routers/personal";
 import { analyticsRouter, feedRouter, userRouter } from "./routers/growth";
 import { tipRouter } from "./routers/tip";
 import { communityRouter } from "./routers/community";
+import { pushRouter } from "./routers/push";
 import { characterRouter, companionRouter } from "./routers/gameLayer";
 
 export const appRouter = router({
@@ -54,6 +55,7 @@ export const appRouter = router({
   feed: feedRouter,
   tip: tipRouter,
   community: communityRouter,
+  push: pushRouter,
   companion: companionRouter,
   character: characterRouter,
 });

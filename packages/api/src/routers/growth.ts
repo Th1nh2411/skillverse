@@ -1,6 +1,20 @@
 /** Giai đoạn tăng trưởng: analytics tự lưu (D80), nhóm tuổi (D78), feed công khai cho khách (D79). */
-import { ackRules, getPublicFeed, setBirthYear, trackClientEvent, updatePrivacy } from "@skillverse/domain";
-import { analyticsTrackInput, publicFeedInput, setBirthYearInput, updatePrivacyInput } from "@skillverse/validation";
+import {
+  ackRules,
+  getNotificationPrefs,
+  getPublicFeed,
+  setBirthYear,
+  trackClientEvent,
+  updateNotificationPrefs,
+  updatePrivacy,
+} from "@skillverse/domain";
+import {
+  analyticsTrackInput,
+  publicFeedInput,
+  setBirthYearInput,
+  updateNotificationPrefsInput,
+  updatePrivacyInput,
+} from "@skillverse/validation";
 import { signFeed } from "../tipMedia";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 
@@ -33,6 +47,21 @@ export const userRouter = router({
 
   /** Đã đọc quy tắc cộng đồng (D86). Idempotent — giữ mốc thời gian lần đầu. Trả { rulesAckAt }. */
   ackRules: protectedProcedure.mutation(({ ctx }) => ackRules(ctx.db, { userId: ctx.user.id })),
+
+  /**
+   * Tùy chọn thông báo của tôi (D89): `{ emailActivity, emailDigest, pushEnabled, quietHours, defaultQuietHours, timezone }`.
+   * `quietHours = null` → đang dùng `defaultQuietHours` (22:00–07:00 giờ Việt Nam). Chưa từng chỉnh → mọi thứ bật.
+   */
+  notificationPrefs: protectedProcedure.query(({ ctx }) => getNotificationPrefs(ctx.db, { userId: ctx.user.id })),
+
+  /**
+   * Đổi tùy chọn thông báo — chỉ các trường được truyền. `quietHours: { startHour, endHour }` (0–23, giờ Việt Nam;
+   * bằng nhau = không có giờ yên lặng) hoặc `null` để dùng mặc định. Trả tùy chọn sau khi đổi (cùng dạng notificationPrefs).
+   * `pushEnabled` là công tắc phía server cho MỌI thiết bị; quyền của trình duyệt trên từng máy đi qua push.subscribe / unsubscribe.
+   */
+  updateNotificationPrefs: protectedProcedure
+    .input(updateNotificationPrefsInput)
+    .mutation(({ ctx, input }) => updateNotificationPrefs(ctx.db, { userId: ctx.user.id, ...input })),
 });
 
 export const feedRouter = router({

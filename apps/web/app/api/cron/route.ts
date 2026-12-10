@@ -8,8 +8,11 @@
 import { NextResponse } from "next/server";
 import { cronIdle, runCron, verifyCronSecret } from "@skillverse/api";
 import { getPrisma } from "@skillverse/db";
+import { sendAppEmail } from "@/lib/server/email";
 
 export const dynamic = "force-dynamic";
+// nodemailer (SMTP) và web-push cần Node runtime, không chạy trên Edge.
+export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
@@ -17,7 +20,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
   const startedAt = Date.now();
-  const jobs = await runCron(getPrisma());
+  // D90–D92: cuối lượt, cron gom + gửi email gọi lại (SMTP) và xả hộp thư đi web push (VAPID, tự tắt khi chưa cấu hình).
+  const jobs = await runCron(getPrisma(), { email: { send: sendAppEmail } });
   const ok = Object.values(jobs).every((j) => j.ok);
   return NextResponse.json({ ok, idle: cronIdle(jobs), tookMs: Date.now() - startedAt, jobs }, { status: ok ? 200 : 500 });
 }

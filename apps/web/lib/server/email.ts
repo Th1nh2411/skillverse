@@ -52,3 +52,36 @@ ${codeHtml}
   const failed = [...(result.rejected ?? []), ...(result.pending ?? [])].filter(Boolean);
   if (failed.length) throw new Error("Không gửi được email đăng nhập");
 }
+
+// ---------------------------------------------------------------------------
+// Email gọi lại (D90): thông báo hoạt động + bản tin tuần, do /api/cron gửi từ hộp thư đi.
+// ---------------------------------------------------------------------------
+
+/** Dạng email mà `runCron({ email })` của @skillverse/api giao cho sender (giữ cục bộ để file này không phụ thuộc domain). */
+export type AppEmail = { to: string; subject: string; text: string; html: string; headers: Record<string, string> };
+
+const poolFor = (server: string) => createTransport({ url: server, pool: true, maxConnections: 2 });
+let pooled: { server: string; transport: ReturnType<typeof poolFor> } | undefined;
+
+/**
+ * Gửi một email ứng dụng qua cùng cấu hình SMTP với email đăng nhập (EMAIL_SERVER / EMAIL_FROM).
+ * EMAIL_SERVER trống → in ra console server (dev local), coi như đã gửi. Lỗi SMTP → ném để hộp thư đi thử lại.
+ * Dùng một kết nối SMTP gộp (pool) cho cả lô của một lượt cron.
+ */
+export async function sendAppEmail(msg: AppEmail): Promise<void> {
+  const server = process.env.EMAIL_SERVER;
+  if (!server) {
+    console.info(`\n[email] Tới ${msg.to}\n[email] Tiêu đề: ${msg.subject}\n${msg.text}\n`);
+    return;
+  }
+  if (pooled?.server !== server) pooled = { server, transport: poolFor(server) };
+  const result = await pooled.transport.sendMail({
+    to: msg.to,
+    from: process.env.EMAIL_FROM,
+    subject: msg.subject,
+    text: msg.text,
+    html: msg.html,
+    headers: msg.headers,
+  });
+  if ((result.rejected ?? []).filter(Boolean).length) throw new Error("SMTP từ chối người nhận");
+}

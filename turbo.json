@@ -19,7 +19,10 @@
     "S3_PUBLIC_ENDPOINT",
     "CRON_SECRET",
     "NEXT_PUBLIC_APP_URL",
-    "AUTH_DEV_LOGIN"
+    "AUTH_DEV_LOGIN",
+    "VAPID_PUBLIC_KEY",
+    "VAPID_PRIVATE_KEY",
+    "VAPID_SUBJECT"
   ],
   "tasks": {
     "build": {

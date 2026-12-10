@@ -9,6 +9,7 @@ import { closeDuels } from "./challenges";
 import { expireOverdueAssignments, expireStaleProofs, topUpReviewers } from "./proofs";
 import { cleanupRateLimits } from "./rateLimit";
 import { closeExpiredProposals } from "./proposals";
+import { getReengagementDue } from "./reengagementDue";
 
 const DAY_MS = 86_400_000;
 
@@ -166,7 +167,10 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
           AND NOT EXISTS (SELECT 1 FROM appeals ap WHERE ap.proof_id = p.id AND ap.status = 'open')
       ) AS media`;
   const r = rows[0]!;
+  const reengage = await getReengagementDue(db, { now });
   return {
+    emailOutbox: reengage.email,
+    pushOutbox: reengage.push,
     reassignExpiredReviews: r.reviews,
     expireStaleProofs: r.stale,
     topUpReviewers: r.stuck,

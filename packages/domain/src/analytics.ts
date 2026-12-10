@@ -6,7 +6,7 @@
  * - `getMetrics` tổng hợp phễu theo tuần ISO (giờ Việt Nam) cho biên tập viên.
  */
 import type { Prisma } from "@skillverse/db";
-import { ANALYTICS_EVENTS, sanitizeEventProps, type AnalyticsEventName } from "@skillverse/validation";
+import { ANALYTICS_EVENTS, SERVER_ONLY_EVENTS, sanitizeEventProps, type AnalyticsEventName } from "@skillverse/validation";
 import { getConfig, type RateLimits } from "./config";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
@@ -75,6 +75,20 @@ export type WeeklyMetrics = {
   retention: { cohortSize: number; w1: number | null; w4: number | null; w1Rate: number | null; w4Rate: number | null };
   /** login_start → login_complete theo `props.method`. */
   logins: { method: string; starts: number; completes: number }[];
+  /**
+   * D94: kênh gọi lại — TỔNG SỐ LƯỢT trong tuần (không phải số người; số người đã có ở `events`): email đã gửi và lượt
+   * hủy nhận theo loại (activity = thông báo hoạt động, digest = bản tin tuần), số lần đẩy web push.
+   */
+  delivery: {
+    emailSent: { activity: number; digest: number; total: number };
+    emailUnsubscribes: { activity: number; digest: number; total: number };
+    pushSent: number;
+  };
+  /**
+   * D93: trong số tài khoản tạo trong tuần, bao nhiêu người NHẬN ít nhất một cảm xúc (`reaction_received`) trong
+   * 7 ngày đầu. `rate` null khi không có đăng ký.
+   */
+  firstWeekReaction: { count: number; rate: number | null };
 };
 
 export type Metrics = {
@@ -137,14 +151,22 @@ export async function getMetrics(db: Db, p: { weeks?: number; now?: Date } = {})
     FROM events WHERE created_at >= ${from} AND name IN ('login_start', 'login_complete')
     GROUP BY 1, 2, 3`;
 
-  const cohortRows = await db.$queryRaw<{ week: Date; signups: bigint; activated: bigint; w1: bigint; w4: bigint }[]>`
+  const passive = [...SERVER_ONLY_EVENTS] as string[];
+  const deliveryRows = await db.$queryRaw<{ week: Date; name: string; kind: string; n: bigint }[]>`
+    SELECT date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS week, name,
+           COALESCE(props->>'kind', '') AS kind, COUNT(*) AS n
+    FROM events WHERE created_at >= ${from} AND name IN ('email_sent', 'email_unsubscribe', 'push_sent')
+    GROUP BY 1, 2, 3`;
+
+  const cohortRows = await db.$queryRaw<{ week: Date; signups: bigint; activated: bigint; w1: bigint; w4: bigint; reacted: bigint }[]>`
     WITH cohort AS (
       SELECT id, created_at, date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS week
       FROM users WHERE created_at >= ${from}
     ),
     act AS (
+      -- Sự kiện server ghi cho NGƯỜI NHẬN (email / push đã gửi, được thả cảm xúc) không phải là "hoạt động".
       SELECT user_id, date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS week
-        FROM events WHERE user_id IS NOT NULL AND created_at >= ${from}
+        FROM events WHERE user_id IS NOT NULL AND created_at >= ${from} AND name <> ALL(${passive}::text[])
       UNION
       SELECT user_id, date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
         FROM milestone_checks WHERE created_at >= ${from}
@@ -164,7 +186,9 @@ export async function getMetrics(db: Db, p: { weeks?: number; now?: Date } = {})
                 AND pr.created_at < c.created_at + make_interval(hours => ${activationHours}::int))
       ) AS activated,
       COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM act a WHERE a.user_id = c.id AND a.week = c.week + 7)) AS w1,
-      COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM act a WHERE a.user_id = c.id AND a.week = c.week + 28)) AS w4
+      COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM act a WHERE a.user_id = c.id AND a.week = c.week + 28)) AS w4,
+      COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM events e WHERE e.user_id = c.id AND e.name = 'reaction_received'
+                AND e.created_at < c.created_at + interval '7 days')) AS reacted
     FROM cohort c GROUP BY 1`;
 
   const out: WeeklyMetrics[] = [];
@@ -186,6 +210,11 @@ export async function getMetrics(db: Db, p: { weeks?: number; now?: Date } = {})
       methods.set(r.method, m);
     }
     const c = cohortRows.find((r) => ymd(r.week) === key);
+    const delivered = (name: string, kind?: string) =>
+      deliveryRows
+        .filter((r) => ymd(r.week) === key && r.name === name && (kind === undefined || r.kind === kind))
+        .reduce((n, r) => n + Number(r.n), 0);
+    const byKind = (name: string) => ({ activity: delivered(name, "activity"), digest: delivered(name, "digest"), total: delivered(name) });
     const signups = Number(c?.signups ?? 0);
     const activated = Number(c?.activated ?? 0);
     // Tuần +1 / +4 đã bắt đầu thì mới có số (tuần đang chạy vẫn tính, số sẽ tăng dần).
@@ -201,6 +230,8 @@ export async function getMetrics(db: Db, p: { weeks?: number; now?: Date } = {})
       activationRate: rate(activated, signups),
       retention: { cohortSize: signups, w1, w4, w1Rate: rate(w1, signups), w4Rate: rate(w4, signups) },
       logins: [...methods.values()].sort((a, b) => a.method.localeCompare(b.method)),
+      delivery: { emailSent: byKind("email_sent"), emailUnsubscribes: byKind("email_unsubscribe"), pushSent: delivered("push_sent") },
+      firstWeekReaction: { count: Number(c?.reacted ?? 0), rate: rate(Number(c?.reacted ?? 0), signups) },
     });
   }
   return { generatedAt: now, timezone: "Asia/Ho_Chi_Minh", activationHours, weeks: out };

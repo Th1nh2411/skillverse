@@ -31,3 +31,57 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(req).then((r) => r || fetch(req)));
   }
 });
+
+/* Web push (D92). Payload do server gửi: { title, body, url, tag } — ngắn, không có dữ liệu cá nhân ngoài câu thông báo.
+   Cùng `tag` thì thông báo mới thay thông báo cũ trên thiết bị. */
+self.addEventListener("push", (e) => {
+  const data = (() => {
+    try {
+      return (e.data && e.data.json()) || {};
+    } catch {
+      return {};
+    }
+  })();
+  const title = typeof data.title === "string" && data.title ? data.title.slice(0, 80) : "SkillVerse";
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === "string" ? data.body.slice(0, 200) : "Bạn có thông báo mới.",
+      tag: typeof data.tag === "string" && data.tag ? data.tag : "skillverse",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      lang: "vi",
+      data: { url: typeof data.url === "string" ? data.url : "/notifications" },
+    }),
+  );
+});
+
+/* Chạm vào thông báo: chỉ mở đường dẫn CÙNG ORIGIN (mọi thứ khác → /notifications); ưu tiên đưa cửa sổ đang mở lên trước. */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  let target = new URL("/notifications", self.location.origin);
+  try {
+    const raw = e.notification.data && e.notification.data.url;
+    const u = new URL(typeof raw === "string" ? raw : "/notifications", self.location.origin);
+    if (u.origin === self.location.origin) target = u;
+  } catch {
+    /* giữ đích mặc định */
+  }
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (list) => {
+      const same = list.filter((c) => new URL(c.url).origin === self.location.origin);
+      const client = same.find((c) => c.focused) || same[0];
+      if (client) {
+        await client.focus();
+        if ("navigate" in client && client.url !== target.href) {
+          try {
+            await client.navigate(target.href);
+            return;
+          } catch {
+            /* cửa sổ chưa do service worker này điều khiển → mở cửa sổ mới bên dưới */
+          }
+        } else return;
+      }
+      await self.clients.openWindow(target.href);
+    }),
+  );
+});

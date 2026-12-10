@@ -1,6 +1,8 @@
 import { getPrisma, type PrismaClient, type UserStatus } from "@skillverse/db";
 import type { AgeBand } from "@skillverse/validation";
 import { getSessionUser, sessionTokenFromHeaders } from "./auth/session";
+import type { PushSender } from "@skillverse/domain";
+import { getPushSender } from "./push";
 import { getStorage, type Storage } from "./storage";
 
 export type SessionUser = {
@@ -25,6 +27,8 @@ export type Context = {
    * null / thiếu = không biết (server component gọi thẳng caller, test) → không giới hạn theo IP.
    */
   ip?: string | null;
+  /** D92: sender web push; null / thiếu = tính năng tắt (chưa cấu hình VAPID). Test truyền bản giả. */
+  push?: PushSender | null;
 };
 
 /** IP đầu tiên trong `x-forwarded-for` (Vercel tự đặt, client không giả được), dự phòng `x-real-ip`. */
@@ -48,8 +52,15 @@ export async function createContext(opts: {
   db?: PrismaClient;
   storage?: Storage;
   ip?: string | null;
+  push?: PushSender | null;
 }): Promise<Context> {
-  return { db: opts.db ?? getPrisma(), user: opts.user, storage: opts.storage ?? lazyStorage, ip: opts.ip ?? null };
+  return {
+    db: opts.db ?? getPrisma(),
+    user: opts.user,
+    storage: opts.storage ?? lazyStorage,
+    ip: opts.ip ?? null,
+    push: opts.push === undefined ? getPushSender() : opts.push,
+  };
 }
 
 /**
@@ -62,5 +73,5 @@ export async function createContextFromHeaders(
   storage: Storage = lazyStorage,
 ): Promise<Context> {
   const user = await getSessionUser(db, sessionTokenFromHeaders(headers));
-  return { db, user, storage, ip: clientIpFromHeaders(headers) };
+  return { db, user, storage, ip: clientIpFromHeaders(headers), push: getPushSender() };
 }

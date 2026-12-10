@@ -13,11 +13,17 @@ import {
   InlineJobRunner,
   listProofMediaToClean,
   markProofMediaDeleted,
+  runEmailCycle,
+  type EmailContext,
+  type EmailSender,
+  type PushSender,
   type CronDue,
   type JobHandler,
   type JobName,
 } from "@skillverse/domain";
+import { flushPushNow } from "./push";
 import { getStorage, type Storage } from "./storage";
+import { appBaseUrl, unsubscribeUrl } from "./unsubscribe";
 
 /** So khớp secret trong `Authorization: Bearer <s>` hoặc `x-cron-secret`, thời gian hằng. */
 export function verifyCronSecret(headers: Headers, secret: string | undefined): boolean {
@@ -42,7 +48,13 @@ export const CRON_JOBS: JobName[] = [
   "weeklyReputationRecovery",
   "cleanupTransient",
   "cleanupProofMedia",
+  // D90–D92: kênh gọi lại chạy SAU CÙNG để thông báo do các tác vụ trên vừa tạo được gửi ngay trong lượt này.
+  "emailOutbox",
+  "pushOutbox",
 ];
+
+/** Tác vụ gửi đi: chạy cả khi câu hỏi "có việc không?" lúc đầu trả lời không, nếu trong lượt đã có tác vụ khác làm việc. */
+const DELIVERY_JOBS: ReadonlySet<JobName> = new Set<JobName>(["emailOutbox", "pushOutbox"]);
 
 /**
  * D88: xóa khỏi kho (R2) video của bằng chứng hết hạn / chưa đạt / bị gỡ đã quá `media_cleanup.retain_days` ngày;
@@ -79,6 +91,13 @@ export type RunCronOptions = {
   due?: ((db: PrismaClient) => Promise<CronDue>) | null;
   /** Kho video cho `cleanupProofMedia`. Mặc định: kho từ biến môi trường (tạo lười — chỉ khi có video cần dọn). */
   storage?: Pick<Storage, "delete">;
+  /**
+   * D90: cách gửi email (route /api/cron truyền sender SMTP của apps/web). Bỏ trống → tác vụ `emailOutbox` không làm gì
+   * (`{ disabled: true }`). `ctx` mặc định: URL gốc + link hủy nhận ký bằng AUTH_SECRET từ biến môi trường.
+   */
+  email?: { send: EmailSender; ctx?: EmailContext };
+  /** D92: sender web push. Mặc định: theo biến VAPID_*; `null` (hoặc chưa cấu hình) → `pushOutbox` trả `{ enabled: false }`. */
+  push?: PushSender | null;
 };
 
 /**
@@ -89,6 +108,11 @@ export async function runCron(db: PrismaClient, opts: RunCronOptions = {}): Prom
   const handlers = opts.handlers ?? {
     ...createDomainJobHandlers(db),
     cleanupProofMedia: () => cleanupProofMedia(db, opts.storage ?? { delete: (key) => getStorage().delete(key) }),
+    emailOutbox: async () =>
+      opts.email
+        ? runEmailCycle(db, { send: opts.email.send, ctx: opts.email.ctx ?? { baseUrl: appBaseUrl(), unsubscribeUrl } })
+        : { disabled: true },
+    pushOutbox: () => flushPushNow(db, { sender: opts.push, force: true }),
   };
   const due = opts.due === null ? null : await (opts.due ?? getCronDue)(db);
   const report: CronReport = {};
@@ -103,7 +127,8 @@ export async function runCron(db: PrismaClient, opts: RunCronOptions = {}): Prom
   ) as Partial<Record<JobName, JobHandler>>;
   const runner = new InlineJobRunner(wrapped);
   for (const name of CRON_JOBS) {
-    if (due && !due[name]) {
+    const follow = DELIVERY_JOBS.has(name) && Object.values(report).some((j) => !j.skipped);
+    if (due && !due[name] && !follow) {
       report[name] = { ok: true, skipped: true };
       continue;
     }

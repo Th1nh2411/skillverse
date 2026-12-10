@@ -286,6 +286,7 @@ model Notification {
   user      User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([userId], map: "notifications_user_unread_idx", where: raw("(read_at IS NULL)"))
+  @@index([createdAt], map: "idx_notifications_created")
   @@map("notifications")
 }
 
@@ -997,4 +998,74 @@ model Companion {
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("companions")
+}
+
+/// D89: tùy chọn nhận thông báo (không có hàng = mặc định). Không khai quan hệ Prisma — FK nằm trong SQL (0016).
+model NotificationPrefs {
+  userId        String   @id @map("user_id") @db.Uuid
+  emailActivity Boolean  @default(true) @map("email_activity")
+  emailDigest   Boolean  @default(true) @map("email_digest")
+  pushEnabled   Boolean  @default(true) @map("push_enabled")
+  /// null = dùng push_rules.quiet_hours; {"start_hour", "end_hour"} theo giờ Việt Nam.
+  quietHours    Json?    @map("quiet_hours")
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("notification_prefs")
+}
+
+/// D90: hộp thư đi email. kind ∈ activity | digest; status ∈ pending | sent | failed | skipped (CHECK trong SQL).
+model EmailOutbox {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  kind      String
+  dedupeKey String    @unique @map("dedupe_key")
+  payload   Json      @default("{}")
+  status    String    @default("pending")
+  sendAfter DateTime  @default(now()) @map("send_after") @db.Timestamptz(6)
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz(6)
+  error     String?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([sendAfter], map: "idx_email_outbox_pending", where: raw("(status = 'pending'::text)"))
+  @@index([userId, kind, createdAt(sort: Desc)], map: "idx_email_outbox_user_kind")
+  @@index([sentAt], map: "idx_email_outbox_sent", where: raw("(status = 'sent'::text)"))
+  @@map("email_outbox")
+}
+
+/// D92: thiết bị nhận web push.
+model PushSubscription {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  ua        String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastOkAt  DateTime? @map("last_ok_at") @db.Timestamptz(6)
+  failedAt  DateTime? @map("failed_at") @db.Timestamptz(6)
+
+  @@index([userId], map: "idx_push_subscriptions_user")
+  @@map("push_subscriptions")
+}
+
+/// D92: hộp thư đi push. payload = {title, body, url, tag}.
+model PushOutbox {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  dedupeKey      String    @unique @map("dedupe_key")
+  kind           String
+  tag            String
+  payload        Json
+  notificationId String?   @map("notification_id") @db.Uuid
+  status         String    @default("pending")
+  sendAfter      DateTime  @default(now()) @map("send_after") @db.Timestamptz(6)
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(6)
+  error          String?
+  attempts       Int       @default(0)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([sendAfter], map: "idx_push_outbox_pending", where: raw("(status = 'pending'::text)"))
+  @@index([userId, sentAt], map: "idx_push_outbox_user_sent", where: raw("(status = 'sent'::text)"))
+  @@map("push_outbox")
 }

@@ -10,7 +10,11 @@ export type JobName =
   | "cleanupProofMedia"
   | "closeExpiredProposals"
   | "weeklyReputationRecovery"
-  | "closeDuels";
+  | "closeDuels"
+  /** D90 / D91: gom email hoạt động + bản tin tuần rồi gửi (handler do tầng api đăng ký — cần SMTP). */
+  | "emailOutbox"
+  /** D92: xếp hàng + gửi web push (handler do tầng api đăng ký — cần khóa VAPID). */
+  | "pushOutbox";
 
 export interface JobRunner {
   /** Chạy (hoặc xếp hàng) một tác vụ. */

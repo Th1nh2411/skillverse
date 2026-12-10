@@ -3,6 +3,7 @@
  */
 import type { PostKind, Prisma } from "@skillverse/db";
 import { NOT_UNDER_16 } from "./age";
+import { recordEvent } from "./analytics";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { getRarityThresholds, type RarityThresholds } from "./config";
@@ -305,10 +306,12 @@ export async function reactToPost(
           // D82: nhiều người thích cùng một mẹo → một thông báo chưa đọc duy nhất.
           await notifyCoalesced(tx, { userId: post.authorId, kind: "tip_liked", refType: "post", refId: post.id, now });
         } else {
-          await tx.notification.create({
-            data: { userId: post.authorId, kind: "post_reaction", refType: "post", refId: post.id, createdAt: now },
-          });
+          // D93: thả tim một chạm lên bài lên mốc / bài viết cũng gộp như mẹo — một thông báo chưa đọc cho mỗi bài,
+          // nên tác giả nhận đúng một lần đẩy + một dòng trong email hoạt động dù có nhiều người cổ vũ.
+          await notifyCoalesced(tx, { userId: post.authorId, kind: "post_reaction", refType: "post", refId: post.id, now });
         }
+        // D93: đo "người mới nhận ≥ 1 cảm xúc trong tuần đầu" — ghi cho TÁC GIẢ, không kèm ai đã thả.
+        await recordEvent(tx, { name: "reaction_received", userId: post.authorId, props: { postKind: post.kind, reaction: p.kind }, now });
       }
     } else {
       await tx.reaction.deleteMany({ where: { postId: post.id, userId: p.userId, kind: p.kind } });

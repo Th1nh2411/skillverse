@@ -76,7 +76,8 @@ Thứ tự nên làm: 1 → 2 → 3 → 4 → 5 → 6 → 7. Mỗi bước ghi l
    | `S3_BUCKET` | `skillverse-proofs` |
    | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Token R2 ở bước 3 |
    | `CRON_SECRET` | Chuỗi ngẫu nhiên dài (`openssl rand -hex 32`) |
-   | `NEXT_PUBLIC_APP_URL` | `https://<domain>` |
+   | `NEXT_PUBLIC_APP_URL` | `https://<domain>` (cũng là gốc của mọi link trong email gọi lại) |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Tùy chọn (web push), xem mục Email gọi lại và thông báo đẩy |
 
    **Không** đặt `AUTH_DEV_LOGIN` ở Production. (Dù đặt nhầm, code vẫn tắt đăng nhập dev khi `VERCEL_ENV=production`.)
    Nếu muốn cho người xem demo đăng nhập nhanh bằng tài khoản seed trên **Preview**, đặt `AUTH_DEV_LOGIN=true` và `AUTH_DEV_LOGIN_ALLOW_PRODUCTION=true` chỉ cho môi trường Preview.
@@ -87,9 +88,32 @@ Thứ tự nên làm: 1 → 2 → 3 → 4 → 5 → 6 → 7. Mỗi bước ghi l
 - **Google** (tùy chọn): Google Cloud Console → APIs & Services → Credentials → *OAuth client ID* (Web application). Authorized redirect URI: `https://<domain>/api/auth/callback/google`. Màn đồng ý OAuth để chế độ *Testing* và thêm email người thử. Nút Google chỉ hiện khi đặt đủ hai biến.
 - **Google One Tap** (tùy chọn, dùng chung OAuth client ở trên): đặt thêm `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = `AUTH_GOOGLE_ID` rồi **Redeploy** (biến `NEXT_PUBLIC_*` và CSP được chốt lúc build). Trong OAuth client, thêm **Authorized JavaScript origins**: `https://<domain>` (local: `http://localhost:3000` và `http://localhost`). Server xác minh ID token ở `POST /api/auth/one-tap` (chữ ký JWKS của Google, audience = `AUTH_GOOGLE_ID`, issuer, hạn). Khi có biến Google, CSP tự cho phép `https://accounts.google.com/gsi/` và COOP đổi thành `same-origin-allow-popups`. Email đã có tài khoản đăng ký bằng magic link sẽ KHÔNG tự liên kết với Google (trả `ACCOUNT_NOT_LINKED`, giống Google OAuth).
 
+### Email gọi lại và thông báo đẩy (Giai đoạn 3)
+
+**Email (kênh chính).** Dùng lại đúng `EMAIL_SERVER` + `EMAIL_FROM` của email đăng nhập — không thêm biến nào. Với Resend:
+
+1. https://resend.com → **Domains → Add Domain**, thêm các bản ghi DNS (SPF, DKIM) rồi chờ *Verified*. Nên thêm cả bản ghi DMARC (`_dmarc` TXT `v=DMARC1; p=none`), vì Gmail / Yahoo đòi SPF + DKIM + DMARC và hủy nhận một chạm cho thư gửi hàng loạt.
+2. **API Keys → Create** (quyền *Sending access*) → `EMAIL_SERVER=smtps://resend:<API_KEY>@smtp.resend.com:465`, `EMAIL_FROM="SkillVerse <no-reply@<domain-đã-xác-minh>>"`.
+3. Gói miễn phí của Resend: 100 email/ngày, 3.000 email/tháng — tính CHUNG với email đăng nhập. `app_config.email_rules.daily_cap` (mặc định 90) chặn email gọi lại ở dưới mức đó; email đến lượt sau sẽ đi ở lượt cron kế tiếp. Lên gói trả phí thì nâng `daily_cap` và `send_batch` (mặc định 30 email mỗi lượt cron) bằng một câu `UPDATE app_config`.
+4. Không cần cấu hình gì cho hủy nhận: mỗi email có header `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058) trỏ về `https://<domain>/api/email/unsubscribe?t=<token>` — token ký bằng khóa dẫn xuất từ `AUTH_SECRET`. **Đổi `AUTH_SECRET` làm mọi link hủy nhận trong email cũ hết hiệu lực** (người dùng vẫn tắt được trong cài đặt thông báo).
+5. Cron mỗi giờ (mục 5) làm cả ba việc: gom thông báo chưa đọc thành MỘT email mỗi người (tối đa một email mỗi 24 giờ), tạo bản tin tuần vào tối Chủ nhật 19:00–23:00 giờ Việt Nam, rồi gửi. Không có biến riêng để bật / tắt: tắt bản tin bằng `email_rules.digest.enabled = false`, tắt email hoạt động bằng `email_rules.activity_kinds = []`.
+6. Địa chỉ seed `*@demo.skillverse.local` không bao giờ nhận email (`email_rules.skip_domains`).
+
+**Web push (Android, máy tính, và iPhone ĐÃ cài ứng dụng lên màn hình chính).** Tùy chọn — thiếu một trong ba biến thì tính năng tự tắt (`push.publicKey` trả `enabled: false`, giao diện ẩn lời mời).
+
+1. Tạo cặp khóa VAPID một lần cho mỗi môi trường (Production và Preview nên dùng hai cặp khác nhau):
+   ```bash
+   npx web-push generate-vapid-keys
+   # hoặc trong repo: pnpm --filter @skillverse/api exec web-push generate-vapid-keys
+   ```
+2. Trên Vercel đặt `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (đánh dấu *Sensitive*) và `VAPID_SUBJECT` = `mailto:<email-người-vận-hành>` hoặc `https://<domain>` (bắt buộc đúng một trong hai dạng), rồi **Redeploy**. Không commit khóa; không đổi khóa sau khi đã có người đăng ký (đổi khóa = mọi thiết bị phải bật lại thông báo).
+3. Không cần sửa CSP: trình duyệt tự nói chuyện với máy chủ push của hãng; server gửi từ Node runtime (`/api/trpc` và `/api/cron` đã đặt `runtime = "nodejs"`).
+4. Thông báo được gửi ngay sau response của thao tác tạo ra nó (Next `after()`), cron mỗi giờ gửi bù. Giờ yên lặng mặc định 22:00–07:00 giờ Việt Nam, tối đa 6 lần đẩy mỗi người mỗi ngày — chỉnh ở `app_config.push_rules`.
+5. iPhone / iPad chỉ nhận web push khi người dùng đã "Thêm vào Màn hình chính" (iOS 16.4+). Vì vậy email vẫn là kênh chính.
+
 ## 5. GitHub Actions — cron mỗi giờ
 
-Workflow `.github/workflows/cron.yml` gọi `POST /api/cron` **mỗi giờ ở phút 17** (hết hạn bằng chứng chờ quá 7 ngày, gán lại / bù người duyệt, đóng đề xuất hết hạn, hồi uy tín hằng tuần, đóng đấu 1v1, dọn dữ liệu tạm).
+Workflow `.github/workflows/cron.yml` gọi `POST /api/cron` **mỗi giờ ở phút 17** (hết hạn bằng chứng chờ quá 7 ngày, gán lại / bù người duyệt, đóng đề xuất hết hạn, hồi uy tín hằng tuần, đóng đấu 1v1, dọn dữ liệu tạm, và cuối lượt: gom + gửi email gọi lại, gửi bù web push).
 
 Vì sao không chạy 10 phút/lần: Neon gói miễn phí có 100 CU-giờ/tháng và tự ngủ sau 5 phút không có truy vấn; cron dày giữ database thức suốt ngày và đốt hết hạn mức. Mọi hạn (48 giờ duyệt, 7 ngày hết hạn bằng chứng, hạn bỏ phiếu...) đều so theo thời gian nên chạy thưa chỉ làm việc trễ tối đa khoảng một giờ. Mỗi lần gọi, handler chạy đúng một truy vấn rẻ "có gì đến hạn không?"; không có việc thì trả ngay `{"ok":true,"idle":true}`. Đừng tăng tần suất nếu chưa nâng gói Neon.
 
@@ -113,6 +137,9 @@ Thay `<domain>` và `$CRON_SECRET`:
 - [ ] Khám phá, Cây kỹ năng, Chi tiết kỹ năng có dữ liệu seed.
 - [ ] Đăng bằng chứng: quay hoặc chọn video ngắn → tải lên không lỗi CORS/CSP (DevTools → Console) → trạng thái "chờ duyệt".
 - [ ] GitHub → Actions → *cron* chạy xanh.
+- [ ] Email gọi lại: nhờ một tài khoản khác lưu mẹo của bạn, đừng mở ứng dụng, chờ lượt cron sau đó ≥ 15 phút (hoặc tự gọi `/api/cron`) → nhận MỘT email; trong phản hồi cron có `jobs.emailOutbox.result.drain.sent`. Bấm "Hủy nhận bằng một chạm" → trang xác nhận → sau khi bấm, `user.notificationPrefs` trả `emailActivity: false`.
+- [ ] `curl -s -o /dev/null -w "%{http_code}" "https://<domain>/api/email/unsubscribe?t=khong-hop-le-000000000000"` → `400`.
+- [ ] Web push (nếu đã đặt VAPID): bật thông báo trên Chrome Android / máy tính → `push.test` hiện thông báo trong vài giây; chạm vào mở đúng trang.
 - [ ] Mở `https://<domain>/og/level-up/<proofId>` của một bằng chứng đã đạt → ảnh PNG có huy hiệu.
 
 ## 7. Thử vòng xác thực trên demo

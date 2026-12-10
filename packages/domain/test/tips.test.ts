@@ -441,12 +441,12 @@ describe("lưu, cảm xúc, thông báo", () => {
     expect(after.filter((n) => n.kind === "tip_saved")).toHaveLength(2);
     expect(after.filter((n) => n.kind === "tip_saved" && !n.read)).toHaveLength(1);
 
-    // Bài viết thường giữ hành vi cũ: mỗi cảm xúc một thông báo post_reaction, lưu không báo.
+    // Bài viết thường: cảm xúc cũng gộp thành một thông báo post_reaction chưa đọc (D93), lưu không báo.
     const text = await fx.post(db, { authorId: a.id, skillId: skill.id });
     await reactToPost(db, { postId: text.id, userId: fans[0]!.id, kind: "like", on: true });
     await reactToPost(db, { postId: text.id, userId: fans[1]!.id, kind: "like", on: true });
     await setSaved(db, { userId: fans[0]!.id, targetType: "post", targetId: text.id, saved: true });
-    expect(await db.notification.count({ where: { userId: a.id, kind: "post_reaction", refId: text.id } })).toBe(2);
+    expect(await db.notification.count({ where: { userId: a.id, kind: "post_reaction", refId: text.id } })).toBe(1);
     expect(await db.notification.count({ where: { userId: a.id, refId: text.id, kind: { in: ["tip_saved", "tip_liked"] } } })).toBe(0);
     expect((await db.post.findUniqueOrThrow({ where: { id: text.id } })).saveCount).toBe(1);
   });

@@ -226,7 +226,9 @@ describe("cron", () => {
       "cleanupTransient",
       "closeDuels",
       "closeExpiredProposals",
+      "emailOutbox",
       "expireStaleProofs",
+      "pushOutbox",
       "reassignExpiredReviews",
       "topUpReviewers",
       "weeklyReputationRecovery",
@@ -247,7 +249,8 @@ describe("cron", () => {
       data: { proofId: stale.id, reviewerId: outsider.id, dueAt: new Date(Date.now() - 3_600_000) },
     });
     const busy = await runCron(db, { handlers: spy });
-    expect(ran).toEqual(["expireStaleProofs", "reassignExpiredReviews"]);
+    // Hai tác vụ gửi đi (email, push) chạy theo sau mỗi khi trong lượt đã có tác vụ làm việc (D94).
+    expect(ran).toEqual(["expireStaleProofs", "reassignExpiredReviews", "emailOutbox", "pushOutbox"]);
     expect(cronIdle(busy)).toBe(false);
     expect(busy.closeDuels).toEqual({ ok: true, skipped: true });
 
