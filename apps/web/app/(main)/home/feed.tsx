@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import { MessageCircle, PartyPopper, ShieldCheck } from "lucide-react";
+import { Check, MessageCircle, PartyPopper, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { RouterOutputs } from "@skillverse/api";
 import { ReportSheet } from "@/components/report-sheet";
@@ -125,7 +125,9 @@ function LevelUpItem({ it }: { it: Item }) {
           <Link href={`/u/${it.author.handle}`} className="font-bold hover:underline">
             {it.author.displayName}
           </Link>{" "}
-          xong mốc <b className="font-bold text-accent">{milestoneName(lu.levelTitle, lu.level)}</b>
+          <Check size={15} strokeWidth={3} className="inline -translate-y-px text-accent" aria-hidden />
+          <span className="sr-only">xong mốc</span>{" "}
+          <b className="font-bold text-accent">{milestoneName(lu.levelTitle, lu.level)}</b>
           {it.skill ? (
             <>
               {" "}
@@ -139,7 +141,8 @@ function LevelUpItem({ it }: { it: Item }) {
           {lu.totalVotes > 0 ? (
             <span className="inline-flex items-center gap-1 text-teal">
               <ShieldCheck size={14} aria-hidden />
-              {lu.passVotes}/{lu.totalVotes} người đồng ý
+              {lu.passVotes}/{lu.totalVotes}
+              <span className="sr-only"> người đồng ý</span>
             </span>
           ) : null}
           <time dateTime={it.createdAt.toISOString()}>{timeAgo(it.createdAt)}</time>

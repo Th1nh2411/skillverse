@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Award, ShieldCheck, Zap } from "lucide-react";
+import { Award, Flag, ShieldCheck, Zap } from "lucide-react";
 import { getServerCaller } from "@/lib/server/trpc";
 import { orNotFound } from "@/lib/server-errors";
 import { ShareButton } from "@/components/share-button";
@@ -60,7 +60,8 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
             <b className="font-semibold text-teal">Xong cả {s.skill.maxLevel} mốc</b>
           ) : (
             <>
-              <span className="text-accent">Mốc tiếp: </span>
+              <Flag size={15} className="mr-1 inline -translate-y-px text-accent" aria-hidden />
+            <span className="sr-only">Mốc tiếp: </span>
               <b className="font-semibold">{milestoneName(s.nextLevelTitle, s.level + 1)}</b>
             </>
           )}

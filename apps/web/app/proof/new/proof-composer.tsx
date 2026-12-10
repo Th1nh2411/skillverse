@@ -183,7 +183,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
               Chọn video có sẵn
             </Button>
             <p className="tabular text-center text-caption text-muted">
-              Tối đa {durationLimitLabel(limits.maxSeconds)}, {limits.maxMb} MB
+              <span className="sr-only">Tối đa </span>≤ {durationLimitLabel(limits.maxSeconds)} · {limits.maxMb} MB
             </p>
             {notice ? (
               <p role="alert" className="text-center text-meta text-danger">

@@ -261,17 +261,9 @@ export function SelfMark({ size = 32 }: { size?: number }) {
 
 /** Nhãn ngắn dưới tên mốc: "Đã xác nhận" / "Tự đánh dấu". */
 export function MarkLabel({ verified }: { verified: boolean }) {
-  return verified ? (
-    <span className="inline-flex items-center gap-1 text-caption font-semibold text-accent">
-      <BadgeCheck size={14} aria-hidden />
-      Đã xác nhận
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 text-caption font-semibold text-muted">
-      <Check size={13} strokeWidth={3} aria-hidden />
-      Tự đánh dấu
-    </span>
-  );
+  // Ít chữ: trạng thái đã nằm ở hình vòng mốc (miếng vải khâu = đã xác nhận, ✓ nét mảnh = tự đánh dấu).
+  // Chữ chỉ còn cho trình đọc màn hình.
+  return <span className="sr-only">{verified ? "Đã xác nhận" : "Tự đánh dấu"}</span>;
 }
 
 /**

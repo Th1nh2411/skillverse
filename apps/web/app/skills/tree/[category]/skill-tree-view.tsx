@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronRight, Hourglass, Lock, Video } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Flag, Hourglass, Lock, Video } from "lucide-react";
 import type { RouterOutputs } from "@skillverse/api";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -370,7 +370,8 @@ function NodeSheet({ node }: { node: Node }) {
         <div className="mt-3 flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="text-body font-bold">
-              <span className="font-semibold text-accent">Mốc tiếp: </span>
+              <Flag size={15} className="mr-1 inline -translate-y-px text-accent" aria-hidden />
+            <span className="sr-only">Mốc tiếp: </span>
               {milestoneName(next.title, next.level)}
             </h3>
             {next.task ? (

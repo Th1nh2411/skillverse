@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Check, Video } from "lucide-react";
+import { Check, Flag, Video } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { LevelPatch } from "@/components/ui/level-patch";
@@ -46,7 +46,8 @@ export function NextMilestoneCard({ s }: { s: SkillLike }) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-meta text-muted">{s.name}</span>
           <span className="truncate text-lead font-bold leading-tight">
-            <span className="font-semibold text-accent">Mốc tiếp: </span>
+            <Flag size={15} className="mr-1 inline -translate-y-px text-accent" aria-hidden />
+            <span className="sr-only">Mốc tiếp: </span>
             {next}
           </span>
           <MilestoneBar value={done ? target : s.selfLevel} max={s.maxLevel} verified={s.verifiedCount} showCount />
@@ -65,9 +66,15 @@ export function NextMilestoneCard({ s }: { s: SkillLike }) {
           {done ? "Đã xong" : "Xong rồi"}
         </Button>
         {s.pendingTargetLevel === null && s.level < s.maxLevel ? (
-          <ButtonLink href={`/proof/new?skill=${s.slug}`} variant="secondary" size="md">
-            <Video size={17} aria-hidden />
-            Nhờ xác nhận
+          <ButtonLink
+            href={`/proof/new?skill=${s.slug}`}
+            variant="secondary"
+            size="md"
+            aria-label="Nhờ xác nhận"
+            title="Nhờ xác nhận"
+            className="w-12 shrink-0 !px-0 text-accent"
+          >
+            <Video size={19} aria-hidden />
           </ButtonLink>
         ) : null}
       </div>
