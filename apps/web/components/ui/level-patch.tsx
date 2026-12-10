@@ -76,7 +76,7 @@ const SHAPES: Record<Exclude<PatchShape, "circle">, Cmd[]> = {
 };
 
 /** Thu nhỏ hình quanh tâm (50,50) để vẽ các lớp vải/đường khâu lồng nhau. */
-function shapePath(shape: PatchShape, scale: number): string {
+export function shapePath(shape: PatchShape, scale: number): string {
   if (shape === "circle") {
     const r = 46 * scale;
     return `M ${50 - r} 50 A ${r} ${r} 0 1 0 ${50 + r} 50 A ${r} ${r} 0 1 0 ${50 - r} 50 Z`;

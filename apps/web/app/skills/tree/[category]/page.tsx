@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getServerCaller } from "@/lib/server/trpc";
+import { getServerCaller, getViewer } from "@/lib/server/trpc";
 import { orNotFound } from "@/lib/server-errors";
-import { SkillTreeView } from "./skill-tree-view";
+import { TrailMap } from "@/components/game/map/trail-map";
 
 import { cache } from "react";
 
@@ -26,5 +26,16 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
 export default async function SkillTreePage({ params }: { params: Promise<{ category: string }> }) {
   const { category } = await params;
   const tree = await orNotFound(loadTree(category));
-  return <SkillTreeView tree={tree} />;
+  const api = await getServerCaller();
+  // Bản đồ đường mòn (D105): vị trí địa điểm + đường mòn lấy từ skill.map(); bảng dưới vẫn dùng dữ liệu cây của vùng.
+  const [map, viewer] = await Promise.all([api.skill.map().catch(() => null), getViewer()]);
+  const me = viewer ? await api.profile.me().catch(() => null) : null;
+  return (
+    <TrailMap
+      tree={tree}
+      region={map?.regions.find((r) => r.slug === tree.category.slug) ?? null}
+      regions={(map?.regions ?? []).map((r) => ({ slug: r.slug, name: r.name }))}
+      companion={me?.companion ?? null}
+    />
+  );
 }
