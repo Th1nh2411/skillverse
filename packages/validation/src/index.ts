@@ -20,5 +20,6 @@ export * from "./proofs";
 export * from "./social";
 export * from "./proposals";
 export * from "./personal";
+export * from "./growth";
 
 export { z };
