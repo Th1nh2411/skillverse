@@ -14,13 +14,15 @@ export type DomainErrorCode =
  * - AGE_ALREADY_SET: đã khai nhóm tuổi, không đổi được.
  * - RECIPIENT_UNAVAILABLE: người nhận không nhận tin nhắn / đề nghị (vd. dưới 16 tuổi).
  * - RATE_LIMITED: vượt giới hạn tần suất.
+ * - FEEDBACK_REQUIRED: phiếu "chưa đạt" thiếu mẹo / nhận xét (D85) → UI mở ô "một mẹo".
  */
 export type DomainErrorReason =
   | "AGE_REQUIRED"
   | "AGE_RESTRICTED"
   | "AGE_ALREADY_SET"
   | "RECIPIENT_UNAVAILABLE"
-  | "RATE_LIMITED";
+  | "RATE_LIMITED"
+  | "FEEDBACK_REQUIRED";
 
 export class DomainError extends Error {
   constructor(

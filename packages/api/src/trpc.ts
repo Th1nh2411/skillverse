@@ -3,6 +3,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { DomainError } from "@skillverse/domain";
 import type { Context } from "./context";
+import { publicReadLimiter } from "./publicRateLimit";
 
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
@@ -31,9 +32,23 @@ const domainErrors = t.middleware(async ({ next }) => {
 
 export const router = t.router;
 export const createCallerFactory = t.createCallerFactory;
-export const publicProcedure = t.procedure.use(domainErrors);
+const baseProcedure = t.procedure.use(domainErrors);
 
-export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
+/**
+ * Thủ tục công khai (khách gọi được): giới hạn tần suất theo IP (D87) — rộng rãi, đếm trong bộ nhớ instance, không
+ * ghi DB mỗi request (xem publicRateLimit.ts). Vượt → TOO_MANY_REQUESTS, `data.reason = RATE_LIMITED`.
+ * Thủ tục cần đăng nhập không qua chốt này (đã gắn với tài khoản, có giới hạn nghiệp vụ riêng).
+ */
+export const publicProcedure = baseProcedure.use(async ({ ctx, next }) => {
+  const d = await publicReadLimiter.check(ctx.db, ctx.ip);
+  if (!d.allowed) {
+    const message = "Bạn thao tác hơi nhanh, chờ một chút rồi thử lại nhé.";
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message, cause: new DomainError("TOO_MANY_REQUESTS", message, "RATE_LIMITED") });
+  }
+  return next();
+});
+
+export const protectedProcedure = baseProcedure.use(({ ctx, next }) => {
   if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: "Bạn cần đăng nhập." });
   return next({ ctx: { ...ctx, user: ctx.user } });
 });

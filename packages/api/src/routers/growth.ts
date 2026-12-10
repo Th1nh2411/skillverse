@@ -1,6 +1,6 @@
 /** Giai đoạn tăng trưởng: analytics tự lưu (D80), nhóm tuổi (D78), feed công khai cho khách (D79). */
-import { getPublicFeed, setBirthYear, trackClientEvent } from "@skillverse/domain";
-import { analyticsTrackInput, publicFeedInput, setBirthYearInput } from "@skillverse/validation";
+import { ackRules, getPublicFeed, setBirthYear, trackClientEvent, updatePrivacy } from "@skillverse/domain";
+import { analyticsTrackInput, publicFeedInput, setBirthYearInput, updatePrivacyInput } from "@skillverse/validation";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 export const analyticsRouter = router({
@@ -21,6 +21,17 @@ export const userRouter = router({
   setBirthYear: protectedProcedure
     .input(setBirthYearInput)
     .mutation(({ ctx, input }) => setBirthYear(ctx.db, { userId: ctx.user.id, year: input.year })),
+
+  /**
+   * Quyền riêng tư (D83): `showInLearners = false` → không xuất hiện trong danh sách "Đang học kỹ năng này"
+   * (số đếm trên trang kỹ năng cập nhật trong tối đa 1 phút). Trả { showInLearners }. Giá trị hiện tại: profile.me.
+   */
+  updatePrivacy: protectedProcedure
+    .input(updatePrivacyInput)
+    .mutation(({ ctx, input }) => updatePrivacy(ctx.db, { userId: ctx.user.id, showInLearners: input.showInLearners })),
+
+  /** Đã đọc quy tắc cộng đồng (D86). Idempotent — giữ mốc thời gian lần đầu. Trả { rulesAckAt }. */
+  ackRules: protectedProcedure.mutation(({ ctx }) => ackRules(ctx.db, { userId: ctx.user.id })),
 });
 
 export const feedRouter = router({

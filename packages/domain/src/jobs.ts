@@ -7,6 +7,7 @@ export type JobName =
   | "expireStaleProofs"
   | "topUpReviewers"
   | "cleanupTransient"
+  | "cleanupProofMedia"
   | "closeExpiredProposals"
   | "weeklyReputationRecovery"
   | "closeDuels";

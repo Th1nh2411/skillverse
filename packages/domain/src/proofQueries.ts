@@ -29,10 +29,19 @@ export type ProofStatusView = {
   votes: number;
   /** Số phiếu trùng nhau cần để chốt (D77: review_rules.required_agree, không vượt min_reviewers của mốc). */
   required: number;
+  /** Cùng giá trị với `required`, tên thống nhất với skill.detail (`levels[].requiredAgree`). */
+  requiredAgree: number;
   /** Kết quả từng tiêu chí — chỉ có khi đã chốt (passed/failed). */
   criteria: { id: string; position: number; text: string; metCount: number; notMetCount: number }[] | null;
   /** Nhận xét ẩn danh của người duyệt — chỉ khi đã chốt. */
   comments: string[] | null;
+  /**
+   * Phản hồi có cấu trúc của từng người duyệt (D85) — chỉ khi đã chốt (passed/failed), ẩn danh như `comments`:
+   * không có danh tính, thứ tự theo thời gian chấm. Phiếu không để lại gì bị bỏ qua.
+   */
+  feedback: { verdict: "pass" | "fail"; praise: string | null; tip: string | null; comment: string | null }[] | null;
+  /** Video đã bị dọn khỏi kho (D88: bằng chứng hết hạn / chưa đạt / bị gỡ quá hạn giữ) — URL xem không còn dùng được. */
+  mediaDeleted: boolean;
   appeal: { status: AppealStatus; createdAt: Date } | null;
   canAppeal: boolean;
   appealDeadline: Date | null;
@@ -54,7 +63,14 @@ export async function getProofStatus(
       criteriaVersion: { select: { criteria: { orderBy: { position: "asc" } } } },
       reviews: {
         where: { assignment: { state: "done" } },
-        select: { comment: true, createdAt: true, reviewMarks: { select: { criterionId: true, met: true } } },
+        select: {
+          verdict: true,
+          comment: true,
+          praise: true,
+          tip: true,
+          createdAt: true,
+          reviewMarks: { select: { criterionId: true, met: true } },
+        },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -71,6 +87,7 @@ export async function getProofStatus(
   const appealDeadline =
     proof.status === "failed" && proof.decidedAt ? new Date(proof.decidedAt.getTime() + windowDays * DAY_MS) : null;
   const marks = proof.reviews.flatMap((r) => r.reviewMarks);
+  const required = requiredAgree(await getReviewRules(db), level?.minReviewers ?? 1);
 
   return {
     proofId: proof.id,
@@ -90,7 +107,8 @@ export async function getProofStatus(
     submittedAt: proof.createdAt,
     decidedAt: proof.decidedAt,
     votes: proof.reviews.length,
-    required: requiredAgree(await getReviewRules(db), level?.minReviewers ?? 1),
+    required,
+    requiredAgree: required,
     criteria: decided
       ? proof.criteriaVersion.criteria.map((c) => ({
           id: c.id,
@@ -101,6 +119,12 @@ export async function getProofStatus(
         }))
       : null,
     comments: decided ? proof.reviews.flatMap((r) => (r.comment ? [r.comment] : [])) : null,
+    feedback: decided
+      ? proof.reviews.flatMap((r) =>
+          r.praise || r.tip || r.comment ? [{ verdict: r.verdict, praise: r.praise, tip: r.tip, comment: r.comment }] : [],
+        )
+      : null,
+    mediaDeleted: proof.mediaDeletedAt !== null,
     appeal: proof.appeal,
     canAppeal:
       proof.userId === p.userId && !proof.appeal && !!appealDeadline && now.getTime() <= appealDeadline.getTime(),
@@ -129,6 +153,8 @@ export type LevelUpSummary = {
   /** Kỹ năng con vừa mở nhờ đạt cấp này (mọi kỹ năng cha khác cũng đã đạt). */
   unlockedSkills: { slug: string; name: string }[];
   displayName: string;
+  /** Chủ thành tích là "Thành viên sáng lập" (D84). */
+  isFounding: boolean;
   /** Người xem đã lưu bằng chứng này (false khi là khách). */
   saved: boolean;
   /** Người xem là chủ bằng chứng. */
@@ -144,7 +170,7 @@ export async function getLevelUpSummary(db: Db, p: { proofId: string; userId?: s
   const proof = await db.proof.findFirst({
     where: { id: p.proofId, deletedAt: null },
     include: {
-      user: { select: { displayName: true, status: true, deletedAt: true, ageBand: true } },
+      user: { select: { displayName: true, isFounding: true, status: true, deletedAt: true, ageBand: true } },
       skill: {
         select: {
           id: true,
@@ -242,6 +268,7 @@ export async function getLevelUpSummary(db: Db, p: { proofId: string; userId?: s
     badges: proof.userBadges.map((b) => b.badge),
     unlockedSkills,
     displayName: proof.user.displayName,
+    isFounding: proof.user.isFounding,
     saved: await isSaved(db, p.userId, "proof", proof.id),
     isOwner,
   };
@@ -251,6 +278,8 @@ export type ShareCard = {
   proofId: string;
   /** Chỉ tên hiển thị — không handle, không id, không email. */
   displayName: string;
+  /** Chủ thành tích là "Thành viên sáng lập" (D84). */
+  isFounding: boolean;
   skill: { slug: string; name: string; category: { slug: string; name: string } };
   level: number;
   /** skill_levels.title của cấp đạt (vd. "Thành thạo"). */
@@ -272,7 +301,7 @@ export async function getShareCard(db: Db, p: { proofId: string; viewerId?: stri
       skillId: true,
       targetLevel: true,
       decidedAt: true,
-      user: { select: { displayName: true } },
+      user: { select: { displayName: true, isFounding: true } },
       skill: { select: { slug: true, name: true, maxLevel: true, holderCount: true, category: { select: { slug: true, name: true } } } },
       reviews: { where: { verdict: "pass", assignment: { state: "done" } }, select: { id: true } },
     },
@@ -286,6 +315,7 @@ export async function getShareCard(db: Db, p: { proofId: string; viewerId?: stri
   return {
     proofId: proof.id,
     displayName: proof.user.displayName,
+    isFounding: proof.user.isFounding,
     skill: { slug: proof.skill.slug, name: proof.skill.name, category: proof.skill.category },
     level: proof.targetLevel,
     levelTitle: level?.title ?? null,

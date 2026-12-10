@@ -20,7 +20,18 @@ export type Context = {
   user: SessionUser | null;
   /** Kho video (S3/R2/MinIO). Test truyền bản giả. */
   storage: Storage;
+  /**
+   * IP người gọi sau proxy — CHỈ dùng (đã băm) làm khóa giới hạn tần suất đọc công khai (D87), không lưu thô.
+   * null / thiếu = không biết (server component gọi thẳng caller, test) → không giới hạn theo IP.
+   */
+  ip?: string | null;
 };
+
+/** IP đầu tiên trong `x-forwarded-for` (Vercel tự đặt, client không giả được), dự phòng `x-real-ip`. */
+export function clientIpFromHeaders(headers: Headers): string | null {
+  const first = (v: string | null) => v?.split(",")[0]?.trim() || null;
+  return first(headers.get("x-forwarded-for")) ?? first(headers.get("x-real-ip"));
+}
 
 /** Storage tạo lười: chỉ đọc biến môi trường S3 khi thật sự dùng. */
 const lazyStorage: Storage = {
@@ -36,8 +47,9 @@ export async function createContext(opts: {
   user: SessionUser | null;
   db?: PrismaClient;
   storage?: Storage;
+  ip?: string | null;
 }): Promise<Context> {
-  return { db: opts.db ?? getPrisma(), user: opts.user, storage: opts.storage ?? lazyStorage };
+  return { db: opts.db ?? getPrisma(), user: opts.user, storage: opts.storage ?? lazyStorage, ip: opts.ip ?? null };
 }
 
 /**
@@ -50,5 +62,5 @@ export async function createContextFromHeaders(
   storage: Storage = lazyStorage,
 ): Promise<Context> {
   const user = await getSessionUser(db, sessionTokenFromHeaders(headers));
-  return { db, user, storage };
+  return { db, user, storage, ip: clientIpFromHeaders(headers) };
 }

@@ -8,6 +8,7 @@ import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { awardXp } from "./ledger";
 import { anonymousCode } from "./reviews";
+import { USER_SUMMARY_SELECT } from "./userSummary";
 
 // ---------------------------------------------------------------------------
 // Thử thách
@@ -176,6 +177,8 @@ export type DuelView = {
     handle: string;
     displayName: string;
     avatarUrl: string | null;
+    /** "Thành viên sáng lập" (D84). */
+    isFounding: boolean;
     caption: string | null;
     /** Khóa video (api ký URL; bằng chứng đấu đã/đang công khai cho người bỏ phiếu). */
     mediaKey: string | null;
@@ -188,8 +191,8 @@ export type DuelView = {
 
 const duelInclude = {
   skill: { select: { slug: true, name: true } },
-  userAUser: { select: { id: true, handle: true, displayName: true, avatarUrl: true } },
-  userBUser: { select: { id: true, handle: true, displayName: true, avatarUrl: true } },
+  userAUser: { select: { id: true, ...USER_SUMMARY_SELECT } },
+  userBUser: { select: { id: true, ...USER_SUMMARY_SELECT } },
   proofAProof: { select: { caption: true, mediaUrl: true } },
   proofBProof: { select: { caption: true, mediaUrl: true } },
   duelVotes: { select: { userId: true, choice: true } },
@@ -206,6 +209,7 @@ async function loadDuelViews(db: Db, where: Parameters<Db["duel"]["findMany"]>[0
       handle: u.handle,
       displayName: u.displayName,
       avatarUrl: u.avatarUrl,
+      isFounding: u.isFounding,
       caption: pr?.caption ?? null,
       mediaKey: pr?.mediaUrl ?? null,
       votes: d.duelVotes.filter((v) => v.choice === u.id).length,

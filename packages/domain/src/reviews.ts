@@ -45,9 +45,23 @@ export type SubmitReviewParams = {
   /** Một dấu cho MỖI tiêu chí của đúng criteria_version của bằng chứng. */
   marks: { criterionId: string; met: boolean }[];
   comment?: string | null;
+  /** "Một điểm tốt" (≤ 200) — tùy chọn, dùng được cho cả phiếu đạt và chưa đạt (D85). */
+  praise?: string | null;
+  /** "Một mẹo" (≤ 200). Phiếu chưa đạt phải có mẹo HOẶC nhận xét. */
+  tip?: string | null;
   now?: Date;
   rng?: () => number;
 };
+
+export const REVIEW_FEEDBACK_MAX_CHARS = 200;
+
+function feedbackText(v: string | null | undefined, label: string): string | null {
+  const t = v?.trim() || null;
+  if (t && t.length > REVIEW_FEEDBACK_MAX_CHARS) {
+    throw new DomainError("BAD_REQUEST", `${label} tối đa ${REVIEW_FEEDBACK_MAX_CHARS} ký tự.`);
+  }
+  return t;
+}
 
 export type SubmitReviewResult = {
   reviewId: string;
@@ -60,9 +74,14 @@ export type SubmitReviewResult = {
 /**
  * Ghi phiếu duyệt (một transaction): kiểm tra quyền + trạng thái phân công + đủ dấu tiêu chí,
  * verdict nhất quán (pass ⇔ mọi tiêu chí đạt), XP review_done, nhiệm vụ ngày review_2, rồi gọi finalizeProof.
+ * D85 "cổ vũ + xác nhận": phiếu chưa đạt phải kèm một mẹo hoặc nhận xét (BAD_REQUEST, reason FEEDBACK_REQUIRED) để
+ * người nộp luôn biết thử lại thế nào; `praise` tùy chọn. Phần thưởng người duyệt không đổi.
  */
 export async function submitReview(db: Db, p: SubmitReviewParams): Promise<SubmitReviewResult> {
   const now = p.now ?? new Date();
+  const praise = feedbackText(p.praise, "Điểm tốt");
+  const tip = feedbackText(p.tip, "Mẹo");
+  const comment = p.comment?.trim() || null;
   return withTx(db, async (tx) => {
     const a0 = await tx.reviewAssignment.findUnique({ where: { id: p.assignmentId }, select: { proofId: true } });
     if (!a0) throw new DomainError("NOT_FOUND", "Không tìm thấy lượt duyệt.");
@@ -97,6 +116,10 @@ export async function submitReview(db: Db, p: SubmitReviewParams): Promise<Submi
         p.verdict === "pass" ? "Chỉ xác nhận đạt khi mọi tiêu chí đều đạt." : "Chọn ít nhất một tiêu chí chưa đạt.",
       );
     }
+    // D85: "chưa đạt" luôn phải mang tính xây dựng — kèm một mẹo hoặc nhận xét.
+    if (p.verdict === "fail" && !tip && !comment) {
+      throw new DomainError("BAD_REQUEST", "Thêm một mẹo ngắn để bạn ấy biết thử lại thế nào nhé.", "FEEDBACK_REQUIRED");
+    }
 
     const review = await tx.review.create({
       data: {
@@ -104,7 +127,9 @@ export async function submitReview(db: Db, p: SubmitReviewParams): Promise<Submi
         proofId: a.proofId,
         reviewerId: p.reviewerId,
         verdict: p.verdict,
-        comment: p.comment?.trim() || null,
+        comment,
+        praise,
+        tip,
         createdAt: now,
         reviewMarks: { create: p.marks.map((m) => ({ criterionId: m.criterionId, met: m.met })) },
       },
@@ -263,7 +288,13 @@ export type ReviewTask = {
   safetyAck: boolean;
   aiPrecheck: unknown;
   criteria: { id: string; position: number; text: string; kind: CriterionKind; threshold: number | null }[];
-  myReview: { verdict: ReviewVerdict; comment: string | null; marks: { criterionId: string; met: boolean }[] } | null;
+  myReview: {
+    verdict: ReviewVerdict;
+    comment: string | null;
+    praise: string | null;
+    tip: string | null;
+    marks: { criterionId: string; met: boolean }[];
+  } | null;
   /** Người xem đã báo cáo bằng chứng này chưa. */
   reported: boolean;
 };
@@ -282,7 +313,9 @@ export async function getReviewTask(
       state: true,
       dueAt: true,
       reviewer: { select: { reputation: true } },
-      review: { select: { verdict: true, comment: true, reviewMarks: { select: { criterionId: true, met: true } } } },
+      review: {
+        select: { verdict: true, comment: true, praise: true, tip: true, reviewMarks: { select: { criterionId: true, met: true } } },
+      },
       proof: {
         select: {
           id: true,
@@ -338,7 +371,13 @@ export async function getReviewTask(
       threshold: c.threshold ? c.threshold.toNumber() : null,
     })),
     myReview: a.review
-      ? { verdict: a.review.verdict, comment: a.review.comment, marks: a.review.reviewMarks }
+      ? {
+          verdict: a.review.verdict,
+          comment: a.review.comment,
+          praise: a.review.praise,
+          tip: a.review.tip,
+          marks: a.review.reviewMarks,
+        }
       : null,
     reported,
   };

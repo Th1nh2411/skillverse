@@ -328,6 +328,8 @@ model Proof {
   decidedAt         DateTime?          @map("decided_at") @db.Timestamptz(6)
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  /// D88: video đã bị cron xóa khỏi kho (hàng DB giữ nguyên).
+  mediaDeletedAt    DateTime?          @map("media_deleted_at") @db.Timestamptz(6)
   appeal            Appeal?
   challengeEntries  ChallengeEntry[]
   duelsProofA       Duel[]             @relation("duels_proof_aToproofs")
@@ -474,6 +476,9 @@ model Review {
   reviewerId   String           @map("reviewer_id") @db.Uuid
   verdict      ReviewVerdict
   comment      String?
+  /// D85: "một điểm tốt" / "một mẹo" (≤ 200 ký tự, CHECK trong SQL).
+  praise       String?
+  tip          String?
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   reviewMarks  ReviewMark[]
   assignment   ReviewAssignment @relation(fields: [assignmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -521,6 +526,7 @@ model SkillFollow {
   user      User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([userId, skillId])
+  @@index([skillId], map: "idx_skill_follows_skill")
   @@map("skill_follows")
 }
 
@@ -633,6 +639,7 @@ model UserSkill {
   user          User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([userId, skillId])
+  @@index([skillId, level], map: "idx_user_skills_skill")
   @@map("user_skills")
 }
 
@@ -656,6 +663,12 @@ model User {
   /// D78: 'u16' | '16_17' | '18p' (CHECK trong SQL); null = chưa khai. Không lưu năm sinh.
   ageBand             String?             @map("age_band")
   ageConfirmedAt      DateTime?           @map("age_confirmed_at") @db.Timestamptz(6)
+  /// D83: xuất hiện trong danh sách "Đang học kỹ năng này".
+  showInLearners      Boolean             @default(true) @map("show_in_learners")
+  /// D84: nhãn "Thành viên sáng lập" (tài khoản thật, biên tập viên gắn).
+  isFounding          Boolean             @default(false) @map("is_founding")
+  /// D86: đã đọc bộ quy tắc cộng đồng.
+  rulesAckAt          DateTime?           @map("rules_ack_at") @db.Timestamptz(6)
   appealsResolvedBy   Appeal[]            @relation("appeals_resolved_byTousers")
   appealsUser         Appeal[]            @relation("appeals_user_idTousers")
   authAccounts        AuthAccount[]

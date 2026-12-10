@@ -189,6 +189,13 @@ export async function submitProof(db: Db, p: SubmitProofParams): Promise<SubmitP
     });
 
     await recordEvent(tx, { name: "proof_submit", userId: p.userId, props: { targetLevel: p.targetLevel, duplicate }, now });
+    // D85: đo "tỷ lệ gửi lại sau khi chưa đạt" — đã từng trượt đúng mốc này rồi nộp lại.
+    const failedBefore = await tx.proof.count({
+      where: { userId: p.userId, skillId: skill.id, targetLevel: p.targetLevel, status: "failed", id: { not: proof.id } },
+    });
+    if (failedBefore > 0) {
+      await recordEvent(tx, { name: "resubmit_after_fail", userId: p.userId, props: { targetLevel: p.targetLevel, failedBefore }, now });
+    }
 
     if (duplicate) {
       await tx.fraudSignal.create({

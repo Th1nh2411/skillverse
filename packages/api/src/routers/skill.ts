@@ -1,5 +1,5 @@
-import { getSkillDetail, getSkillTree, listCategories, listSkills, searchSkills } from "@skillverse/domain";
-import { skillDetailInput, skillListInput, skillSearchInput, skillTreeInput } from "@skillverse/validation";
+import { getSkillDetail, getSkillTree, listCategories, listLearners, listSkills, searchSkills } from "@skillverse/domain";
+import { skillDetailInput, skillLearnersInput, skillListInput, skillSearchInput, skillTreeInput } from "@skillverse/validation";
 import { publicProcedure, router } from "../trpc";
 
 /**
@@ -25,6 +25,21 @@ export const skillRouter = router({
   detail: publicProcedure
     .input(skillDetailInput)
     .query(({ ctx, input }) => getSkillDetail(ctx.db, { slug: input.slug, userId: ctx.user?.id ?? null })),
+
+  /**
+   * "Đang học kỹ năng này" (D83): người đang theo / luyện kỹ năng, hoạt động gần nhất trước. CÔNG KHAI.
+   * Trả { items: [{ handle, displayName, avatarUrl, isFounding, selfLevel, selfLevelTitle, verifiedCount, followedByMe, isMe }],
+   * nextCursor, total }. Không liệt kê người dưới 16 tuổi, người đã tắt hiển thị, tài khoản bị xóa / hạn chế / xử phạt.
+   * Theo dõi một người trong danh sách: social.follow({ handle }).
+   */
+  learners: publicProcedure.input(skillLearnersInput).query(({ ctx, input }) =>
+    listLearners(ctx.db, {
+      skillSlug: input.skillSlug,
+      viewerId: ctx.user?.id ?? null,
+      cursor: input.cursor,
+      limit: input.limit,
+    }),
+  ),
 
   /** Tìm kỹ năng theo tên/slug. */
   search: publicProcedure.input(skillSearchInput).query(({ ctx, input }) => searchSkills(ctx.db, input)),

@@ -3,9 +3,11 @@
  * KHÔNG ghi `user_skills.level` (level đã xác thực chỉ đổi trong finalizeProof). Không XP, không uy tín (chống cày).
  * Điều kiện người duyệt, XP, huy hiệu, trọng số phiếu vẫn chỉ dựa trên level đã xác thực.
  */
+import { GUEST_SYNC_MAX } from "@skillverse/validation";
 import { recordEvent } from "./analytics";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
+import { clearLearnerStatsCache } from "./learners";
 import { milestoneLabel } from "./milestones";
 
 /**
@@ -112,6 +114,7 @@ export async function checkMilestone(
         skipDuplicates: true,
       });
       checked.add(sl.level);
+      clearLearnerStatsCache(sl.skillId);
       await recordEvent(tx, { name: "milestone_check", userId: p.userId, props: { level: sl.level, source: p.source ?? "app" }, now });
     }
     return {
@@ -142,6 +145,7 @@ export async function uncheckMilestone(
     }
     await tx.milestoneCheck.delete({ where: { userId_skillLevelId: { userId: p.userId, skillLevelId: sl.id } } });
     checked.delete(sl.level);
+    clearLearnerStatsCache(sl.skillId);
     return {
       skillId: sl.skillId,
       level: sl.level,
@@ -152,16 +156,22 @@ export async function uncheckMilestone(
   });
 }
 
+/** Số mốc xử lý trong một transaction khi đồng bộ mốc của khách. */
+export const GUEST_SYNC_CHUNK = 25;
+
 /**
  * Đồng bộ các mốc khách đã tick trước khi đăng nhập (D79): áp dụng tự đánh dấu theo thứ tự mốc tăng dần trong
- * từng kỹ năng; mốc không tồn tại / sai thứ tự / kỹ năng đã ngừng bị BỎ QUA lặng lẽ. Mỗi mốc một transaction riêng
- * nên mốc lỗi không ảnh hưởng mốc khác. Trả số mốc mới được đánh dấu (mốc đã có / đã xác thực không tính).
+ * từng kỹ năng; mốc không tồn tại / sai thứ tự / kỹ năng đã ngừng bị BỎ QUA lặng lẽ (lỗi nghiệp vụ của một mốc
+ * không ảnh hưởng mốc khác). Nhận tối đa GUEST_SYNC_MAX (100) mốc, xử lý theo lô GUEST_SYNC_CHUNK mốc mỗi transaction
+ * để không mở 100 transaction liên tiếp và cũng không giữ một transaction quá lâu. Trả số mốc mới được đánh dấu
+ * (mốc đã có / đã xác thực không tính).
  */
+
 export async function syncGuestMilestones(
   db: Db,
   p: { userId: string; skillLevelIds: string[]; now?: Date },
 ): Promise<{ applied: number }> {
-  const ids = [...new Set(p.skillLevelIds)];
+  const ids = [...new Set(p.skillLevelIds)].slice(0, GUEST_SYNC_MAX);
   if (ids.length === 0) return { applied: 0 };
   const levels = await db.skillLevel.findMany({
     where: { id: { in: ids }, skill: { status: "active" } },
@@ -170,12 +180,18 @@ export async function syncGuestMilestones(
   levels.sort((a, b) => a.skillId.localeCompare(b.skillId) || a.level - b.level);
   const mine = { userId: p.userId, skillLevelId: { in: levels.map((l) => l.id) } };
   const before = await db.milestoneCheck.count({ where: mine });
-  for (const l of levels) {
-    try {
-      await checkMilestone(db, { userId: p.userId, skillLevelId: l.id, now: p.now, source: "guest_sync" });
-    } catch (e) {
-      if (!(e instanceof DomainError)) throw e;
-    }
+  for (let i = 0; i < levels.length; i += GUEST_SYNC_CHUNK) {
+    const chunk = levels.slice(i, i + GUEST_SYNC_CHUNK);
+    await withTx(db, async (tx) => {
+      for (const l of chunk) {
+        try {
+          // DomainError được ném trước mọi câu lệnh ghi của mốc đó nên transaction của lô vẫn dùng tiếp được.
+          await checkMilestone(tx, { userId: p.userId, skillLevelId: l.id, now: p.now, source: "guest_sync" });
+        } catch (e) {
+          if (!(e instanceof DomainError)) throw e;
+        }
+      }
+    });
   }
   const after = await db.milestoneCheck.count({ where: mine });
   return { applied: Math.max(0, after - before) };

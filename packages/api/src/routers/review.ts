@@ -1,7 +1,7 @@
-import { getReviewQueue, getReviewTask, reportProofDuringReview, submitReview } from "@skillverse/domain";
+import { getReviewFeedbackPresets, getReviewQueue, getReviewTask, reportProofDuringReview, submitReview } from "@skillverse/domain";
 import { reportDuringReviewInput, reviewTaskInput, submitReviewInput } from "@skillverse/validation";
 import { VIEW_URL_TTL_S } from "../media";
-import { protectedProcedure, router } from "../trpc";
+import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 export const reviewRouter = router({
   /** Hàng đợi duyệt của tôi (ẩn danh người nộp). */
@@ -20,7 +20,17 @@ export const reviewRouter = router({
     return { ...task, video };
   }),
 
-  /** Chấm từng tiêu chí + kết luận. Đủ phiếu thì domain chốt kết quả (finalizeProof). */
+  /**
+   * Gợi ý phản hồi một chạm (D85) từ app_config.review_presets: { praise: string[], tip: string[] }. CÔNG KHAI
+   * (nội dung tĩnh, không gắn bằng chứng nào).
+   */
+  feedbackPresets: publicProcedure.query(({ ctx }) => getReviewFeedbackPresets(ctx.db)),
+
+  /**
+   * Chấm từng tiêu chí + kết luận, kèm phản hồi "cổ vũ + xác nhận" (D85): `praise` (một điểm tốt) và `tip` (một mẹo),
+   * mỗi ô ≤ 200 ký tự, đều tùy chọn — riêng phiếu "chưa đạt" phải có `tip` hoặc `comment`
+   * (BAD_REQUEST, reason FEEDBACK_REQUIRED). Đủ phiếu thì domain chốt kết quả (finalizeProof).
+   */
   submit: protectedProcedure.input(submitReviewInput).mutation(async ({ ctx, input }) => {
     const r = await submitReview(ctx.db, {
       assignmentId: input.assignmentId,
@@ -28,6 +38,8 @@ export const reviewRouter = router({
       verdict: input.verdict,
       marks: input.marks,
       comment: input.comment ?? null,
+      praise: input.praise ?? null,
+      tip: input.tip ?? null,
     });
     // Không lộ proofId / người duyệt khác cho người duyệt; chỉ báo vòng duyệt đã chốt hay chưa.
     return { reviewId: r.reviewId, xpAwarded: r.xpAwarded, quest: r.quest, outcome: r.finalize.outcome };

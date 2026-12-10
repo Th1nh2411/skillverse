@@ -29,7 +29,19 @@ export type ReviewTaskInput = z.infer<typeof reviewTaskInput>;
 
 export const reviewVerdict = z.enum(["pass", "fail"]);
 
-/** review.submit — chấm đủ mọi tiêu chí; verdict "pass" chỉ khi mọi tiêu chí đạt (domain kiểm tra lại). */
+/** Phản hồi có cấu trúc của người duyệt (D85): "một điểm tốt" / "một mẹo", mỗi ô tối đa 200 ký tự. */
+export const REVIEW_FEEDBACK_MAX = 200;
+const feedbackField = (label: string) =>
+  z
+    .string()
+    .trim()
+    .max(REVIEW_FEEDBACK_MAX, `${label} tối đa ${REVIEW_FEEDBACK_MAX} ký tự`)
+    .optional();
+
+/**
+ * review.submit — chấm đủ mọi tiêu chí; verdict "pass" chỉ khi mọi tiêu chí đạt (domain kiểm tra lại).
+ * Phiếu "chưa đạt" phải có `tip` hoặc `comment` để người nộp biết thử lại thế nào (D85).
+ */
 export const submitReviewInput = z
   .object({
     assignmentId: z.uuid(),
@@ -40,10 +52,16 @@ export const submitReviewInput = z
       .max(30)
       .refine((m) => new Set(m.map((x) => x.criterionId)).size === m.length, "Tiêu chí bị trùng"),
     comment: z.string().trim().max(1000, "Nhận xét tối đa 1000 ký tự").optional(),
+    praise: feedbackField("Điểm tốt"),
+    tip: feedbackField("Mẹo"),
   })
   .refine((v) => (v.verdict === "pass") === v.marks.every((m) => m.met), {
     message: "Kết luận không khớp với các tiêu chí đã chấm",
     path: ["verdict"],
+  })
+  .refine((v) => v.verdict === "pass" || !!v.tip || !!v.comment, {
+    message: "Thêm một mẹo ngắn để bạn ấy biết thử lại thế nào nhé",
+    path: ["tip"],
   });
 export type SubmitReviewInput = z.infer<typeof submitReviewInput>;
 

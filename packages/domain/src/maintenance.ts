@@ -1,7 +1,7 @@
 /**
  * Tác vụ nền (chạy qua JobRunner từ /api/cron). Tất cả idempotent.
  */
-import { getConfig, type ReputationDeltas } from "./config";
+import { getConfig, type MediaCleanupConfig, type ReputationDeltas } from "./config";
 import { withTx, type Db } from "./db";
 import type { JobHandler, JobName } from "./jobs";
 import { applyReputation } from "./ledger";
@@ -63,6 +63,50 @@ export async function cleanupTransient(db: Db, p: { now?: Date } = {}): Promise<
   return { rateLimits: rl.deleted, emailCodes: codes.count, tokens: tokens.count };
 }
 
+// ---------------------------------------------------------------------------
+// Dọn video bằng chứng cũ (D88)
+// ---------------------------------------------------------------------------
+
+/** Trạng thái mà video không còn được dùng tới: hết hạn, chưa đạt, bị gỡ. Bằng chứng đã đạt / đang duyệt KHÔNG bao giờ bị dọn. */
+const MEDIA_CLEANUP_STATUSES = ["expired", "failed", "removed"] as const;
+
+export type ProofMediaToClean = { proofId: string; mediaKey: string };
+
+/**
+ * Bằng chứng hết hạn / chưa đạt / bị gỡ đã quá `media_cleanup.retain_days` ngày (tính từ lúc chốt) mà video còn
+ * trong kho. Bỏ qua bằng chứng đang có kháng nghị mở. Tầng api xóa object rồi gọi `markProofMediaDeleted`.
+ */
+export async function listProofMediaToClean(db: Db, p: { now?: Date; limit?: number } = {}): Promise<ProofMediaToClean[]> {
+  const now = p.now ?? new Date();
+  const cfg = await getConfig<MediaCleanupConfig>(db, "media_cleanup");
+  const cutoff = new Date(now.getTime() - cfg.retain_days * DAY_MS);
+  const rows = await db.proof.findMany({
+    where: {
+      status: { in: [...MEDIA_CLEANUP_STATUSES] },
+      mediaDeletedAt: null,
+      decidedAt: { lt: cutoff },
+      NOT: { appeal: { status: "open" } },
+    },
+    orderBy: { decidedAt: "asc" },
+    take: Math.max(1, p.limit ?? cfg.batch),
+    select: { id: true, mediaUrl: true },
+  });
+  return rows.map((r) => ({ proofId: r.id, mediaKey: r.mediaUrl }));
+}
+
+/**
+ * Đánh dấu video đã bị xóa khỏi kho. Chỉ đánh dấu hàng vẫn còn ở trạng thái được dọn (kháng nghị có thể vừa mở lại
+ * vòng duyệt) — hàng DB và mọi lịch sử duyệt giữ nguyên. Idempotent.
+ */
+export async function markProofMediaDeleted(db: Db, p: { proofIds: string[]; now?: Date }): Promise<{ marked: number }> {
+  if (p.proofIds.length === 0) return { marked: 0 };
+  const r = await db.proof.updateMany({
+    where: { id: { in: p.proofIds }, mediaDeletedAt: null, status: { in: [...MEDIA_CLEANUP_STATUSES] } },
+    data: { mediaDeletedAt: p.now ?? new Date() },
+  });
+  return { marked: r.count };
+}
+
 /** Tác vụ nào đang có việc — kết quả của MỘT truy vấn rẻ (EXISTS trên index / bảng nhỏ). */
 export type CronDue = Record<JobName, boolean>;
 
@@ -82,6 +126,7 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
       proposals: boolean;
       recovery: boolean;
       transient: boolean;
+      media: boolean;
     }[]
   >`
     SELECT
@@ -112,7 +157,14 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
         EXISTS (SELECT 1 FROM rate_limits WHERE window_start < ${now}::timestamptz - interval '1 day')
         OR EXISTS (SELECT 1 FROM auth_email_codes WHERE expires < ${now})
         OR EXISTS (SELECT 1 FROM auth_verification_tokens WHERE expires < ${now})
-      ) AS transient`;
+      ) AS transient,
+      EXISTS (
+        SELECT 1 FROM proofs p
+        WHERE p.status IN ('expired', 'failed', 'removed') AND p.media_deleted_at IS NULL
+          AND p.decided_at < ${now}::timestamptz - make_interval(days =>
+            COALESCE((SELECT (value->>'retain_days')::int FROM app_config WHERE key = 'media_cleanup'), 30))
+          AND NOT EXISTS (SELECT 1 FROM appeals ap WHERE ap.proof_id = p.id AND ap.status = 'open')
+      ) AS media`;
   const r = rows[0]!;
   return {
     reassignExpiredReviews: r.reviews,
@@ -122,10 +174,11 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
     closeExpiredProposals: r.proposals,
     weeklyReputationRecovery: r.recovery,
     cleanupTransient: r.transient,
+    cleanupProofMedia: r.media,
   };
 }
 
-/** Handler domain cho InlineJobRunner. */
+/** Handler domain cho InlineJobRunner. `cleanupProofMedia` cần kho lưu trữ nên do tầng api đăng ký (runCron). */
 export function createDomainJobHandlers(db: Db): Partial<Record<JobName, JobHandler>> {
   return {
     reassignExpiredReviews: () => reassignExpiredReviews(db),

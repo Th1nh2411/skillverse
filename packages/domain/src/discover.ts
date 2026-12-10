@@ -194,6 +194,8 @@ export type NearbyPerson = {
   handle: string;
   displayName: string;
   avatarUrl: string | null;
+  /** "Thành viên sáng lập" (D84). */
+  isFounding: boolean;
   accountLevel: number;
   topSkills: { slug: string; name: string; level: number; levelTitle: string | null }[];
 };
@@ -242,6 +244,7 @@ export async function nearbyPeople(
         handle: true,
         displayName: true,
         avatarUrl: true,
+        isFounding: true,
         accountLevel: true,
         userSkills: {
           where: { level: { gte: 1 }, skill: { status: "active" } },
@@ -264,6 +267,7 @@ export async function nearbyPeople(
       handle: u.handle,
       displayName: u.displayName,
       avatarUrl: u.avatarUrl,
+      isFounding: u.isFounding,
       accountLevel: u.accountLevel,
       topSkills: u.userSkills.map((us) => ({
         slug: us.skill.slug,

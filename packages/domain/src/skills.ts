@@ -1,7 +1,8 @@
 import type { CriterionKind, RiskLevel, VoteValue } from "@skillverse/db";
-import { getConfig, getRarityThresholds, type CriteriaChangeRule } from "./config";
+import { getConfig, getRarityThresholds, getReviewRules, type CriteriaChangeRule, type ReviewRules } from "./config";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
+import { getLearnerStats } from "./learners";
 import {
   loadLevelIndex,
   loadLevelTitles,
@@ -9,9 +10,11 @@ import {
   type LevelTitleLookup,
   type UserSkillProgressFields,
 } from "./milestones";
+import { requiredAgree } from "./proofs";
 import { rarityOf, type Rarity } from "./rarity";
 import { isSaved } from "./saves";
 import { loadSelfProgress } from "./selfChecks";
+import type { UserSummary } from "./userSummary";
 
 export type CriterionView = {
   id: string;
@@ -33,6 +36,8 @@ export type LevelView = {
   task: string | null;
   xpReward: number;
   minReviewers: number;
+  /** Số phiếu trùng nhau cần để chốt mốc này (D77: min(review_rules.required_agree, minReviewers)) — UI không tự tính. */
+  requiredAgree: number;
   minReviewerLevel: number;
   criteriaVersionId: string | null;
   criteriaVersion: number | null;
@@ -70,7 +75,7 @@ type LevelRow = {
   } | null;
 };
 
-function toLevelView(l: LevelRow): LevelView {
+function toLevelView(l: LevelRow, rules: ReviewRules): LevelView {
   const criteria = l.currentVersion?.criteria ?? [];
   return {
     skillLevelId: l.id,
@@ -80,6 +85,7 @@ function toLevelView(l: LevelRow): LevelView {
     task: criteria[0]?.text ?? null,
     xpReward: l.xpReward,
     minReviewers: l.minReviewers,
+    requiredAgree: requiredAgree(rules, l.minReviewers),
     minReviewerLevel: l.minReviewerLevel,
     criteriaVersionId: l.currentVersionId,
     criteriaVersion: l.currentVersion?.version ?? null,
@@ -177,7 +183,7 @@ export async function getSkillTree(
 ): Promise<SkillTree> {
   const category = await db.category.findUnique({ where: { slug: input.categorySlug } });
   if (!category) throw new DomainError("NOT_FOUND", "Không tìm thấy danh mục.");
-  const thresholds = await getRarityThresholds(db);
+  const [thresholds, rules] = await Promise.all([getRarityThresholds(db), getReviewRules(db)]);
 
   const skills = await db.skill.findMany({
     where: { categoryId: category.id, status: "active" },
@@ -254,7 +260,7 @@ export async function getSkillTree(
       holderCount: s.holderCount,
       rarity: rarityOf(s.holderCount, thresholds),
       prerequisites,
-      next: nextRow ? { ...toLevelView(nextRow), holdersAtOrAbove: holdersAtOrAbove(s.id, nextRow.level) } : null,
+      next: nextRow ? { ...toLevelView(nextRow, rules), holdersAtOrAbove: holdersAtOrAbove(s.id, nextRow.level) } : null,
       pendingProof: pending.get(s.id) ?? null,
     };
   });
@@ -322,6 +328,8 @@ export type DetailLevelView = LevelView & {
   checked: boolean;
   /** Mốc đã được cộng đồng xác thực (level ≥ mốc). */
   verified: boolean;
+  /** "N người đang ở mốc này" (D83): số người học được hiển thị mà mốc kế tiếp của họ là mốc này (tiến độ = level − 1). */
+  learnersHere: number;
 };
 
 export type SkillDetail = {
@@ -334,6 +342,10 @@ export type SkillDetail = {
   maxLevel: number;
   holderCount: number;
   rarity: Rarity;
+  /** Số người trong danh sách "Đang học kỹ năng này" (D83; đã loại người dưới 16 tuổi / đã tắt hiển thị / bị ẩn). */
+  learnerCount: number;
+  /** Tối đa 5 người học hoạt động gần nhất, để vẽ chồng ảnh đại diện. Danh sách đầy đủ: skill.learners. */
+  learnerPreview: UserSummary[];
   levels: DetailLevelView[];
   /** Số người có user_skills chưa đạt cấp cao nhất. */
   practicingCount: number;
@@ -375,9 +387,11 @@ export async function getSkillDetail(
     },
   });
   if (!skill) throw new DomainError("NOT_FOUND", "Không tìm thấy kỹ năng.");
-  const [thresholds, rule] = await Promise.all([
+  const [thresholds, rule, rules, learnerStats] = await Promise.all([
     getRarityThresholds(db),
     getConfig<CriteriaChangeRule>(db, "criteria_change_rule"),
+    getReviewRules(db),
+    getLearnerStats(db, { skillId: skill.id }),
   ]);
   const advancedMinLevel = Math.max(1, skill.maxLevel - 1);
 
@@ -408,9 +422,10 @@ export async function getSkillDetail(
   const checkedSet = self.checked(skill.id);
   const selfLevel = self.selfLevel(skill.id, myLevel ?? 0, skill.maxLevel);
   const levels: DetailLevelView[] = skill.skillLevels.map((l) => ({
-    ...toLevelView(l),
+    ...toLevelView(l, rules),
     checked: checkedSet.has(l.level),
     verified: (myLevel ?? 0) >= l.level,
+    learnersHere: learnerStats.atLevel.get(l.level) ?? 0,
   }));
   const nextLv = levels.find((l) => l.level === selfLevel + 1);
   const nextMilestone: NextMilestone | null = nextLv
@@ -466,6 +481,8 @@ export async function getSkillDetail(
     maxLevel: skill.maxLevel,
     holderCount: skill.holderCount,
     rarity: rarityOf(skill.holderCount, thresholds),
+    learnerCount: learnerStats.learnerCount,
+    learnerPreview: learnerStats.learnerPreview,
     levels,
     practicingCount,
     advancedMinLevel,

@@ -76,7 +76,9 @@ async function marksFor(assignmentId: string, reviewerId: string, met: boolean |
 
 async function review(assignmentId: string, reviewerId: string, verdict: "pass" | "fail", comment?: string) {
   const marks = await marksFor(assignmentId, reviewerId, verdict === "pass" ? true : [false, true]);
-  return submitReview(db, { assignmentId, reviewerId, verdict, marks, comment, now: NOW, rng });
+  // D85: phiếu chưa đạt luôn kèm một mẹo (hoặc nhận xét).
+  const tip = verdict === "fail" && !comment ? "Thử chậm lại ở bước cuối" : undefined;
+  return submitReview(db, { assignmentId, reviewerId, verdict, marks, comment, tip, now: NOW, rng });
 }
 
 const levelOf = async (userId: string, skillId: string) =>

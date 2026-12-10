@@ -41,7 +41,18 @@ export type RateLimits = {
   email_send_per_hour: number;
   email_code_verify_per_10min: number;
   one_tap_per_10min: number;
+  /** D87 (migration 0015): hạn mức đọc công khai mỗi IP mỗi phút (token bucket trong bộ nhớ từng instance). */
+  public_read_per_minute?: number;
+  /** Số lần cạn hạn mức ("gậy", ghi vào rate_limits) trong cửa sổ để mọi instance cùng chặn IP đó. */
+  public_read_block_strikes?: number;
+  public_read_block_minutes?: number;
 };
+/** D85 (migration 0015): gợi ý phản hồi một chạm cho người duyệt. */
+export type ReviewPresets = { praise: string[]; tip: string[] };
+/** D86 (migration 0015): quy tắc ngắn theo ngữ cảnh đăng. */
+export type CommunityRules = Record<string, string[]>;
+/** D88 (migration 0015): xóa video bằng chứng hết hạn / chưa đạt / bị gỡ sau retain_days ngày. */
+export type MediaCleanupConfig = { retain_days: number; batch: number };
 /** Mã 6 số đăng nhập email (migration 0013). */
 export type EmailCodeConfig = { ttl_minutes: number; max_attempts: number };
 

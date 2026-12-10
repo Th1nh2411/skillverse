@@ -16,6 +16,7 @@ export const ANALYTICS_EVENTS = [
   "onboarding_complete",
   "milestone_check",
   "proof_submit",
+  "resubmit_after_fail",
   "save",
   "share",
   "inapp_browser_detected",
@@ -133,8 +134,11 @@ export const publicFeedInput = z
   .default({ limit: 20 });
 export type PublicFeedInput = z.infer<typeof publicFeedInput>;
 
-/** milestone.syncGuest — các mốc khách đã tick trước khi đăng nhập (localStorage). */
-export const GUEST_SYNC_MAX = 20;
+/**
+ * milestone.syncGuest — các mốc khách đã tick trước khi đăng nhập (localStorage).
+ * Tối đa 100 mốc mỗi lần gọi; server tự chia lô (domain GUEST_SYNC_CHUNK) nên client không cần chia.
+ */
+export const GUEST_SYNC_MAX = 100;
 export const milestoneSyncGuestInput = z.object({
   skillLevelIds: z.array(z.uuid()).max(GUEST_SYNC_MAX, `Tối đa ${GUEST_SYNC_MAX} mốc`),
 });

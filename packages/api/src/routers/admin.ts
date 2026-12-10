@@ -15,6 +15,7 @@ import {
   resolveDisputedProof,
   resolveReport,
   sanctionUser,
+  setFounding,
   updateMilestone,
 } from "@skillverse/domain";
 import {
@@ -26,6 +27,7 @@ import {
   resolveDisputedProofInput,
   resolveReportInput,
   sanctionUserInput,
+  setFoundingInput,
   updateMilestoneInput,
 } from "@skillverse/validation";
 import { VIEW_URL_TTL_S } from "../media";
@@ -115,6 +117,14 @@ export const adminRouter = router({
       title: input.title,
       description: input.description,
     }),
+  ),
+
+  /**
+   * Gắn / gỡ nhãn "Thành viên sáng lập" (D84) cho một tài khoản thật, theo `userId` HOẶC `handle`.
+   * Trả { userId, handle, isFounding }.
+   */
+  setFounding: editorProcedure.input(setFoundingInput).mutation(({ ctx, input }) =>
+    setFounding(ctx.db, { editorId: ctx.user.id, userId: input.userId, handle: input.handle, value: input.value }),
   ),
 
   /** Tạo trận đấu 1v1 (biên tập viên điều phối thử thách). */

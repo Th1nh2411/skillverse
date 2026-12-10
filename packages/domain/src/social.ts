@@ -6,6 +6,7 @@ import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { assertCanReceiveContact } from "./age";
 import { activeSanctionKinds, assertCanPost } from "./moderation";
+import { USER_SUMMARY_SELECT, type UserSummary } from "./userSummary";
 
 async function activeUser(db: Db, id: string) {
   const u = await db.user.findFirst({ where: { id, deletedAt: null, status: { not: "banned" } }, select: { id: true } });
@@ -25,6 +26,9 @@ export async function follow(
   if (p.followerId === p.followeeId) throw new DomainError("BAD_REQUEST", "Không thể tự theo dõi mình.");
   return withTx(db, async (tx) => {
     await activeUser(tx, p.followeeId);
+    // D78: người dưới 16 tuổi không có hồ sơ công khai nên cũng không theo dõi được (cùng NOT_FOUND như hồ sơ).
+    const followee = await tx.user.findUnique({ where: { id: p.followeeId }, select: { ageBand: true } });
+    if (followee?.ageBand === "u16") throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
     const r = await tx.follow.createMany({
       data: [{ followerId: p.followerId, followeeId: p.followeeId, createdAt: now }],
       skipDuplicates: true,
@@ -58,7 +62,7 @@ export type SwapView = {
   createdAt: Date;
   /** Vai của người xem. */
   role: "proposer" | "receiver";
-  other: { handle: string; displayName: string; avatarUrl: string | null };
+  other: UserSummary;
   /** Kỹ năng người đề nghị dạy / muốn học. */
   teachSkill: { slug: string; name: string };
   learnSkill: { slug: string; name: string };
@@ -188,8 +192,8 @@ export async function listSwaps(db: Db, p: { userId: string; status?: SwapStatus
     },
     orderBy: { createdAt: "desc" },
     include: {
-      proposer: { select: { handle: true, displayName: true, avatarUrl: true } },
-      receiver: { select: { handle: true, displayName: true, avatarUrl: true } },
+      proposer: { select: USER_SUMMARY_SELECT },
+      receiver: { select: USER_SUMMARY_SELECT },
       teachSkill: { select: { slug: true, name: true } },
       learnSkill: { select: { slug: true, name: true } },
       swapRatings: { where: { raterId: p.userId }, select: { stars: true } },
@@ -267,7 +271,7 @@ export async function sendMessage(
 
 export type ThreadSummary = {
   threadId: string;
-  other: { handle: string; displayName: string; avatarUrl: string | null };
+  other: UserSummary;
   lastMessage: { body: string; createdAt: Date; mine: boolean } | null;
   /** Số tin của người kia sau tin cuối cùng của mình (xấp xỉ "chưa đọc"). */
   unread: number;
@@ -277,8 +281,8 @@ export async function listThreads(db: Db, p: { userId: string }): Promise<Thread
   const threads = await db.messageThread.findMany({
     where: { OR: [{ userA: p.userId }, { userB: p.userId }] },
     include: {
-      userAUser: { select: { handle: true, displayName: true, avatarUrl: true } },
-      userBUser: { select: { handle: true, displayName: true, avatarUrl: true } },
+      userAUser: { select: USER_SUMMARY_SELECT },
+      userBUser: { select: USER_SUMMARY_SELECT },
       messages: { orderBy: { createdAt: "desc" }, take: 20, select: { body: true, createdAt: true, senderId: true } },
     },
   });
@@ -302,7 +306,7 @@ export async function listMessages(
   db: Db,
   p: { threadId: string; userId: string; cursor?: string | null; limit?: number },
 ): Promise<{
-  other: { handle: string; displayName: string; avatarUrl: string | null };
+  other: UserSummary;
   /** Người xem đang bị chặn gửi (post_ban/suspension). */
   canSend: boolean;
   items: { id: string; body: string; createdAt: Date; mine: boolean }[];
@@ -321,7 +325,7 @@ export async function listMessages(
   const page = rows.slice(0, limit);
   const other = await db.user.findUniqueOrThrow({
     where: { id: t.otherId },
-    select: { handle: true, displayName: true, avatarUrl: true },
+    select: USER_SUMMARY_SELECT,
   });
   const kinds = await activeSanctionKinds(db, p.userId);
   return {

@@ -222,6 +222,7 @@ describe("cron", () => {
   it("runCron: một truy vấn 'có gì đến hạn' rồi chỉ chạy tác vụ có việc; không có việc → bỏ qua hết (D76)", async () => {
     const all = [...CRON_JOBS].sort();
     expect(all).toEqual([
+      "cleanupProofMedia",
       "cleanupTransient",
       "closeDuels",
       "closeExpiredProposals",

@@ -48,6 +48,8 @@ export async function proofThroughLoop(
       reviewerId: a.reviewerId,
       verdict: v,
       marks: task.criteria.map((c, j) => ({ criterionId: c.id, met: v === "pass" || j > 0 })),
+      // D85: phiếu chưa đạt luôn kèm một mẹo.
+      tip: v === "fail" ? "Quay gần hơn một chút" : undefined,
       now: NOW,
       rng,
     });

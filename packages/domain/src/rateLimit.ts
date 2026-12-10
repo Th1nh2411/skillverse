@@ -29,6 +29,18 @@ export async function hitRateLimit(
   return { allowed: count <= p.limit, count, limit: p.limit, resetAt: new Date(windowStart.getTime() + windowMs) };
 }
 
+/** Đọc bộ đếm của cửa sổ hiện tại mà KHÔNG ghi (0 nếu chưa có). */
+export async function peekRateLimit(
+  db: Db,
+  p: { key: string; windowSeconds: number; now?: Date },
+): Promise<{ count: number; resetAt: Date }> {
+  const now = p.now ?? new Date();
+  const windowMs = p.windowSeconds * 1000;
+  const windowStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
+  const row = await db.rateLimit.findUnique({ where: { key_windowStart: { key: p.key, windowStart } }, select: { count: true } });
+  return { count: row?.count ?? 0, resetAt: new Date(windowStart.getTime() + windowMs) };
+}
+
 /** Cron: xóa bộ đếm cũ hơn một ngày. */
 export async function cleanupRateLimits(db: Db, p: { now?: Date } = {}): Promise<{ deleted: number }> {
   const now = p.now ?? new Date();

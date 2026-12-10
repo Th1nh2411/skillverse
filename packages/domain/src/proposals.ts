@@ -10,6 +10,7 @@ import { DomainError } from "./errors";
 import { awardXp, bumpDailyQuest } from "./ledger";
 import { MILESTONE_DESCRIPTION_MAX, MILESTONE_TITLE_MAX } from "@skillverse/validation";
 import { assertCanPost } from "./moderation";
+import { USER_SUMMARY_SELECT, type UserSummary } from "./userSummary";
 
 const DAY_MS = 86_400_000;
 const SUGGEST_QUEST_KEY = "suggest_criteria";
@@ -672,14 +673,14 @@ export async function commentOnProposal(
 export async function listProposalComments(
   db: Db,
   p: { proposalId: string; cursor?: string | null; limit?: number },
-): Promise<{ items: { id: string; body: string; createdAt: Date; author: { handle: string; displayName: string; avatarUrl: string | null } }[]; nextCursor: string | null }> {
+): Promise<{ items: { id: string; body: string; createdAt: Date; author: UserSummary }[]; nextCursor: string | null }> {
   const limit = p.limit ?? 30;
   const rows = await db.proposalComment.findMany({
     where: { proposalId: p.proposalId, user: { deletedAt: null, status: { not: "banned" } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit + 1,
     ...(p.cursor ? { cursor: { id: p.cursor }, skip: 1 } : {}),
-    select: { id: true, body: true, createdAt: true, user: { select: { handle: true, displayName: true, avatarUrl: true } } },
+    select: { id: true, body: true, createdAt: true, user: { select: USER_SUMMARY_SELECT } },
   });
   const page = rows.slice(0, limit);
   return {

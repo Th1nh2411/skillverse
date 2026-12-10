@@ -59,6 +59,7 @@ async function voteAll(proofId: string, verdicts: ("pass" | "fail")[]) {
       reviewerId: a.reviewerId,
       verdict: v,
       marks: t.criteria.map((c, j) => ({ criterionId: c.id, met: v === "pass" || j > 0 })),
+      tip: v === "fail" ? "Thử chậm lại ở bước cuối" : undefined,
       now: NOW,
       rng,
     });
@@ -149,6 +150,7 @@ describe("uy tín + thu hồi (biên)", () => {
           reviewerId: a.reviewerId,
           verdict: v,
           marks: t.criteria.map((c, j) => ({ criterionId: c.id, met: v === "pass" || j > 0 })),
+      tip: v === "fail" ? "Thử chậm lại ở bước cuối" : undefined,
           now: NOW,
         });
       }

@@ -261,11 +261,11 @@ const EDGES: Array<[string, string, number]> = [
 ];
 
 const USERS = [
-  { handle: "minhhoang", displayName: "Minh Hoàng", email: "minhhoang@demo.skillverse.local", reputation: 82, isEditor: false },
+  { handle: "minhhoang", displayName: "Minh Hoàng", email: "minhhoang@demo.skillverse.local", reputation: 82, isEditor: false, founding: true },
   { handle: "quocbao", displayName: "Quốc Bảo", email: "quocbao@demo.skillverse.local", reputation: 74 },
-  { handle: "thuha", displayName: "Thu Hà", email: "thuha@demo.skillverse.local", reputation: 68 },
+  { handle: "thuha", displayName: "Thu Hà", email: "thuha@demo.skillverse.local", reputation: 68, founding: true },
   { handle: "lanphuong", displayName: "Lan Phương", email: "lanphuong@demo.skillverse.local", reputation: 60 },
-  { handle: "bientap", displayName: "Biên tập viên", email: "editor@demo.skillverse.local", reputation: 95, isEditor: true },
+  { handle: "bientap", displayName: "Biên tập viên", email: "editor@demo.skillverse.local", reputation: 95, isEditor: true, founding: true },
   { handle: "ducanh", displayName: "Đức Anh", email: "ducanh@demo.skillverse.local", reputation: 70 },
   { handle: "maianh", displayName: "Mai Anh", email: "maianh@demo.skillverse.local", reputation: 66 },
   { handle: "tuankiet", displayName: "Tuấn Kiệt", email: "tuankiet@demo.skillverse.local", reputation: 58 },
@@ -273,7 +273,8 @@ const USERS = [
   { handle: "hoangnam", displayName: "Hoàng Nam", email: "hoangnam@demo.skillverse.local", reputation: 35 },
   // Người dùng mới (chưa onboarding) — dùng cho e2e
   { handle: "nguoimoi", displayName: "Người Mới", email: "nguoimoi@demo.skillverse.local", reputation: 50, fresh: true },
-] as Array<{ handle: string; displayName: string; email: string; reputation: number; isEditor?: boolean; fresh?: boolean }>;
+  // `founding` (D84): nhãn "Thành viên sáng lập" cho tài khoản đội ngũ — bientap, minhhoang, thuha.
+] as Array<{ handle: string; displayName: string; email: string; reputation: number; isEditor?: boolean; fresh?: boolean; founding?: boolean }>;
 
 // [handle, skillSlug, level]
 const USER_SKILLS: Array<[string, string, number]> = [
@@ -421,6 +422,7 @@ async function main() {
         emailVerified: new Date(),
         reputation: u.reputation,
         isEditor: u.isEditor ?? false,
+        isFounding: u.founding ?? false,
         onboardedAt: u.fresh ? null : new Date(now - (30 - i) * 86400000),
         // D78: người dùng demo đều 18+; `nguoimoi` chưa khai tuổi (null) để thử luồng hỏi năm sinh.
         ageBand: u.fresh ? null : "18p",

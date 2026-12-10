@@ -4,7 +4,7 @@ import { exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getConfig, setBirthYear, type RateLimits } from "@skillverse/domain";
 import { closeTestDb, fx, getTestDb, resetDb, type FxSkill } from "@skillverse/domain/testing";
-import { emailCodeVerifyInput, googleOneTapInput } from "@skillverse/validation";
+import { ANALYTICS_EVENTS, emailCodeVerifyInput, googleOneTapInput } from "@skillverse/validation";
 import {
   allowLoginEmail,
   allowOneTap,
@@ -124,14 +124,14 @@ describe("khách (chưa đăng nhập) — D79", () => {
     await expectCode((await caller(adult)).admin.metrics(), "FORBIDDEN");
   });
 
-  it("milestone.syncGuest sau khi đăng nhập: áp dụng theo thứ tự, bỏ qua mốc sai; tối đa 20 id", async () => {
+  it("milestone.syncGuest sau khi đăng nhập: áp dụng theo thứ tự, bỏ qua mốc sai; tối đa 100 id", async () => {
     const u = await viewerOf((await fx.user(db, { ageBand: null })).id);
     const c = await caller(u);
     const id = (l: number) => skill.levels.get(l)!.levelId;
     expect(await c.milestone.syncGuest({ skillLevelIds: [id(2), id(1), id(4), "00000000-0000-4000-8000-000000000000"] })).toEqual({ applied: 2 });
     expect((await c.skill.detail({ slug: "nhom-lua" })).selfLevel).toBe(2);
     expect(await c.milestone.syncGuest({ skillLevelIds: [] })).toEqual({ applied: 0 });
-    await expectCode(c.milestone.syncGuest({ skillLevelIds: Array.from({ length: 21 }, () => id(1)) }), "BAD_REQUEST");
+    await expectCode(c.milestone.syncGuest({ skillLevelIds: Array.from({ length: 101 }, () => id(1)) }), "BAD_REQUEST");
     await expectCode(c.milestone.syncGuest({ skillLevelIds: ["khong-phai-uuid"] }), "BAD_REQUEST");
   });
 });
@@ -213,7 +213,7 @@ describe("analytics qua router — D80", () => {
     expect((await (await caller(editor)).admin.metrics()).weeks).toHaveLength(8);
     const current = m.weeks[2]!;
     expect(current.isoWeek).toMatch(/^\d{4}-W\d{2}$/);
-    expect(Object.keys(current.events)).toHaveLength(14);
+    expect(Object.keys(current.events).sort()).toEqual([...ANALYTICS_EVENTS].sort());
     expect(current.events.guest_landing).toBe(1);
     expect(current.events.share).toBe(1);
     expect(current.signups).toBeGreaterThanOrEqual(3);

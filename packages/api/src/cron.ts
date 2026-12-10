@@ -7,7 +7,17 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "@skillverse/db";
-import { createDomainJobHandlers, getCronDue, InlineJobRunner, type CronDue, type JobHandler, type JobName } from "@skillverse/domain";
+import {
+  createDomainJobHandlers,
+  getCronDue,
+  InlineJobRunner,
+  listProofMediaToClean,
+  markProofMediaDeleted,
+  type CronDue,
+  type JobHandler,
+  type JobName,
+} from "@skillverse/domain";
+import { getStorage, type Storage } from "./storage";
 
 /** So khớp secret trong `Authorization: Bearer <s>` hoặc `x-cron-secret`, thời gian hằng. */
 export function verifyCronSecret(headers: Headers, secret: string | undefined): boolean {
@@ -31,7 +41,34 @@ export const CRON_JOBS: JobName[] = [
   "closeExpiredProposals",
   "weeklyReputationRecovery",
   "cleanupTransient",
+  "cleanupProofMedia",
 ];
+
+/**
+ * D88: xóa khỏi kho (R2) video của bằng chứng hết hạn / chưa đạt / bị gỡ đã quá `media_cleanup.retain_days` ngày;
+ * hàng DB giữ nguyên, chỉ ghi `proofs.media_deleted_at`. An toàn khi chạy lại: xóa object không tồn tại là thành công
+ * (S3 DeleteObject idempotent), và hàng chỉ được đánh dấu SAU khi xóa xong — lỗi giữa chừng thì lần sau làm lại.
+ * Một object lỗi không chặn các object khác. Mỗi lần chạy tối đa `media_cleanup.batch` video.
+ */
+export async function cleanupProofMedia(
+  db: PrismaClient,
+  storage: Pick<Storage, "delete">,
+  p: { now?: Date; limit?: number } = {},
+): Promise<{ deleted: number; failed: number }> {
+  const items = await listProofMediaToClean(db, p);
+  const done: string[] = [];
+  let failed = 0;
+  for (const it of items) {
+    try {
+      await storage.delete(it.mediaKey);
+      done.push(it.proofId);
+    } catch {
+      failed += 1;
+    }
+  }
+  const { marked } = await markProofMediaDeleted(db, { proofIds: done, now: p.now });
+  return { deleted: marked, failed };
+}
 
 export type CronReport = Partial<Record<JobName, { ok: boolean; skipped?: boolean; result?: unknown; error?: string }>>;
 
@@ -40,6 +77,8 @@ export type RunCronOptions = {
   handlers?: Partial<Record<JobName, JobHandler>>;
   /** Mặc định: getCronDue (một truy vấn). Truyền `null` để chạy mọi tác vụ không cần kiểm tra. */
   due?: ((db: PrismaClient) => Promise<CronDue>) | null;
+  /** Kho video cho `cleanupProofMedia`. Mặc định: kho từ biến môi trường (tạo lười — chỉ khi có video cần dọn). */
+  storage?: Pick<Storage, "delete">;
 };
 
 /**
@@ -47,7 +86,10 @@ export type RunCronOptions = {
  * Một tác vụ lỗi không chặn các tác vụ khác.
  */
 export async function runCron(db: PrismaClient, opts: RunCronOptions = {}): Promise<CronReport> {
-  const handlers = opts.handlers ?? createDomainJobHandlers(db);
+  const handlers = opts.handlers ?? {
+    ...createDomainJobHandlers(db),
+    cleanupProofMedia: () => cleanupProofMedia(db, opts.storage ?? { delete: (key) => getStorage().delete(key) }),
+  };
   const due = opts.due === null ? null : await (opts.due ?? getCronDue)(db);
   const report: CronReport = {};
   // Bọc handler để ghi lại kết quả cho phản hồi HTTP.

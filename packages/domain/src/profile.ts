@@ -41,6 +41,8 @@ export type Profile = {
   avatarUrl: string | null;
   isMe: boolean;
   isEditor: boolean;
+  /** "Thành viên sáng lập" (D84). */
+  isFounding: boolean;
   reputation: number;
   xp: XpProgress;
   stats: {
@@ -62,6 +64,10 @@ export type Profile = {
   onboarded: boolean;
   /** Nhóm tuổi (D78) — chỉ có khi xem hồ sơ của chính mình; người khác luôn null. */
   ageBand: AgeBand | null;
+  /** Có xuất hiện trong danh sách "Đang học kỹ năng này" (D83) — chỉ có khi xem hồ sơ của chính mình; người khác null. */
+  showInLearners: boolean | null;
+  /** Đã đọc quy tắc cộng đồng lúc nào (D86) — chỉ có khi xem hồ sơ của chính mình; người khác null. */
+  rulesAckAt: Date | null;
 };
 
 export async function getProfile(
@@ -77,6 +83,9 @@ export async function getProfile(
       displayName: true,
       avatarUrl: true,
       isEditor: true,
+      isFounding: true,
+      showInLearners: true,
+      rulesAckAt: true,
       reputation: true,
       totalXp: true,
       onboardedAt: true,
@@ -188,6 +197,7 @@ export async function getProfile(
     avatarUrl: user.avatarUrl,
     isMe,
     isEditor: user.isEditor,
+    isFounding: user.isFounding,
     reputation: user.reputation,
     xp: xpProgress(user.totalXp, curve.step),
     stats: {
@@ -205,6 +215,8 @@ export async function getProfile(
     viewerFollows: viewerFollow > 0,
     onboarded: user.onboardedAt !== null,
     ageBand: isMe ? toAgeBand(user.ageBand) : null,
+    showInLearners: isMe ? user.showInLearners : null,
+    rulesAckAt: isMe ? user.rulesAckAt : null,
   };
 }
 

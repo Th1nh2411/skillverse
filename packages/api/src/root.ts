@@ -20,6 +20,7 @@ import {
 import { skillRouter } from "./routers/skill";
 import { milestoneRouter, saveRouter } from "./routers/personal";
 import { analyticsRouter, feedRouter, userRouter } from "./routers/growth";
+import { communityRouter } from "./routers/community";
 
 export const appRouter = router({
   health: publicProcedure.query(() => ({ ok: true as const })),
@@ -49,6 +50,7 @@ export const appRouter = router({
   analytics: analyticsRouter,
   user: userRouter,
   feed: feedRouter,
+  community: communityRouter,
 });
 
 export type AppRouter = typeof appRouter;

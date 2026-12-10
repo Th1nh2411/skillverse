@@ -9,6 +9,7 @@ import type { Db } from "./db";
 import { DomainError } from "./errors";
 import { loadLevelTitles } from "./milestones";
 import { rarityOf, type Rarity } from "./rarity";
+import { USER_SUMMARY_SELECT, type UserSummary } from "./userSummary";
 
 export const SAVE_TARGET_TYPES = ["post", "skill", "proof"] as const;
 export type SaveTargetType = (typeof SAVE_TARGET_TYPES)[number];
@@ -89,7 +90,7 @@ export type SavedPost = {
   kind: string;
   body: string | null;
   createdAt: Date;
-  author: { handle: string; displayName: string; avatarUrl: string | null };
+  author: UserSummary;
   skill: SkillBrief | null;
   /** Bài lên cấp: bằng chứng + mốc. */
   levelUp: { proofId: string; level: number; levelTitle: string | null } | null;
@@ -168,7 +169,7 @@ export async function listSaved(
             createdAt: true,
             skillId: true,
             proofId: true,
-            author: { select: { handle: true, displayName: true, avatarUrl: true } },
+            author: { select: USER_SUMMARY_SELECT },
             skill: { select: skillBriefSelect },
             proof: { select: { targetLevel: true } },
           },

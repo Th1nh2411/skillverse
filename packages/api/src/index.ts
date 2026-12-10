@@ -2,7 +2,7 @@ import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "./root";
 
 export { appRouter, type AppRouter } from "./root";
-export { createContext, createContextFromHeaders, type Context, type SessionUser } from "./context";
+export { clientIpFromHeaders, createContext, createContextFromHeaders, type Context, type SessionUser } from "./context";
 export { createCallerFactory } from "./trpc";
 export { createAuthAdapter } from "./auth/adapter";
 export { generateUniqueHandle, handleBase } from "./auth/handle";
@@ -54,4 +54,5 @@ export {
   type S3Env,
 } from "./storage";
 export { canViewProofMedia, createProofUpload, verifyUploadedProofMedia, proofMediaUrl, UPLOAD_URL_TTL_S, VIEW_URL_TTL_S } from "./media";
-export { runCron, cronIdle, verifyCronSecret, CRON_JOBS, type CronReport, type RunCronOptions } from "./cron";
+export { runCron, cronIdle, cleanupProofMedia, verifyCronSecret, CRON_JOBS, type CronReport, type RunCronOptions } from "./cron";
+export { PublicReadLimiter, publicReadLimiter, type PublicReadDecision } from "./publicRateLimit";

@@ -10,6 +10,7 @@ import { loadLevelTitles, type LevelTitleLookup } from "./milestones";
 import { assertCanPost } from "./moderation";
 import { rarityOf, type Rarity } from "./rarity";
 import { savedIds } from "./saves";
+import { USER_SUMMARY_SELECT, type UserSummary } from "./userSummary";
 
 export const REACTION_KINDS = ["like", "cheer"] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
@@ -22,7 +23,7 @@ export type FeedItem = {
   createdAt: Date;
   likeCount: number;
   commentCount: number;
-  author: { handle: string; displayName: string; avatarUrl: string | null; accountLevel: number };
+  author: UserSummary & { accountLevel: number };
   /** category + rarity để vẽ huy hiệu vải (hình theo danh mục, chỉ thêu theo độ hiếm). */
   skill: { slug: string; name: string; category: { slug: string; name: string }; rarity: Rarity } | null;
   /** Bài lên cấp: cấp đạt + số người duyệt đạt / tổng phiếu ("3/3 người duyệt"). proofId để mở thẻ chia sẻ. */
@@ -62,7 +63,7 @@ const postSelect = {
   authorId: true,
   skillId: true,
   proofId: true,
-  author: { select: { handle: true, displayName: true, avatarUrl: true, accountLevel: true } },
+  author: { select: { ...USER_SUMMARY_SELECT, accountLevel: true } },
   skill: { select: { slug: true, name: true, holderCount: true, category: { select: { slug: true, name: true } } } },
   proof: {
     select: {
@@ -325,7 +326,7 @@ export async function listComments(
   db: Db,
   p: { postId: string; cursor?: string | null; limit?: number },
 ): Promise<{
-  items: { id: string; body: string; createdAt: Date; author: { handle: string; displayName: string; avatarUrl: string | null } }[];
+  items: { id: string; body: string; createdAt: Date; author: UserSummary }[];
   nextCursor: string | null;
 }> {
   const limit = p.limit ?? 30;
@@ -334,7 +335,7 @@ export async function listComments(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit + 1,
     ...(p.cursor ? { cursor: { id: p.cursor }, skip: 1 } : {}),
-    select: { id: true, body: true, createdAt: true, user: { select: { handle: true, displayName: true, avatarUrl: true } } },
+    select: { id: true, body: true, createdAt: true, user: { select: USER_SUMMARY_SELECT } },
   });
   const page = rows.slice(0, limit);
   return {
