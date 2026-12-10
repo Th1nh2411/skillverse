@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { devLoginEnabled } from "@skillverse/api";
-import { googleClientId, googleEnabled } from "@/auth";
+import { facebookEnabled, googleClientId, googleEnabled, zaloEnabled } from "@/auth";
 import { FieldNotebookArt } from "@/components/illustrations";
 import { safeNext } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
@@ -37,6 +37,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         sent={sent}
         error={error}
         googleEnabled={googleEnabled}
+        facebookEnabled={facebookEnabled}
+        zaloEnabled={zaloEnabled}
         googleClientId={googleClientId}
         devHandles={dev ? DEV_HANDLES : []}
       />

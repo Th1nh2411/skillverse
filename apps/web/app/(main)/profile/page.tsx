@@ -20,6 +20,7 @@ import { formatNumber } from "@/lib/skill-visual";
 import { ProfileRetention } from "@/components/retention/profile-retention";
 import { FoundingMark } from "@/components/community/founding-mark";
 import { SettingsButton } from "./settings-button";
+import { SquadsProfileLink } from "@/components/squads/entry";
 import { ProfileTabs } from "./profile-tabs";
 
 export const metadata: Metadata = { title: "Hồ sơ" };
@@ -106,7 +107,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <h2 id="featured" className="sr-only">
                 Kỹ năng
               </h2>
-              <span aria-hidden />
+              <SquadsProfileLink />
               <Link
                 href={`/skills/tree/${treeCategory}`}
                 aria-label="Cây kỹ năng (bản đồ)"

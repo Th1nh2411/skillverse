@@ -21,6 +21,7 @@ import { CriteriaVote } from "@/components/criteria-vote";
 import { SaveButton } from "@/components/save-button";
 import { CategoryArt } from "@/components/illustrations";
 import { LearnersStrip } from "@/components/community/learners";
+import { SkillSquadEntry } from "@/components/squads/entry";
 import { TipCard } from "@/components/tips/tip-card";
 import { tipFromView } from "@/components/tips/types";
 import { MilestoneTrail } from "./milestone-trail";
@@ -138,6 +139,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
             <b className="font-bold text-text">{formatNumber(d.practicingCount)}</b> đang luyện
           </span>
         )}
+        <SkillSquadEntry skillId={d.id} skillName={d.name} />
         {d.riskLevel !== "none" ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft py-0.5 pl-2.5 pr-1 text-meta font-semibold text-accent">
             {d.riskLevel === "high" ? <ShieldAlert size={15} aria-hidden /> : <TriangleAlert size={15} aria-hidden />}

@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { markEmailLoginStart, markLoginStart } from "@/lib/analytics";
 import { verifyEmailCode } from "@/lib/auth-client";
 import { safeNext } from "@/lib/safe-next";
-import { signInEmail, signInGoogle } from "./actions";
+import { signInEmail, signInFacebook, signInGoogle, signInZalo } from "./actions";
 
 /** Email và đích đến chỉ giữ trong sessionStorage của tab này (không lên URL) để màn nhập mã dùng lại. */
 const EMAIL_KEY = "sv.login.email";
@@ -37,6 +37,8 @@ export function LoginForm({
   sent,
   error,
   googleEnabled,
+  facebookEnabled = false,
+  zaloEnabled = false,
   googleClientId,
   devHandles,
 }: {
@@ -44,6 +46,9 @@ export function LoginForm({
   sent: boolean;
   error: boolean;
   googleEnabled: boolean;
+  /** D113: nút chỉ hiện khi server có khóa của nhà cung cấp. */
+  facebookEnabled?: boolean;
+  zaloEnabled?: boolean;
   googleClientId: string | null;
   devHandles: { handle: string; name: string }[];
 }) {
@@ -73,6 +78,28 @@ export function LoginForm({
                 Tiếp tục với Google
               </Button>
             </form>
+          ) : null}
+          {zaloEnabled || facebookEnabled ? (
+            <div className={zaloEnabled && facebookEnabled ? "grid grid-cols-2 gap-2.5" : "flex flex-col"}>
+              {zaloEnabled ? (
+                <form action={signInZalo} onSubmit={() => markLoginStart("zalo")}>
+                  <input type="hidden" name="next" value={next} />
+                  <Button type="submit" variant="secondary" className="w-full" aria-label="Tiếp tục với Zalo" data-login="zalo">
+                    <ProviderMark letter="Z" color="#0068ff" />
+                    Zalo
+                  </Button>
+                </form>
+              ) : null}
+              {facebookEnabled ? (
+                <form action={signInFacebook} onSubmit={() => markLoginStart("facebook")}>
+                  <input type="hidden" name="next" value={next} />
+                  <Button type="submit" variant="secondary" className="w-full" aria-label="Tiếp tục với Facebook" data-login="facebook">
+                    <ProviderMark letter="f" color="#1877f2" />
+                    Facebook
+                  </Button>
+                </form>
+              ) : null}
+            </div>
           ) : null}
 
           <form
@@ -261,5 +288,14 @@ function CodeStep({ next }: { next: string }) {
         Dùng email khác
       </ButtonLink>
     </div>
+  );
+}
+
+/** Dấu nhận diện trung tính của nhà cung cấp (không nạp ảnh hay script của bên thứ ba — CSP giữ nguyên, D113). */
+function ProviderMark({ letter, color }: { letter: string; color: string }) {
+  return (
+    <span aria-hidden className="inline-flex size-5 items-center justify-center rounded-full text-[0.75rem] font-extrabold leading-none text-white" style={{ background: color }}>
+      {letter}
+    </span>
   );
 }

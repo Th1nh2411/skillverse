@@ -18,9 +18,10 @@ import { timeAgo } from "@/lib/time";
 import { milestoneName } from "@/lib/milestone";
 import { useTRPC } from "@/lib/trpc";
 import { FoundingAdmin } from "@/components/community/founding-admin";
+import { FeaturesAdmin } from "@/components/community/features-admin";
 import { MetricsPanel } from "./metrics";
 
-type Tab = "reports" | "disputed" | "appeals" | "proposals" | "milestones" | "metrics" | "founding";
+type Tab = "reports" | "disputed" | "appeals" | "proposals" | "milestones" | "metrics" | "founding" | "features";
 type Report = RouterOutputs["admin"]["reports"]["items"][number];
 type Disputed = RouterOutputs["admin"]["disputedProofs"][number];
 type Appeal = RouterOutputs["admin"]["appeals"][number];
@@ -55,6 +56,7 @@ export function AdminView({ initialTab }: { initialTab: Tab }) {
     { key: "milestones", label: "Mốc" },
     { key: "metrics", label: "Số liệu" },
     { key: "founding", label: "Sáng lập" },
+    { key: "features", label: "Tính năng" },
   ];
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-10">
@@ -81,7 +83,7 @@ export function AdminView({ initialTab }: { initialTab: Tab }) {
         ))}
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="flex flex-col gap-3 px-5 pt-4">
-        {tab === "reports" ? <Reports /> : tab === "disputed" ? <DisputedList /> : tab === "appeals" ? <Appeals /> : tab === "proposals" ? <SkillProposals /> : tab === "metrics" ? <MetricsPanel /> : tab === "founding" ? <FoundingAdmin /> : <Milestones />}
+        {tab === "reports" ? <Reports /> : tab === "disputed" ? <DisputedList /> : tab === "appeals" ? <Appeals /> : tab === "proposals" ? <SkillProposals /> : tab === "metrics" ? <MetricsPanel /> : tab === "founding" ? <FoundingAdmin /> : tab === "features" ? <FeaturesAdmin /> : <Milestones />}
       </div>
     </main>
   );

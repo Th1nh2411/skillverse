@@ -23,6 +23,8 @@ export default function robots(): MetadataRoute.Robots {
           "/swaps",
           "/proposals",
           "/challenges",
+          "/squads",
+          "/settings",
           "/dev/",
           "/skills/propose",
           "/skills/*/suggest",

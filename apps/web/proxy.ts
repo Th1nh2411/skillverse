@@ -18,6 +18,8 @@ const OPEN_PREFIXES = ["/share", "/level-up", "/recap/s"];
 /** Khách xem được. Mọi đường dẫn KHÔNG nằm trong danh sách này đều cần đăng nhập. */
 const GUEST_PREFIXES = ["/home", "/discover", "/skills", "/u", "/tips"];
 /** Ngoại lệ bên trong vùng công khai: tạo nội dung thì cần tài khoản. */
+/** Trang mời vào tổ: khách mở được để thấy lời mời rồi đăng nhập quay lại (mọi thứ khác dưới /squads là riêng tư). */
+const GUEST_ALLOW = [/^\/squads\/join\/[^/]+$/];
 const GUEST_DENY = [/^\/skills\/propose(?:\/|$)/, /^\/skills\/[^/]+\/suggest(?:\/|$)/, /^\/tips\/new(?:\/|$)/, /^\/tips\/[^/]+\/edit(?:\/|$)/];
 
 function matches(prefixes: string[], pathname: string): boolean {
@@ -27,6 +29,7 @@ function matches(prefixes: string[], pathname: string): boolean {
 function isGuestPath(pathname: string): boolean {
   if (pathname === "/") return true;
   if (matches(OPEN_PREFIXES, pathname) || matches(AUTH_PREFIXES, pathname)) return true;
+  if (GUEST_ALLOW.some((re) => re.test(pathname))) return true;
   return matches(GUEST_PREFIXES, pathname) && !GUEST_DENY.some((re) => re.test(pathname));
 }
 

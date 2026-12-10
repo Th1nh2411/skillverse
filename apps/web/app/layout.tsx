@@ -5,6 +5,7 @@ import { THEME_COLOR, THEME_COOKIE, themeFrom } from "@/lib/theme";
 import { Alegreya_SC, Be_Vietnam_Pro, Grenze, Mansalva } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { getViewer } from "@/lib/server/trpc";
+import { getFeatures } from "@/lib/server/features";
 import { googleClientId, googleEnabled } from "@/auth";
 import "./globals.css";
 
@@ -57,7 +58,8 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = themeFrom((await cookies()).get(THEME_COOKIE)?.value);
-  const user = await getViewer().catch(() => null);
+  // Cờ tính năng (D108) đọc một lần cho cả cây; cờ tắt → không phần nào của tính năng đó được vẽ.
+  const [user, features] = await Promise.all([getViewer().catch(() => null), getFeatures()]);
   const viewer = {
     signedIn: Boolean(user),
     onboarded: Boolean(user?.onboarded),
@@ -69,7 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="vi" data-theme={theme} className={`${beVietnam.variable} ${grenze.variable} ${alegreyaSc.variable} ${mansalva.variable}`}>
       <body className="min-h-dvh">
-        <Providers viewer={viewer}>{children}</Providers>
+        <Providers viewer={viewer} features={features}>{children}</Providers>
         <SwRegister />
       </body>
     </html>

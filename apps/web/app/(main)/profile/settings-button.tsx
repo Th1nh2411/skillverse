@@ -11,6 +11,7 @@ import { CompanionSettingsRow } from "@/components/game/companion/spot";
 import type { CompanionLike } from "@/components/game/companion/companion";
 import { LearnersPrivacyToggle } from "@/components/community/privacy-toggle";
 import { usePushSignOut } from "@/components/retention/push-signout";
+import { PhoneSettingsRow } from "@/components/phone/phone-row";
 
 const row =
   "-mx-2 flex min-h-12 w-[calc(100%+16px)] items-center gap-3 rounded-ctl px-2 text-body font-semibold text-text hover:bg-surface-3";
@@ -60,6 +61,7 @@ export function SettingsButton({
           <ThemeToggle className={row} />
           <InstallRow className={row} />
           {typeof showInLearners === "boolean" ? <LearnersPrivacyToggle initial={showInLearners} className={row} /> : null}
+          {open ? <PhoneSettingsRow className={row} /> : null}
           {/* Đăng xuất: gỡ đăng ký thông báo đẩy của máy này trước (push.unsubscribe + sub.unsubscribe), rồi mới thoát phiên. */}
           <form
             action={async () => {

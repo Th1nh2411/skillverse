@@ -42,7 +42,8 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
   const router = useRouter();
   const trpc = useTRPC();
   const createUpload = useMutation(trpc.proof.createUpload.mutationOptions());
-  const submitProof = useMutation(trpc.proof.submit.mutationOptions());
+  // Bước cuối của luồng tải lên: xác minh số xong người dùng bấm gửi lại (không tự chạy lại giữa chừng, D116).
+  const submitProof = useMutation(trpc.proof.submit.mutationOptions({ meta: { phoneRetry: false } }));
   const joinChallenge = useMutation(trpc.challenge.join.mutationOptions());
   const fileRef = useRef<HTMLInputElement>(null);
   const [camera, setCamera] = useState(false);

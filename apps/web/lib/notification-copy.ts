@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Swords,
+  Tent,
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
@@ -49,11 +50,20 @@ export function recapHref(createdAt: Date | undefined, now = new Date()): string
   return m === 0 ? `/recap/${d.getUTCFullYear() - 1}/12` : `/recap/${d.getUTCFullYear()}/${m}`;
 }
 
+/** Thông báo của tổ đội (D110): refType "squad", refId = id tổ. */
+const squadHref = (n: N) => (n.refType === "squad" && n.refId ? `/squads/${n.refId}` : "/squads");
+
 /** Câu tiếng Việt + đích đến theo `kind` (domain chỉ trả mã). */
 export function notificationCopy(n: N): Copy {
   const proof = n.refType === "proof" && n.refId ? `/proofs/${n.refId}` : null;
   const tip = n.refType === "post" && n.refId ? `/tips/${n.refId}` : "/home";
   switch (n.kind) {
+    case "squad_cheer":
+      return { text: "Đồng đội trong tổ vừa cổ vũ bạn.", href: squadHref(n), icon: PartyPopper, tone: "accent" };
+    case "squad_nudge":
+      return { text: "Đồng đội rủ bạn luyện một buổi tuần này.", href: squadHref(n), icon: Footprints, tone: "teal" };
+    case "squad_week_done":
+      return { text: "Cả tổ đã luyện tuần này!", href: squadHref(n), icon: Tent, tone: "accent" };
     case "tip_saved":
       return { text: "Có người lưu mẹo của bạn.", href: tip, icon: Bookmark, tone: "accent" };
     case "tip_liked":

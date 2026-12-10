@@ -109,7 +109,7 @@ export function trackOnce(name: AnalyticsEvent, props?: Props, scope = ""): void
  *   vì đó vẫn là cùng một lần thử. Phương thức ghi theo lối người dùng sẽ thấy tiếp theo: màn nhập mã → `email_code`;
  *   không lưu được email vào sessionStorage (chỉ còn cách bấm link) → `email`.
  */
-export type LoginMethod = "google" | "one_tap" | "email" | "email_code" | "dev";
+export type LoginMethod = "google" | "one_tap" | "email" | "email_code" | "facebook" | "zalo" | "dev";
 
 export function markLoginStart(method: LoginMethod): void {
   track("login_start", { method });

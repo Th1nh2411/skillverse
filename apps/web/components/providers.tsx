@@ -8,14 +8,24 @@ import { TRPCProvider } from "@/lib/trpc";
 import { ToastProvider } from "@/components/ui/toast";
 import { GateProvider, reportAgeError, type Viewer } from "@/components/gate";
 import { RetentionHost } from "@/components/retention/host";
+import { FeaturesProvider, type Features } from "@/components/features";
+import { PhoneSheetHost } from "@/components/phone/phone-sheet";
+import { reportPhoneRequired } from "@/lib/phone-gate";
 
-export function Providers({ children, viewer }: { children: React.ReactNode; viewer: Viewer }) {
+export function Providers({ children, viewer, features }: { children: React.ReactNode; viewer: Viewer; features: Features }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
         // Lỗi tuổi (AGE_REQUIRED / AGE_RESTRICTED) của MỌI thao tác tạo nội dung → sheet tại chỗ trong GateProvider.
-        mutationCache: new MutationCache({ onError: (e) => reportAgeError(e) }),
+        // Lỗi PHONE_REQUIRED (D111) → một sheet xác minh dùng chung; xong thì chạy lại đúng mutation đó (D116).
+        // `meta.phoneRetry === false`: bước giữa của luồng nhiều bước, không tự chạy lại được.
+        mutationCache: new MutationCache({
+          onError: (e, variables, _ctx, mutation) => {
+            reportAgeError(e);
+            reportPhoneRequired(e, mutation.meta?.phoneRetry === false ? null : () => void mutation.execute(variables).catch(() => undefined));
+          },
+        }),
       }),
   );
   const [trpcClient] = useState(() =>
@@ -27,10 +37,13 @@ export function Providers({ children, viewer }: { children: React.ReactNode; vie
     <QueryClientProvider client={queryClient}>
       <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
         <ToastProvider>
-          <GateProvider viewer={viewer}>
-            {children}
-            <RetentionHost />
-          </GateProvider>
+          <FeaturesProvider value={features}>
+            <GateProvider viewer={viewer}>
+              {children}
+              <RetentionHost />
+              {viewer.signedIn ? <PhoneSheetHost /> : null}
+            </GateProvider>
+          </FeaturesProvider>
         </ToastProvider>
       </TRPCProvider>
     </QueryClientProvider>

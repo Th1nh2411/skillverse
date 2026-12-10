@@ -54,8 +54,9 @@ export function TipComposer({ limits, skill, levels, initialLevelId, edit }: Pro
   const trpc = useTRPC();
   const { handleAgeError } = useGate();
   const ids = useId();
-  const presign = useMutation(trpc.tip.presignMedia.mutationOptions());
-  const create = useMutation(trpc.tip.create.mutationOptions());
+  // Bước giữa của luồng đăng: xác minh số xong không tự chạy lại riêng bước này (D116) — người dùng bấm "Đăng" lại.
+  const presign = useMutation(trpc.tip.presignMedia.mutationOptions({ meta: { phoneRetry: false } }));
+  const create = useMutation(trpc.tip.create.mutationOptions({ meta: { phoneRetry: false } }));
   const update = useMutation(trpc.tip.update.mutationOptions());
 
   const [title, setTitle] = useState(edit?.title ?? "");
@@ -205,6 +206,8 @@ export function TipComposer({ limits, skill, levels, initialLevelId, edit }: Pro
         handleAgeError(e);
         return;
       }
+      // Chưa xác minh số: sheet chung đã mở; xong thì bấm "Đăng" lại (nội dung đang soạn vẫn còn nguyên).
+      if (reasonOf(e) === "PHONE_REQUIRED") return;
       const fields = fieldErrorsOf(e);
       if (fields.title || fields.body) setErrors((x) => ({ ...x, ...fields }));
       const reason = reasonOf(e);
