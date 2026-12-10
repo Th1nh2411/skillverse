@@ -17,8 +17,9 @@ import { EmptyState, Skeleton, QueryError } from "@/components/ui/misc";
 import { timeAgo } from "@/lib/time";
 import { milestoneName } from "@/lib/milestone";
 import { useTRPC } from "@/lib/trpc";
+import { MetricsPanel } from "./metrics";
 
-type Tab = "reports" | "disputed" | "appeals" | "proposals" | "milestones";
+type Tab = "reports" | "disputed" | "appeals" | "proposals" | "milestones" | "metrics";
 type Report = RouterOutputs["admin"]["reports"]["items"][number];
 type Disputed = RouterOutputs["admin"]["disputedProofs"][number];
 type Appeal = RouterOutputs["admin"]["appeals"][number];
@@ -51,6 +52,7 @@ export function AdminView({ initialTab }: { initialTab: Tab }) {
     { key: "appeals", label: "Kháng nghị" },
     { key: "proposals", label: "Đề xuất" },
     { key: "milestones", label: "Mốc" },
+    { key: "metrics", label: "Số liệu" },
   ];
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-10">
@@ -77,7 +79,7 @@ export function AdminView({ initialTab }: { initialTab: Tab }) {
         ))}
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="flex flex-col gap-3 px-5 pt-4">
-        {tab === "reports" ? <Reports /> : tab === "disputed" ? <DisputedList /> : tab === "appeals" ? <Appeals /> : tab === "proposals" ? <SkillProposals /> : <Milestones />}
+        {tab === "reports" ? <Reports /> : tab === "disputed" ? <DisputedList /> : tab === "appeals" ? <Appeals /> : tab === "proposals" ? <SkillProposals /> : tab === "metrics" ? <MetricsPanel /> : <Milestones />}
       </div>
     </main>
   );
