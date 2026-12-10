@@ -136,3 +136,90 @@ Be Vietnam Pro cho nội dung, Bitter cho tiêu đề (đã kiểm dấu chồng
 - Cây kỹ năng của khách: mốc trên máy đã hiện, nhưng trạng thái khóa/mở của kỹ năng con vẫn do máy chủ tính (khách chưa mở được kỹ năng con bằng mốc lưu tạm).
 - Rãnh thanh mốc (`surface-3`) vẫn dưới 3:1; đang dựa vào số "X/5" đi kèm.
 - Sheet chưa có chuyển động đóng (dialog gốc đóng tức thì) và chưa kéo để đóng.
+
+## 5. Minh họa và lớp trò chơi "Sổ tay thám hiểm" (quy ước, chưa dựng tính năng)
+
+Nền cho bốn thứ sắp làm: bạn đồng hành, áo khoác huy hiệu, bản đồ đường mòn, thẻ nhân vật. Tất cả là SVG nội tuyến, dùng token; không ảnh bitmap, không thư viện mới.
+
+### Hai kiểu nét mang nghĩa
+
+| Kiểu | Nghĩa | Nét | Lớp / token |
+|---|---|---|---|
+| **Khâu (stitch)** | cộng đồng đã xác nhận: bền, không tự gỡ được | 2.4, nét đứt đều `5 4`, đầu tròn, có nền vải | `.stroke-stitch`, `.edge-stitch`, `--dash-stitch`, `--dash-stitch-fine` |
+| **Phấn (chalk)** | tự đánh dấu: phác nhanh, xóa được | 1.6, nét đứt không đều `7 2.5 3 2.5`, mờ 80%, **không tô nền** | `.stroke-chalk`, `.edge-chalk`, `--dash-chalk`, `--color-chalk` |
+
+Cùng một hình (huy hiệu, chặng đường, vòng mốc) vẽ bằng hai kiểu này; không cần chữ "Đã xác nhận / Tự đánh dấu" bên cạnh. Chữ chỉ còn trong `aria-label` và sheet ⓘ.
+
+### Độ dày nét và góc
+
+- Nét chính `--stroke-art` 2; chi tiết, tia sáng, đường đồng mức `--stroke-art-fine` 1.6; viền huy hiệu và đường mòn chính `--stroke-art-bold` 2.4. Không dùng độ dày khác. Hình hiển thị dưới 32px dùng icon lucide (nét 2), không thu nhỏ minh họa.
+- Đầu nét và góc nối luôn tròn (`round`). Không có góc nhọn, không nét thẳng tuyệt đối: đường dài vẽ bằng cung `q`/`t` hơi gợn như tay vẽ.
+- Hình khối bo góc ≥ 3 đơn vị viewBox; bốn dáng huy hiệu (khiên, lục giác, tròn, vuông bo) là bốn dáng duy nhất cho "vật thể đạt được".
+- Màu nét = `currentColor` (đặt bằng lớp chữ: `text-muted` cho cảnh nền, `text-text` cho nhân vật).
+
+### Màu
+
+- Vùng đất theo danh mục: nền `region-<danh mục>` (nhạt, chữ thường ≥ 11:1), nét và nhãn `region-<danh mục>-line` (≥ 4.7:1 trên nền vùng, ≥ 5.2:1 trên `bg`). Bốn vùng: `sinh-ton` rừng xanh, `ky-nang-di` đêm chàm, `thu-cong` gỗ nâu, `the-chat` đất nung; cùng tông với vải huy hiệu trong `lib/skill-visual.ts`. Biểu đồ radar của thẻ nhân vật dùng bốn màu `-line` này cho bốn trục.
+- Mỗi hình tối đa: mực (currentColor) + giấy (`surface-2`) + **một** điểm màu (màu vùng, hoặc `teal`).
+- **Mật ong (`honey`) chỉ dành cho huy hiệu đã khâu và nút chính.** Bạn đồng hành, bản đồ, thẻ nhân vật không tô mật ong; chỗ duy nhất sáng nhất trên màn vẫn là miếng huy hiệu.
+- Bạn đồng hành: nét mực, thân màu giấy, một điểm `teal` (khăn, ba lô). Luôn vui hoặc tò mò; không có trạng thái buồn, đói, giận.
+
+### Giấy, bóng, chiều sâu
+
+- Không bóng đổ cho hình vẽ và thẻ. Chiều sâu = chồng lớp giấy (`bg` → `surface` → `surface-2`) và viền.
+- Chỉ huy hiệu đã khâu có "độ dày": mép dưới 1–2 đơn vị màu `honey-edge` hoặc chỉ khâu, như miếng vải nổi trên áo. Phác phấn luôn phẳng.
+- Vân giấy: chấm lưới thưa hoặc dòng kẻ bằng `border` ở độ mờ thấp, chỉ trên dải tiêu đề và nền bản đồ; không đặt dưới đoạn chữ dài.
+- `--shadow-float` vẫn chỉ dành cho sheet và toast.
+
+### Chuyển động cho khoảnh khắc ăn mừng
+
+- Chỉ ba khoảnh khắc được "diễn": đánh dấu xong mốc (≤ 400ms), huy hiệu được khâu lên (chuỗi lên cấp hiện có, ≤ 2.5s, bỏ qua được bằng một chạm), bạn đồng hành lớn lên một bậc (≤ 900ms).
+- Vào: `--ease-pop` cho vật thể nảy (huy hiệu, bạn đồng hành), `--ease-out` cho phần còn lại. Chỉ đổi `transform` và `opacity`; đường khâu chạy bằng `stroke-dashoffset`.
+- Mỗi lần một thứ chuyển động; không pháo giấy phủ màn, không rung lắc lặp lại, không vòng lặp chờ. Bạn đồng hành đứng yên khi không có gì xảy ra.
+- `prefers-reduced-motion`: hiện ngay trạng thái cuối (đã có chốt chặn chung trong `globals.css`).
+- Không dùng chuyển động để giục: không đếm ngược, không nhấp nháy đòi quay lại.
+
+### Không làm
+
+Xu, cửa hàng, máu/năng lượng, bảng xếp hạng, chuỗi ngày bị mất, bạn đồng hành buồn. Con số duy nhất được nhấn là số mốc.
+
+## 6. Ngân sách chữ
+
+Mục tiêu của chủ sản phẩm: càng ít chữ càng tốt, để hình, icon, màu và vị trí mang nghĩa; chữ là phương án dự phòng (và luôn còn trong tên truy cập).
+
+Cách đếm: số từ (âm tiết) nhìn thấy được trên màn 390px, giao diện sáng, dữ liệu mẫu, kể cả thanh dưới; bỏ `sr-only`. Cột "màn đầu" là phần thấy ngay không cuộn.
+
+| Màn | Trước (cả trang / màn đầu) | Sau |
+|---|---|---|
+| Chi tiết kỹ năng (đang luyện) | 149 / 123 | 137 / 113 |
+| Trang chủ | 115 / 92 | 106 / 83 |
+| Khám phá | 110 / 89 | 110 / 89 |
+| Trang chủ của khách | 92 / 90 | 88 / 86 |
+| Hồ sơ | 88 / 67 | 83 / 62 |
+| Chi tiết kỹ năng (khách) | 88 / 88 | 88 / 88 |
+| Cây kỹ năng (mở một nút) | 81 / 76 | 79 / 74 |
+| Thử thách | 65 / 65 | 65 / 65 |
+| Hồ sơ người khác | 62 / 59 | 62 / 59 |
+| Gửi video | 54 / 54 | 52 / 52 |
+| Thông báo | 25 / 25 | 25 / 25 |
+| Đăng nhập | 21 / 21 | 21 / 21 |
+| Chọn kỹ năng đầu tiên | 19 / 19 | 19 / 19 |
+| Trạng thái video | 17 / 17 | 17 / 17 |
+
+Nhận xét thật: ứng dụng vốn đã ít chữ (đa số màn dưới 90 từ, phần lớn là tên kỹ năng, tên mốc và nội dung người dùng viết). Đợt này chỉ cắt được 2–12 từ mỗi màn, ở những chỗ chữ lặp lại điều hình đã nói:
+
+- "Mốc tiếp:" → lá cờ nhỏ màu hổ phách trước tên mốc (trang chủ, hồ sơ, cây kỹ năng, màn lên cấp).
+- Nhãn "Đã xác nhận" / "Tự đánh dấu" dưới từng mốc → bỏ; vòng mốc đã phân biệt (miếng khâu mật ong và ✓ nét mảnh).
+- Bảng tin: "xong mốc" → dấu ✓; "2/3 người đồng ý" → khiên + "2/3".
+- Thẻ "Mốc tiếp": nút phụ "Nhờ xác nhận" → nút icon máy quay (màn chi tiết kỹ năng vẫn giữ chữ để dạy nghĩa của icon).
+- Gửi video: "Tối đa 60 giây, 20 MB" → "≤ 60 giây · 20 MB".
+
+Mọi chữ bị cắt vẫn còn trong `sr-only` hoặc `aria-label`.
+
+Chỗ còn nhiều chữ, cần hình mới cắt được (dành cho lớp trò chơi):
+
+1. **Chi tiết kỹ năng**: năm dòng "việc cần làm" (~45 từ). Khi có bản đồ đường mòn, chỉ mốc kế tiếp hiện việc cần làm; mốc khác hiện khi chạm.
+2. **Khám phá**: tên bốn danh mục lặp hai lần (chip lọc và "Cây kỹ năng"); bản đồ vùng thay được cả hai.
+3. **Trang chủ**: ba nhiệm vụ viết thành câu (~20 từ) → icon + số ("10 phút", "0/2").
+4. **Hồ sơ**: nhãn "Kỹ năng / Huy hiệu hiếm / Thử thách" dưới ba con số → áo khoác huy hiệu tự nói.
+5. **Cây kỹ năng**: chú giải ba trạng thái (6 từ) nên giữ cho tới khi kiểu khâu/phấn quen mắt.
