@@ -22,5 +22,6 @@ export * from "./proposals";
 export * from "./personal";
 export * from "./growth";
 export * from "./community";
+export * from "./tips";
 
 export { z };

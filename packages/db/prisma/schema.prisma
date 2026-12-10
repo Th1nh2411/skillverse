@@ -301,13 +301,26 @@ model Post {
   commentCount Int        @default(0) @map("comment_count")
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  /// D82 (mẹo nhanh, kind = tip): mốc mà mẹo giúp, tiêu đề, thẻ các bước (mảng chuỗi), một ảnh hoặc clip (khóa object).
+  skillLevelId String?    @map("skill_level_id") @db.Uuid
+  title        String?
+  steps        Json?
+  mediaKind    String?    @map("media_kind")
+  mediaKey     String?    @unique(map: "uq_posts_media_key") @map("media_key")
+  posterKey    String?    @map("poster_key")
+  /// Cache của saves (target_type = post), cập nhật cùng transaction.
+  saveCount    Int        @default(0) @map("save_count")
+  editedAt     DateTime?  @map("edited_at") @db.Timestamptz(6)
   comments     Comment[]
   author       User       @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   proof        Proof?     @relation(fields: [proofId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   skill        Skill?     @relation(fields: [skillId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  skillLevel   SkillLevel? @relation(fields: [skillLevelId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   reactions    Reaction[]
 
   @@index([authorId, createdAt(sort: Desc)], map: "posts_author_created_idx")
+  @@index([skillId, kind, createdAt(sort: Desc)], map: "idx_posts_skill_kind_created")
+  @@index([skillLevelId, createdAt(sort: Desc)], map: "idx_posts_skill_level_created")
   @@map("posts")
 }
 
@@ -543,6 +556,7 @@ model SkillLevel {
   criteriaVersionsSkillLevel CriteriaVersion[] @relation("criteria_versions_skill_level_idToskill_levels")
   proposals                  Proposal[]
   milestoneChecks            MilestoneCheck[]
+  posts                      Post[]
   currentVersion             CriteriaVersion?  @relation("skill_levels_current_version_idTocriteria_versions", fields: [currentVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_current_version")
   skill                      Skill             @relation(fields: [skillId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -763,6 +777,7 @@ enum PostKind {
   proof
   level_up
   text
+  tip
 
   @@map("post_kind")
 }
@@ -930,6 +945,7 @@ model Save {
 
   @@id([userId, targetType, targetId])
   @@index([userId, createdAt(sort: Desc)], map: "idx_saves_user_created")
+  @@index([targetType, targetId], map: "idx_saves_target")
   @@map("saves")
 }
 

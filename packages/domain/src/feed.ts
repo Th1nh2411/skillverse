@@ -10,6 +10,7 @@ import { loadLevelTitles, type LevelTitleLookup } from "./milestones";
 import { assertCanPost } from "./moderation";
 import { rarityOf, type Rarity } from "./rarity";
 import { savedIds } from "./saves";
+import { notifyCoalesced, tipPayloadOf, type TipPayload } from "./tips";
 import { USER_SUMMARY_SELECT, type UserSummary } from "./userSummary";
 
 export const REACTION_KINDS = ["like", "cheer"] as const;
@@ -28,6 +29,8 @@ export type FeedItem = {
   skill: { slug: string; name: string; category: { slug: string; name: string }; rarity: Rarity } | null;
   /** Bài lên cấp: cấp đạt + số người duyệt đạt / tổng phiếu ("3/3 người duyệt"). proofId để mở thẻ chia sẻ. */
   levelUp: { proofId: string; level: number; levelTitle: string | null; passVotes: number; totalVotes: number } | null;
+  /** Mẹo nhanh (kind = "tip", D82): tiêu đề, các bước, mốc, media (khóa object — api đổi thành URL ký), số lượt lưu. */
+  tip: TipPayload | null;
   myReactions: ReactionKind[];
   /** Người xem đã lưu bài này (D74). */
   saved: boolean;
@@ -63,6 +66,14 @@ const postSelect = {
   authorId: true,
   skillId: true,
   proofId: true,
+  title: true,
+  steps: true,
+  editedAt: true,
+  saveCount: true,
+  mediaKind: true,
+  mediaKey: true,
+  posterKey: true,
+  skillLevel: { select: { id: true, level: true, title: true } },
   author: { select: { ...USER_SUMMARY_SELECT, accountLevel: true } },
   skill: { select: { slug: true, name: true, holderCount: true, category: { select: { slug: true, name: true } } } },
   proof: {
@@ -176,6 +187,7 @@ export async function getHomeFeed(
 
 /**
  * Feed công khai cho khách (D79): bài lên mốc + bài viết mới nhất của tài khoản còn hoạt động, mới nhất trước.
+ * Gồm cả mẹo nhanh (kind `tip`, D82 — media của mẹo là nội dung công khai nên khách xem được qua URL ký ở tầng api).
  * Cùng kiểu `FeedItem` với feed trang chủ để UI dùng chung thẻ bài; khác biệt: không có bài kind `proof`,
  * `mediaUrl` luôn null, `followed` luôn false; `myReactions` / `saved` chỉ có khi truyền viewerId.
  * Chỉ lộ thông tin vốn công khai trên hồ sơ (handle, tên hiển thị, ảnh, cấp tài khoản) — không email, không id.
@@ -189,7 +201,11 @@ export async function getPublicFeed(
   if (cursor && cursor.ph !== "f") throw new DomainError("BAD_REQUEST", "Con trỏ phân trang không hợp lệ.");
   const base: Prisma.PostWhereInput = {
     ...visible,
-    OR: [{ kind: "text" }, { kind: "level_up", proof: { status: "passed", deletedAt: null } }],
+    OR: [
+      { kind: "text" },
+      { kind: "level_up", proof: { status: "passed", deletedAt: null } },
+      { kind: "tip", skill: { status: "active" } },
+    ],
   };
   const found = await db.post.findMany({
     where: cursor
@@ -261,6 +277,7 @@ function toFeedItem(
             totalVotes: row.proof.reviews.length,
           }
         : null,
+    tip: row.kind === "tip" ? tipPayloadOf(row) : null,
     myReactions: reactions
       .filter((r) => r.postId === row.id && (REACTION_KINDS as readonly string[]).includes(r.kind))
       .map((r) => r.kind as ReactionKind),
@@ -276,7 +293,7 @@ export async function reactToPost(
   const now = p.now ?? new Date();
   return withTx(db, async (tx) => {
     await tx.$queryRaw`SELECT id FROM posts WHERE id = ${p.postId}::uuid FOR NO KEY UPDATE`;
-    const post = await tx.post.findFirst({ where: { id: p.postId, ...visible }, select: { id: true, authorId: true } });
+    const post = await tx.post.findFirst({ where: { id: p.postId, ...visible }, select: { id: true, authorId: true, kind: true } });
     if (!post) throw new DomainError("NOT_FOUND", "Không tìm thấy bài viết.");
     if (p.on) {
       const r = await tx.reaction.createMany({
@@ -284,9 +301,14 @@ export async function reactToPost(
         skipDuplicates: true,
       });
       if (r.count > 0 && post.authorId !== p.userId) {
-        await tx.notification.create({
-          data: { userId: post.authorId, kind: "post_reaction", refType: "post", refId: post.id, createdAt: now },
-        });
+        if (post.kind === "tip") {
+          // D82: nhiều người thích cùng một mẹo → một thông báo chưa đọc duy nhất.
+          await notifyCoalesced(tx, { userId: post.authorId, kind: "tip_liked", refType: "post", refId: post.id, now });
+        } else {
+          await tx.notification.create({
+            data: { userId: post.authorId, kind: "post_reaction", refType: "post", refId: post.id, createdAt: now },
+          });
+        }
       }
     } else {
       await tx.reaction.deleteMany({ where: { postId: post.id, userId: p.userId, kind: p.kind } });

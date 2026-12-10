@@ -74,7 +74,7 @@ describe("save.*", () => {
     const c = await caller(me);
     expect(await c.save.toggle({ targetType: "skill", targetId: skill.id })).toEqual({ saved: true });
     const post = await fx.post(db, { authorId: other.id, skillId: skill.id });
-    expect(await c.save.toggle({ targetType: "post", targetId: post.id })).toEqual({ saved: true });
+    expect(await c.save.toggle({ targetType: "post", targetId: post.id })).toEqual({ saved: true, saveCount: 1 });
     const hidden = await fx.proof(db, { userId: other.id, skill, targetLevel: 1, status: "in_review" });
     await expectCode(c.save.toggle({ targetType: "proof", targetId: hidden.id }), "NOT_FOUND");
 

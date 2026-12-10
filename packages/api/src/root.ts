@@ -20,6 +20,7 @@ import {
 import { skillRouter } from "./routers/skill";
 import { milestoneRouter, saveRouter } from "./routers/personal";
 import { analyticsRouter, feedRouter, userRouter } from "./routers/growth";
+import { tipRouter } from "./routers/tip";
 import { communityRouter } from "./routers/community";
 
 export const appRouter = router({
@@ -50,6 +51,7 @@ export const appRouter = router({
   analytics: analyticsRouter,
   user: userRouter,
   feed: feedRouter,
+  tip: tipRouter,
   community: communityRouter,
 });
 

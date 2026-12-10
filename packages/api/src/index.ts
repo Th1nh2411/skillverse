@@ -54,5 +54,14 @@ export {
   type S3Env,
 } from "./storage";
 export { canViewProofMedia, createProofUpload, verifyUploadedProofMedia, proofMediaUrl, UPLOAD_URL_TTL_S, VIEW_URL_TTL_S } from "./media";
+export {
+  TIP_MEDIA_URL_TTL_S,
+  createTipUpload,
+  isTipMediaKeyOwnedBy,
+  newTipMediaKey,
+  signTipMedia,
+  verifyUploadedTipMedia,
+  type SignedTipMedia,
+} from "./tipMedia";
 export { runCron, cronIdle, cleanupProofMedia, verifyCronSecret, CRON_JOBS, type CronReport, type RunCronOptions } from "./cron";
 export { PublicReadLimiter, publicReadLimiter, type PublicReadDecision } from "./publicRateLimit";

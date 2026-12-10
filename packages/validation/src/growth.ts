@@ -22,6 +22,10 @@ export const ANALYTICS_EVENTS = [
   "inapp_browser_detected",
   "inapp_escape_click",
   "install_prompt",
+  // D82: mẹo nhanh — tip_create / tip_save do server ghi, tip_view do client gửi.
+  "tip_create",
+  "tip_view",
+  "tip_save",
 ] as const;
 export const analyticsEventName = z.enum(ANALYTICS_EVENTS);
 export type AnalyticsEventName = z.infer<typeof analyticsEventName>;

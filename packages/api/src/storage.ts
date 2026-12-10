@@ -16,8 +16,11 @@ export type HeadResult = { size: number; contentType: string | null };
 export interface Storage {
   /** URL PUT có thời hạn; client phải gửi đúng header Content-Type. */
   presignPut(key: string, contentType: string, expiresInS: number): Promise<string>;
-  /** URL GET có thời hạn để xem video. */
-  presignGet(key: string, expiresInS: number): Promise<string>;
+  /**
+   * URL GET có thời hạn để xem video / ảnh. `signingDate` (tùy chọn) cố định thời điểm ký để cùng một khóa cho ra
+   * cùng một URL trong một khoảng thời gian (trình duyệt cache được) — hạn tính từ thời điểm ký đó.
+   */
+  presignGet(key: string, expiresInS: number, opts?: { signingDate?: Date }): Promise<string>;
   /** null nếu object chưa tồn tại. */
   head(key: string): Promise<HeadResult | null>;
   /** SHA-256 hex của toàn bộ object. */
@@ -75,8 +78,11 @@ export class S3Storage implements Storage {
     });
   }
 
-  presignGet(key: string, expiresInS: number) {
-    return getSignedUrl(this.public, new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: expiresInS });
+  presignGet(key: string, expiresInS: number, opts?: { signingDate?: Date }) {
+    return getSignedUrl(this.public, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
+      expiresIn: expiresInS,
+      ...(opts?.signingDate ? { signingDate: opts.signingDate } : {}),
+    });
   }
 
   async head(key: string): Promise<HeadResult | null> {

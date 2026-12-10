@@ -92,7 +92,7 @@ describe("lưu", () => {
     expect(after.items.map((i) => i.targetType)).toEqual(["proof"]);
     expect(after.items[0]).toMatchObject({ proof: { isMine: true, status: "in_review" } });
     // Bỏ lưu vẫn được khi mục đã bị ẩn
-    expect(await setSaved(db, { userId: u.id, targetType: "post", targetId: post.id, saved: false })).toEqual({ saved: false });
+    expect(await setSaved(db, { userId: u.id, targetType: "post", targetId: post.id, saved: false })).toEqual({ saved: false, saveCount: 0 });
   });
 
   it("cờ saved trên feed, chi tiết kỹ năng, trạng thái bằng chứng, thẻ chia sẻ", async () => {

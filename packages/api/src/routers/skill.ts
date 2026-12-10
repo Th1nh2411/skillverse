@@ -1,5 +1,6 @@
 import { getSkillDetail, getSkillTree, listCategories, listLearners, listSkills, searchSkills } from "@skillverse/domain";
 import { skillDetailInput, skillLearnersInput, skillListInput, skillSearchInput, skillTreeInput } from "@skillverse/validation";
+import { signSkillDetail } from "../tipMedia";
 import { publicProcedure, router } from "../trpc";
 
 /**
@@ -24,7 +25,10 @@ export const skillRouter = router({
   /** Chi tiết kỹ năng: 5 cấp + tiêu chí phiên bản hiện tại, thống kê, đề xuất sửa tiêu chí. */
   detail: publicProcedure
     .input(skillDetailInput)
-    .query(({ ctx, input }) => getSkillDetail(ctx.db, { slug: input.slug, userId: ctx.user?.id ?? null })),
+    .query(async ({ ctx, input }) =>
+      // D82: kèm tipCount, levels[].tipCount và topTips (tối đa 3 mẹo, media là URL ký).
+      signSkillDetail(ctx.storage, await getSkillDetail(ctx.db, { slug: input.slug, userId: ctx.user?.id ?? null })),
+    ),
 
   /**
    * "Đang học kỹ năng này" (D83): người đang theo / luyện kỹ năng, hoạt động gần nhất trước. CÔNG KHAI.

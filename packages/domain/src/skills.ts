@@ -14,6 +14,7 @@ import { requiredAgree } from "./proofs";
 import { rarityOf, type Rarity } from "./rarity";
 import { isSaved } from "./saves";
 import { loadSelfProgress } from "./selfChecks";
+import { getSkillTipSummary, type TipView } from "./tips";
 import type { UserSummary } from "./userSummary";
 
 export type CriterionView = {
@@ -328,6 +329,8 @@ export type DetailLevelView = LevelView & {
   checked: boolean;
   /** Mốc đã được cộng đồng xác thực (level ≥ mốc). */
   verified: boolean;
+  /** Số mẹo nhanh đang hiển thị gắn với mốc này (D82). */
+  tipCount: number;
   /** "N người đang ở mốc này" (D83): số người học được hiển thị mà mốc kế tiếp của họ là mốc này (tiến độ = level − 1). */
   learnersHere: number;
 };
@@ -347,6 +350,9 @@ export type SkillDetail = {
   /** Tối đa 5 người học hoạt động gần nhất, để vẽ chồng ảnh đại diện. Danh sách đầy đủ: skill.learners. */
   learnerPreview: UserSummary[];
   levels: DetailLevelView[];
+  /** Mẹo nhanh (D82): tổng số mẹo đang hiển thị của kỹ năng và tối đa 3 mẹo "top" để xem trước (media là khóa object). */
+  tipCount: number;
+  topTips: TipView[];
   /** Số người có user_skills chưa đạt cấp cao nhất. */
   practicingCount: number;
   /** Cấp dùng cho chỉ số "đạt cấp X+" = maxLevel − 1 (tối thiểu 1). */
@@ -421,10 +427,12 @@ export async function getSkillDetail(
   const self = await loadSelfProgress(db, input.userId, [skill.id]);
   const checkedSet = self.checked(skill.id);
   const selfLevel = self.selfLevel(skill.id, myLevel ?? 0, skill.maxLevel);
+  const tips = await getSkillTipSummary(db, { skillId: skill.id, viewerId: input.userId });
   const levels: DetailLevelView[] = skill.skillLevels.map((l) => ({
     ...toLevelView(l, rules),
     checked: checkedSet.has(l.level),
     verified: (myLevel ?? 0) >= l.level,
+    tipCount: tips.tipCountByLevelId.get(l.id) ?? 0,
     learnersHere: learnerStats.atLevel.get(l.level) ?? 0,
   }));
   const nextLv = levels.find((l) => l.level === selfLevel + 1);
@@ -484,6 +492,8 @@ export async function getSkillDetail(
     learnerCount: learnerStats.learnerCount,
     learnerPreview: learnerStats.learnerPreview,
     levels,
+    tipCount: tips.tipCount,
+    topTips: tips.topTips,
     practicingCount,
     advancedMinLevel,
     advancedCount,

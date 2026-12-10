@@ -52,6 +52,7 @@ import {
 } from "@skillverse/validation";
 import { VIEW_URL_TTL_S } from "../media";
 import type { Storage } from "../storage";
+import { signFeed } from "../tipMedia";
 import { protectedProcedure, router } from "../trpc";
 
 /** Thay khóa object của video trong trận đấu bằng URL ký có thời hạn. */
@@ -74,10 +75,12 @@ export const homeRouter = router({
   questProgress: protectedProcedure
     .input(questProgressInput)
     .mutation(({ ctx, input }) => progressQuest(ctx.db, { userId: ctx.user.id, questKey: input.questKey })),
-  /** Feed trang chủ (phân trang bằng cursor). */
+  /** Feed trang chủ (phân trang bằng cursor). Item kind = "tip" có thêm `tip` (D82, media là URL ký); item khác `tip: null`. */
   feed: protectedProcedure
     .input(feedInput)
-    .query(({ ctx, input }) => getHomeFeed(ctx.db, { userId: ctx.user.id, cursor: input.cursor, limit: input.limit })),
+    .query(async ({ ctx, input }) =>
+      signFeed(ctx.storage, await getHomeFeed(ctx.db, { userId: ctx.user.id, cursor: input.cursor, limit: input.limit })),
+    ),
 });
 
 export const postRouter = router({

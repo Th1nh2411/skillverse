@@ -10,6 +10,7 @@
 import path from "node:path";
 import { config as loadEnv } from "dotenv";
 import { createPrismaClient, type Prisma } from "./index";
+import { TIPS } from "./seedTips";
 
 loadEnv({ path: path.resolve(import.meta.dirname, "../../../.env") });
 
@@ -699,8 +700,45 @@ async function main() {
     }
   }
 
+  // Mẹo nhanh (D82): nội dung ở seedTips.ts. Cảm xúc + lượt lưu là dòng thật để like_count / save_count khớp bảng gốc.
+  const tipFans = USERS.filter((u) => !u.fresh).map((u) => u.handle);
+  for (const [i, t] of TIPS.entries()) {
+    const skill = skills.get(t.skill)!;
+    const authorId = users.get(t.author)!;
+    const createdAt = new Date(now - t.hoursAgo * 3600000);
+    const others = tipFans.filter((h) => h !== t.author).map((h) => users.get(h)!);
+    // Xoay vòng danh sách để mỗi mẹo có nhóm người thích / lưu khác nhau.
+    const rotated = [...others.slice(i % others.length), ...others.slice(0, i % others.length)];
+    const likers = rotated.slice(0, t.likes);
+    const savers = rotated.slice(0, t.saves);
+    const tip = await prisma.post.create({
+      data: {
+        authorId,
+        kind: "tip",
+        skillId: skill.id,
+        skillLevelId: t.level ? skill.levels.get(t.level)!.levelId : null,
+        title: t.title,
+        body: t.body,
+        steps: t.steps,
+        likeCount: likers.length,
+        saveCount: savers.length,
+        createdAt,
+      },
+    });
+    await prisma.reaction.createMany({
+      data: likers.map((userId, j) => ({ postId: tip.id, userId, kind: j % 3 === 0 ? "cheer" : "like", createdAt })),
+    });
+    await prisma.save.createMany({
+      data: savers.map((userId, j) => ({ userId, targetType: "post", targetId: tip.id, createdAt: new Date(createdAt.getTime() + (j + 1) * 600000) })),
+    });
+  }
+  // save_count là cache của saves: tính lại cho mọi bài (kể cả bài được lưu ở phần "Đã lưu" phía trên).
+  await prisma.$executeRawUnsafe(
+    `UPDATE posts p SET save_count = (SELECT COUNT(*) FROM saves s WHERE s.target_type = 'post' AND s.target_id = p.id)`,
+  );
+
   console.log(
-    `Seed xong: ${SKILLS.length} kỹ năng, ${USERS.length} người dùng. Đăng nhập dev bằng handle, vd. "minhhoang", "bientap", "nguoimoi".`,
+    `Seed xong: ${SKILLS.length} kỹ năng, ${USERS.length} người dùng, ${TIPS.length} mẹo nhanh. Đăng nhập dev bằng handle, vd. "minhhoang", "bientap", "nguoimoi".`,
   );
 }
 

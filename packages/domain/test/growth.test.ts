@@ -134,7 +134,7 @@ describe("nhóm tuổi (D78)", () => {
       // Vẫn được: xem, tự đánh dấu mốc, lưu, thả cảm xúc.
       expect(await checkMilestone(db, { userId: u.id, skillLevelId: skill.levels.get(2)!.levelId, now: NOW })).toMatchObject({ selfLevel: 2 });
       expect(await toggleSave(db, { userId: u.id, targetType: "skill", targetId: skill.id, now: NOW })).toEqual({ saved: true });
-      expect(await toggleSave(db, { userId: u.id, targetType: "post", targetId: post.postId, now: NOW })).toEqual({ saved: true });
+      expect(await toggleSave(db, { userId: u.id, targetType: "post", targetId: post.postId, now: NOW })).toMatchObject({ saved: true });
       expect((await reactToPost(db, { postId: post.postId, userId: u.id, kind: "like", on: true, now: NOW })).myReactions).toEqual(["like"]);
       expect((await getSkillDetail(db, { slug: skill.slug, userId: u.id })).selfLevel).toBe(2);
     }

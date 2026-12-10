@@ -12,6 +12,7 @@ export * from "./selfChecks";
 export * from "./userSummary";
 export * from "./learners";
 export * from "./community";
+export * from "./tips";
 export * from "./saves";
 export * from "./skills";
 export * from "./discover";

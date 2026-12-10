@@ -1,6 +1,7 @@
 /** Giai đoạn tăng trưởng: analytics tự lưu (D80), nhóm tuổi (D78), feed công khai cho khách (D79). */
 import { ackRules, getPublicFeed, setBirthYear, trackClientEvent, updatePrivacy } from "@skillverse/domain";
 import { analyticsTrackInput, publicFeedInput, setBirthYearInput, updatePrivacyInput } from "@skillverse/validation";
+import { signFeed } from "../tipMedia";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 export const analyticsRouter = router({
@@ -35,8 +36,13 @@ export const userRouter = router({
 });
 
 export const feedRouter = router({
-  /** Bài công khai mới nhất (bài viết + lên mốc) cho khách; cùng kiểu item với home.feed. Trả { items, nextCursor }. */
+  /**
+   * Bài công khai mới nhất (bài viết + lên mốc + mẹo nhanh) cho khách; cùng kiểu item với home.feed.
+   * Item kind = "tip" có `tip: { title, steps, milestone, media (URL ký), saveCount, editedAt }` (D82). Trả { items, nextCursor }.
+   */
   public: publicProcedure
     .input(publicFeedInput)
-    .query(({ ctx, input }) => getPublicFeed(ctx.db, { viewerId: ctx.user?.id ?? null, cursor: input.cursor, limit: input.limit })),
+    .query(async ({ ctx, input }) =>
+      signFeed(ctx.storage, await getPublicFeed(ctx.db, { viewerId: ctx.user?.id ?? null, cursor: input.cursor, limit: input.limit })),
+    ),
 });

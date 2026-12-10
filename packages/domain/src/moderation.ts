@@ -206,8 +206,13 @@ async function describeTarget(db: Db, type: ReportTarget, id: string): Promise<R
       return { ownerId: u?.id ?? null, ownerHandle: u?.handle ?? null, title: u?.displayName ?? "(không còn)" };
     }
     case "post": {
-      const p = await db.post.findUnique({ where: { id }, select: { body: true, author: { select: { id: true, handle: true } } } });
-      return { ownerId: p?.author.id ?? null, ownerHandle: p?.author.handle ?? null, title: (p?.body ?? "").slice(0, 120) };
+      const p = await db.post.findUnique({
+        where: { id },
+        select: { body: true, title: true, author: { select: { id: true, handle: true } } },
+      });
+      // Mẹo nhanh (D82) có tiêu đề riêng — hiện "tiêu đề: nội dung" cho biên tập viên.
+      const text = [p?.title, p?.body].filter(Boolean).join(": ");
+      return { ownerId: p?.author.id ?? null, ownerHandle: p?.author.handle ?? null, title: text.slice(0, 120) };
     }
     case "review": {
       const r = await db.review.findUnique({ where: { id }, select: { verdict: true, comment: true, reviewer: { select: { id: true, handle: true } } } });
