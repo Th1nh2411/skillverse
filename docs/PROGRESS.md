@@ -54,3 +54,32 @@ Cập nhật: 2026-11-12
 - Hash video là SHA-256 (D20); perceptual hash để bản chính thức.
 - DB dev `skillverse` còn dữ liệu thử của các agent; `SEED_RESET=1 pnpm db:seed` để làm sạch.
 - Ổ đĩa máy dev còn ~5 GB.
+
+## Bản cập nhật tăng trưởng v2 (2026-12-10) — xong
+
+Theo lộ trình trong `reports/Kế hoạch tăng trưởng SkillVerse.md`. Quyết định: D72–D118.
+
+- **Mốc thay cho cấp:** mỗi kỹ năng 5 mốc có tên, việc cần làm và mô tả (`skill_levels.title/description`). Tự đánh dấu mốc (không XP) hoặc nhờ cộng đồng xác nhận bằng video (XP + huy hiệu thêu). Lưu bài/kỹ năng/video; video tối đa 60 giây, 480p, 20MB.
+- **Giai đoạn 0–1 (đo lường, vào app dễ):** sự kiện nội bộ + tab "Số liệu" cho admin; cron mỗi giờ; duyệt 2 người đồng ý hoặc 1 người tin cậy, quá 7 ngày thì hết hạn; nhóm tuổi (dưới 16 không đăng công khai); khách xem tự do, tick mốc đầu trên máy rồi mới mời đăng nhập; mã 6 số qua email, Google One Tap; dải "Mở bằng trình duyệt" trong Zalo/Facebook/TikTok; sitemap, robots.
+- **Giai đoạn 2 (nội dung và cộng đồng):** mẹo nhanh (chữ, các bước, 1 ảnh hoặc clip) có trang công khai; bộ sưu tập đã lưu theo kỹ năng; "Đang học kỹ năng này"; nhãn Thành viên sáng lập; duyệt kiểu cổ vũ + mẹo bắt buộc khi chưa đạt; quy tắc tại chỗ đăng.
+- **Giai đoạn 3 (vòng quay lại):** tùy chọn thông báo, email gộp theo hoạt động, bản tin tuần, hủy nhận có bước xác nhận; web push (VAPID); nhịp tuần có tuần nghỉ, không có trạng thái "mất chuỗi"; ghi nhận luyện tập; tổng kết tháng có thẻ chia sẻ. Thanh dưới: Trang chủ / Khám phá / + / Thông báo / Hồ sơ.
+- **Giai đoạn 4 (sau cờ tính năng):** tổ đội 2–5 người (`groups`), xác thực số điện thoại (`phone_verification`), đăng nhập Zalo/Facebook (bật khi có khóa trong env). Admin có tab "Tính năng".
+- **Giao diện:** theme "nhãn mật ong trên giấy sổ tay" (`docs/THEME-REVIEW.md`); phông Grenze (tiêu đề), Alegreya SC (nhãn danh hiệu), Mansalva (viết tay), Be Vietnam Pro (thân bài); lớp game: thú đồng hành 6 loài, áo khoác huy hiệu, bản đồ đường mòn thay cây kỹ năng, thẻ nhân vật. Hình là SVG; cách thay bằng ảnh họa sĩ/AI ghi trong `apps/web/components/game/companion/README.md`.
+
+### Kiểm tra cuối (2026-12-10)
+- `pnpm lint && pnpm typecheck && pnpm test`: xanh; 422 unit test (domain 258, api 115, validation 49).
+- `E2E_PROD=1 pnpm e2e`: 136/136 trên bản build production (một lượt chạy sau khi sửa spec).
+- Migration 0001–0019; `SEED_RESET=1 pnpm db:seed` chạy lặp được. DB dev đã seed lại sạch (`groups` bật, `phone_verification` tắt).
+
+### Còn tồn tại / chưa kiểm chứng
+- Đăng nhập Zalo chưa chạy với máy chủ Zalo thật (chỉ test với bản giả lập); Facebook, Google One Tap chưa chạy thật vì chưa có khóa. Giả định ghi trong `docs/DEPLOY.md`.
+- Tài khoản Zalo/Facebook không có email; chưa có gộp tài khoản, chưa có đổi số điện thoại. Màn cài đặt thông báo chưa ẩn công tắc email cho các tài khoản này.
+- Chưa nối nhà cung cấp SMS thật (local in mã ra console). Email thật (SMTP) và web push thật chưa chạy trọn vòng.
+- Chưa thử trên điện thoại thật: làm theo `docs/DEVICE-TEST.md`.
+- Pháp lý: Nghị định 147/2024 (xác thực số điện thoại, giấy phép khi đông người dùng) cần luật sư xác nhận.
+- `docs/THEME-REVIEW.md` còn ghi line-height cũ của hero/display (1.15/1.17); giá trị thật là 1.2/1.22. Trang đăng nhập và trang chủ khách còn đặt `leading-[1.18]` riêng.
+- Bộ lọc "nét mực" của thú đồng hành chưa đo hiệu năng trên máy yếu.
+- Khách chưa đọc được bình luận của mẹo (`post.comments` cần đăng nhập). Ảnh OG của mẹo chưa có hình.
+- Thẻ tổ đội trong danh sách chỉ hiện số thành viên, chưa có avatar.
+- Một số spec e2e có thể để lại trạng thái trong DB dùng chung; mới sửa chỗ gây lỗi (`post_ban`). e2e tự gọi `caffeinate` trên macOS để máy không ngủ giữa lượt chạy.
+- Các mục tồn tại từ MVP (404 trả 200 ở segment có `loading.tsx`, SHA-256 thay perceptual hash, chưa triển khai thật Vercel/Neon/R2) vẫn còn.
