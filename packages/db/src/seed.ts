@@ -421,6 +421,9 @@ async function main() {
         reputation: u.reputation,
         isEditor: u.isEditor ?? false,
         onboardedAt: u.fresh ? null : new Date(now - (30 - i) * 86400000),
+        // D78: người dùng demo đều 18+; `nguoimoi` chưa khai tuổi (null) để thử luồng hỏi năm sinh.
+        ageBand: u.fresh ? null : "18p",
+        ageConfirmedAt: u.fresh ? null : new Date(now - (30 - i) * 86400000),
         createdAt: new Date(now - (60 - i) * 86400000),
       },
     });

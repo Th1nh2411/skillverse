@@ -653,6 +653,9 @@ model User {
   deletedAt           DateTime?           @map("deleted_at") @db.Timestamptz(6)
   emailVerified       DateTime?           @map("email_verified") @db.Timestamptz(6)
   onboardedAt         DateTime?           @map("onboarded_at") @db.Timestamptz(6)
+  /// D78: 'u16' | '16_17' | '18p' (CHECK trong SQL); null = chưa khai. Không lưu năm sinh.
+  ageBand             String?             @map("age_band")
+  ageConfirmedAt      DateTime?           @map("age_confirmed_at") @db.Timestamptz(6)
   appealsResolvedBy   Appeal[]            @relation("appeals_resolved_byTousers")
   appealsUser         Appeal[]            @relation("appeals_user_idTousers")
   authAccounts        AuthAccount[]
@@ -696,6 +699,7 @@ model User {
   userSkills          UserSkill[]
   milestoneChecks     MilestoneCheck[]
   saves               Save[]
+  events              Event[]
   xpLedger            XpLedger[]
 
   @@map("users")
@@ -757,6 +761,7 @@ enum ProofStatus {
   failed
   disputed
   removed
+  expired
 
   @@map("proof_status")
 }
@@ -913,4 +918,42 @@ model Save {
   @@id([userId, targetType, targetId])
   @@index([userId, createdAt(sort: Desc)], map: "idx_saves_user_created")
   @@map("saves")
+}
+
+/// D80: sự kiện analytics tự lưu. Chỉ INSERT. props không chứa dữ liệu cá nhân.
+model Event {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  anonId    String   @map("anon_id")
+  userId    String?  @map("user_id") @db.Uuid
+  name      String
+  props     Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([name, createdAt], map: "idx_events_name_created")
+  @@index([userId], map: "idx_events_user")
+  @@index([anonId], map: "idx_events_anon")
+  @@map("events")
+}
+
+/// Bộ đếm giới hạn tần suất theo cửa sổ cố định.
+model RateLimit {
+  key         String
+  windowStart DateTime @map("window_start") @db.Timestamptz(6)
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart], map: "idx_rate_limits_window")
+  @@map("rate_limits")
+}
+
+/// D81: mã 6 số đăng nhập email (chỉ lưu HMAC).
+model AuthEmailCode {
+  email     String   @id
+  codeHash  String   @map("code_hash")
+  expires   DateTime @db.Timestamptz(6)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("auth_email_codes")
 }
