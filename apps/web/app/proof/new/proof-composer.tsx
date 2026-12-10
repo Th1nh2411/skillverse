@@ -3,13 +3,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, CircleX, ShieldCheck, Upload, Video, X } from "lucide-react";
-import { MilestoneRulesInfo } from "@/components/milestone-rules";
+import { agreeNeeded, MilestoneRulesInfo } from "@/components/milestone-rules";
 import { CameraRecorder } from "@/components/camera-recorder";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { LevelPatch } from "@/components/ui/level-patch";
 import { InfoSheet } from "@/components/ui/sheet";
 import { useMutation } from "@tanstack/react-query";
+import { InAppBanner } from "@/components/inapp-banner";
+import { track } from "@/lib/analytics";
 import { useTRPC } from "@/lib/trpc";
 import { skillIcon, type Rarity } from "@/lib/skill-visual";
 import { durationLimitLabel, formatDuration, precheck, readVideoMeta, type CheckItem, type MediaLimits, type VideoClip } from "@/lib/video";
@@ -97,6 +99,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
         // Không chặn luồng nộp nếu tham gia lỗi (vd. thử thách vừa kết thúc).
         await joinChallenge.mutateAsync({ challengeId, proofId: res.proofId }).catch(() => undefined);
       }
+      track("proof_submit", { skill: skill.slug, level: target.level });
       router.replace(`/proofs/${res.proofId}`);
     } catch (e) {
       setPhase({ kind: "idle" });
@@ -110,6 +113,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
         <BackButton fallback={`/skills/${skill.slug}`} label="Đóng" />
         <h1 className="font-display text-[22px] font-extrabold">Gửi video</h1>
       </header>
+      <InAppBanner action="record" className="mx-5 mt-2" />
 
       <section className="mx-5 mt-3 flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface px-3.5 py-3">
         <div className="flex items-center gap-3">
@@ -277,7 +281,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
         ) : null}
         <div className="flex items-center justify-center gap-1.5 text-[13px] text-muted">
           <ShieldCheck size={15} className="text-teal" aria-hidden />
-          <span className="tabular">{target.minReviewers} người duyệt</span>
+          <span className="tabular">Cần {agreeNeeded(target.minReviewers)} người đồng ý</span>
           <MilestoneRulesInfo reviewers={target.minReviewers} reviewerTitle={target.reviewerTitle} />
         </div>
         <Button className="w-full" disabled={!canSubmit} onClick={submit}>

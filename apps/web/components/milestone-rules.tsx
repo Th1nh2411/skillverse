@@ -6,6 +6,14 @@ import { SelfMark, VerifiedMark } from "@/components/milestone-tick";
  * "Nhờ xác nhận" là gì: tùy chọn, quay video để cộng đồng công nhận mốc → XP + huy hiệu thêu.
  * Luật duyệt giấu sau ⓘ (progressive disclosure).
  */
+/**
+ * Số người đồng ý cần để chốt (D77: review_rules.required_agree = 2, không vượt số người duyệt của mốc).
+ * skill.detail chưa trả con số này nên suy ra từ `minReviewers`; proof.status thì có sẵn `required`.
+ */
+export function agreeNeeded(minReviewers: number): number {
+  return Math.max(1, Math.min(2, minReviewers));
+}
+
 export function MilestoneRulesInfo({ reviewers, reviewerTitle }: { reviewers: number; reviewerTitle: string | null }) {
   return (
     <InfoSheet title="Nhờ xác nhận" label="Nhờ xác nhận là gì">
@@ -31,7 +39,8 @@ export function MilestoneRulesInfo({ reviewers, reviewerTitle }: { reviewers: nu
         <li className="flex items-start gap-3">
           <ShieldCheck size={20} className="mt-0.5 shrink-0 text-teal" aria-hidden />
           <span className="tabular">
-            {reviewers} người {reviewerTitle ? `đã xong mốc ${reviewerTitle}` : "giỏi hơn"} được chọn ngẫu nhiên, xem ẩn danh.
+            Người {reviewerTitle ? `đã xong mốc ${reviewerTitle}` : "giỏi hơn"} được chọn ngẫu nhiên, xem ẩn danh. Cần{" "}
+            {agreeNeeded(reviewers)} người đồng ý.
           </span>
         </li>
         <li className="flex items-start gap-3">

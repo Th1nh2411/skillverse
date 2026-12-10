@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Lock } from "lucide-react";
-import { getServerCaller } from "@/lib/server/trpc";
+import { getServerCaller, getViewer } from "@/lib/server/trpc";
 import { orNotFound } from "@/lib/server-errors";
 import { BackButton } from "@/components/ui/back-button";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,11 +12,38 @@ import { SummitArt, TrailArt, WaitArt } from "@/components/illustrations";
 import { milestoneName, titleAt } from "@/lib/milestone";
 import { skillIcon } from "@/lib/skill-visual";
 import { ProofComposer } from "./proof-composer";
+import { AgeStep } from "./age-step";
 
 export const metadata: Metadata = { title: "Gửi video" };
 
 export default async function NewProofPage({ searchParams }: { searchParams: Promise<{ skill?: string; challenge?: string }> }) {
   const { skill, challenge } = await searchParams;
+  // Gửi video là nội dung công khai: cần nhóm tuổi (hỏi một lần) và từ 16 tuổi trở lên.
+  const ageBand = (await getViewer())?.ageBand ?? null;
+  if (ageBand === null) {
+    return (
+      <Shell title="Bạn sinh năm nào?">
+        <AgeStep />
+      </Shell>
+    );
+  }
+  if (ageBand === "u16") {
+    return (
+      <Shell title="Gửi video">
+        <div className="px-5 pt-4">
+          <EmptyState
+            art={<TrailArt size={150} />}
+            title="Gửi video mở khi bạn đủ 16 tuổi. Bạn vẫn học, đánh dấu mốc và lưu thoải mái."
+            action={
+              <ButtonLink href={skill ? `/skills/${encodeURIComponent(skill)}` : "/discover"} size="md">
+                Luyện tiếp
+              </ButtonLink>
+            }
+          />
+        </div>
+      </Shell>
+    );
+  }
   return skill ? <Compose slug={skill} challengeId={challenge} /> : <PickSkill />;
 }
 

@@ -4,6 +4,7 @@ import {
   Bell,
   CircleX,
   Flag,
+  Hourglass,
   Lightbulb,
   MessageCircle,
   PartyPopper,
@@ -29,6 +30,8 @@ export function notificationCopy(n: N): Copy {
       return { text: "Xong mốc rồi! Xem thành tích.", href: n.refId ? `/level-up/${n.refId}` : proof, icon: Award, tone: "accent" };
     case "proof_failed":
       return { text: "Video chưa qua mốc. Xem góp ý rồi thử lại nhé.", href: proof, icon: CircleX, tone: "danger" };
+    case "proof_expired":
+      return { text: "Chưa kịp duyệt video. Mốc vẫn được giữ là Tự đánh dấu.", href: proof, icon: Hourglass, tone: "muted" };
     case "proof_editor_review":
       return { text: "Video của bạn đang được biên tập viên xem.", href: proof, icon: Scale, tone: "muted" };
     case "proof_cleared":

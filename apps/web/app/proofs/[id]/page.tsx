@@ -120,6 +120,10 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
           <ButtonLink href={`/level-up/${p.proofId}`} className="w-full">
             Xem thành tích
           </ButtonLink>
+        ) : p.status === "expired" ? (
+          <ButtonLink href={`/proof/new?skill=${p.skill.slug}`} className="w-full">
+            Gửi lại
+          </ButtonLink>
         ) : p.status === "failed" ? (
           <div className="flex gap-2.5">
             <ButtonLink href={`/proof/new?skill=${p.skill.slug}`} className="flex-1">
@@ -156,6 +160,16 @@ function StatusLine({ p }: { p: Status }) {
       </p>
     );
   if (p.status === "removed") return <p className={`${base} text-muted`}>Đã gỡ</p>;
+  if (p.status === "expired")
+    return (
+      <div className="flex flex-col gap-1">
+        <p className={`${base} text-muted`}>
+          <Hourglass size={16} aria-hidden />
+          Chưa kịp duyệt
+        </p>
+        <p className="text-[14px] text-muted">Mốc vẫn được giữ là Tự đánh dấu.</p>
+      </div>
+    );
   return (
     <p className={`${base} text-muted`}>
       <Hourglass size={16} aria-hidden />
@@ -180,7 +194,7 @@ function Votes({ votes, required }: { votes: number; required: number }) {
         {votes}/{required} người đã duyệt
         <InfoSheet title="Ai xem video của bạn?" label="Cách chọn người duyệt">
           Người duyệt được chọn ngẫu nhiên trong số người đã xong các mốc cao của kỹ năng, không phải người bạn theo dõi, và không
-          thấy tên bạn. Ai quá hạn sẽ được thay bằng người khác.
+          thấy tên bạn. Cần 2 người đồng ý. Sau 7 ngày chưa đủ người duyệt thì mốc vẫn là Tự đánh dấu và bạn gửi lại được.
         </InfoSheet>
       </div>
     </section>

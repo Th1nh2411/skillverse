@@ -5,9 +5,12 @@ import { Send } from "lucide-react";
 import { useState } from "react";
 import { Avatar, QueryError } from "@/components/ui/misc";
 import { timeAgo } from "@/lib/time";
+import { useGate } from "@/components/gate";
+import { ageErrorOf } from "@/lib/age";
 import { useTRPC } from "@/lib/trpc";
 
 export function Comments({ proposalId, count }: { proposalId: string; count: number }) {
+  const { under16 } = useGate();
   const trpc = useTRPC();
   const qc = useQueryClient();
   const list = useQuery(trpc.proposal.comments.queryOptions({ proposalId }));
@@ -27,6 +30,7 @@ export function Comments({ proposalId, count }: { proposalId: string; count: num
       <h2 id="comments" className="tabular text-[15px] font-bold">
         Bình luận{count > 0 ? ` (${count})` : ""}
       </h2>
+      {under16 ? null : (
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -52,7 +56,8 @@ export function Comments({ proposalId, count }: { proposalId: string; count: num
           <Send size={18} aria-hidden />
         </button>
       </form>
-      {send.error ? (
+      )}
+      {send.error && !ageErrorOf(send.error) ? (
         <p role="alert" className="text-[13px] text-danger">
           {send.error.message}
         </p>

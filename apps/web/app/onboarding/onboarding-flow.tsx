@@ -1,7 +1,7 @@
 "use client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Lightbulb, Plus, Search, Video, Zap } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { RouterOutputs } from "@skillverse/api";
 import { SELF_LEVEL_LABELS, selfLevel, type SelfLevel } from "@skillverse/validation";
@@ -13,6 +13,10 @@ import { InfoSheet } from "@/components/ui/sheet";
 import { BackpackArt } from "@/components/illustrations";
 import { milestoneName } from "@/lib/milestone";
 import { skillIcon } from "@/lib/skill-visual";
+import { BirthYearForm, useGate } from "@/components/gate";
+import { track } from "@/lib/analytics";
+import { readGuest } from "@/lib/guest-progress";
+import { safeNext } from "@/lib/safe-next";
 import { useTRPC } from "@/lib/trpc";
 
 type SkillOption = RouterOutputs["onboarding"]["options"]["popularSkills"][number];
@@ -24,6 +28,10 @@ export function OnboardingFlow() {
   const trpc = useTRPC();
   const router = useRouter();
   const options = useQuery(trpc.onboarding.options.queryOptions());
+  const { viewer, under16 } = useGate();
+  const search = useSearchParams();
+  // Bước hỏi năm sinh chỉ hiện khi chưa có nhóm tuổi; giữ cố định trong phiên để không nhảy bước khi dữ liệu làm mới.
+  const [ageAsked, setAgeAsked] = useState(viewer.ageBand !== null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [picked, setPicked] = useState<SkillOption[]>([]);
   const [levels, setLevels] = useState<Record<string, SelfLevel>>({});
@@ -32,6 +40,7 @@ export function OnboardingFlow() {
   const complete = useMutation(
     trpc.onboarding.complete.mutationOptions({
       onSuccess: (res) => {
+        track("onboarding_complete", { skills: picked.length });
         if (res.firstChallenge) {
           setChallenge(res.firstChallenge);
           setStep(3);
@@ -42,7 +51,10 @@ export function OnboardingFlow() {
     }),
   );
 
-  function finish(next = "/profile") {
+  /** Về nơi người dùng định tới trước khi đăng nhập; khách đã đánh dấu mốc thì về kỹ năng đó để thấy tiến độ được giữ. */
+  function finish(target?: string) {
+    const lastGuest = readGuest().ticks.at(-1)?.slug;
+    const next = target ?? safeNext(search.get("next"), lastGuest ? `/skills/${lastGuest}` : "/profile");
     router.replace(next);
     router.refresh();
   }
@@ -72,7 +84,16 @@ export function OnboardingFlow() {
         </div>
       </div>
 
-      {step === 1 ? (
+      {!ageAsked ? (
+        <>
+          <header className="flex items-center gap-3">
+            <h1 className="font-display text-[28px] font-extrabold leading-tight">Bạn sinh năm nào?</h1>
+          </header>
+          <BirthYearForm submitLabel="Tiếp tục" onDone={() => setAgeAsked(true)} />
+        </>
+      ) : null}
+
+      {ageAsked && step === 1 ? (
         <>
           <header className="flex items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -118,7 +139,7 @@ export function OnboardingFlow() {
         </>
       ) : null}
 
-      {step === 2 ? (
+      {ageAsked && step === 2 ? (
         <>
           <header className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
@@ -194,7 +215,7 @@ export function OnboardingFlow() {
         <>
           <header className="flex flex-col gap-1.5">
             <h1 className="font-display text-[28px] font-extrabold leading-tight">Mốc đầu tiên</h1>
-            <p className="text-[14px] text-muted">Làm được thì quay video.</p>
+            <p className="text-[14px] text-muted">{under16 ? "Làm được thì đánh dấu xong." : "Làm được thì quay video."}</p>
           </header>
 
           <section className="flex flex-col items-center gap-5 rounded-[var(--radius-card)] border border-accent-line bg-accent-soft px-5 py-7 text-center">
@@ -229,10 +250,16 @@ export function OnboardingFlow() {
           </section>
 
           <div className="mt-auto flex flex-col gap-2">
-            <Button className="w-full" onClick={() => finish(`/proof/new?skill=${challenge.slug}`)}>
-              <Video size={20} aria-hidden />
-              Quay video
-            </Button>
+            {under16 ? (
+              <Button className="w-full" onClick={() => finish(`/skills/${challenge.slug}`)}>
+                Bắt đầu
+              </Button>
+            ) : (
+              <Button className="w-full" onClick={() => finish(`/proof/new?skill=${challenge.slug}`)}>
+                <Video size={20} aria-hidden />
+                Quay video
+              </Button>
+            )}
             <Button variant="ghost" className="w-full" onClick={() => finish()}>
               Để sau
             </Button>
