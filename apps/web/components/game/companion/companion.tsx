@@ -1,11 +1,13 @@
 import {
+  COMPANION_SPECIES,
   COMPANION_SPECIES_NAMES,
   type CompanionAccessory,
   type CompanionMood,
   type CompanionSpecies,
 } from "@skillverse/validation";
 import { AccessoriesOver, AccessoriesUnder } from "./accessories";
-import { clampStage, figureTransform, FIGURE_SCALE, HEAD_SCALE, headTransform, place, stageAnchors, VIEW } from "./kit";
+import { useId } from "react";
+import { clampStage, figureTransform, FIGURE_SCALE, HEAD_SCALE, headTransform, InkFilter, place, stageAnchors, VIEW } from "./kit";
 import { SPECIES_ART } from "./registry";
 import "../game.css";
 
@@ -71,6 +73,8 @@ export function Companion({
   const hc = place(stage, { x: art.head.cx, y: art.head.cy }, art.anchors.neck, true);
   const hr = art.head.r * kHead;
   const a11y = label ? { role: "img" as const, "aria-label": label } : { "aria-hidden": true as const };
+  const inkId = `ink${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const ink = `url(#${inkId})`;
 
   return (
     <svg
@@ -86,25 +90,37 @@ export function Companion({
       className={`${still ? "" : "cmp-live"} cmp-${mood} shrink-0 overflow-visible text-[color:var(--cmp-ink)] ${className}`}
       {...a11y}
     >
+      <defs>
+        <InkFilter id={inkId} seed={COMPANION_SPECIES.indexOf(species) + 2} />
+      </defs>
       {ground ? (
         <path d="M26 110.5 q17 -2.6 34 0 t34 0" stroke="var(--color-border-strong)" strokeWidth={1.6} opacity={0.8} />
       ) : null}
-      <g className="cmp-figure">
-        {raster ? (
-          <image href={raster} x={0} y={0} width={VIEW} height={VIEW} />
-        ) : (
-          <g transform={figureTransform(stage)} strokeWidth={2 / k}>
-            {art.Back ? art.Back({ stage, mood }) : null}
-            {art.Body({ stage, mood })}
+      {/* cmp-edge: mép nhãn dán màu giấy ở giao diện tối; cmp-figure: nhún khi ăn mừng; bộ lọc mực nằm ở lớp trong cùng. */}
+      <g className="cmp-edge">
+        <g className="cmp-figure">
+          {raster ? (
+            <image href={raster} x={0} y={0} width={VIEW} height={VIEW} />
+          ) : (
+            <g transform={figureTransform(stage)} strokeWidth={2.1 / k} filter={ink}>
+              {art.Back ? art.Back({ stage, mood }) : null}
+              {art.Body({ stage, mood })}
+            </g>
+          )}
+          <g filter={raster ? undefined : ink}>
+            <AccessoriesUnder a={a} has={has} />
           </g>
-        )}
-        <AccessoriesUnder a={a} has={has} />
-        {raster ? null : (
-          <g transform={figureTransform(stage)} strokeWidth={2 / kHead}>
-            <g transform={headTransform(stage, art.anchors.neck)}>{art.Head({ stage, mood })}</g>
+          {raster ? null : (
+            <g transform={figureTransform(stage)} strokeWidth={2.1 / kHead}>
+              <g transform={headTransform(stage, art.anchors.neck)}>
+                <g filter={ink}>{art.Head({ stage, mood })}</g>
+              </g>
+            </g>
+          )}
+          <g filter={raster ? undefined : ink}>
+            <AccessoriesOver a={a} has={has} />
           </g>
-        )}
-        <AccessoriesOver a={a} has={has} />
+        </g>
       </g>
       {mood === "celebrating" ? (
         <g stroke="var(--color-teal)" strokeWidth={2}>
@@ -169,7 +185,7 @@ export function CompanionAvatar({
       {raster ? (
         <image href={raster} x={0} y={0} width={VIEW} height={VIEW} />
       ) : (
-        <>
+        <g className="cmp-edge">
           <g transform={figureTransform(stage)} strokeWidth={sw / k}>
             {art.Back ? art.Back({ stage, mood: "idle" }) : null}
             {art.Body({ stage, mood: "idle" })}
@@ -177,7 +193,7 @@ export function CompanionAvatar({
           <g transform={figureTransform(stage)} strokeWidth={sw / kHead}>
             <g transform={headTransform(stage, art.anchors.neck)}>{art.Head({ stage, mood: "idle" })}</g>
           </g>
-        </>
+        </g>
       )}
     </svg>
   );

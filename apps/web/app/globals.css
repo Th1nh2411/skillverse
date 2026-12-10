@@ -11,7 +11,7 @@
 @theme {
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   /* Tiêu đề: Grenze (800 cho h1 / hero, 600 cho h2 / h3). Hẹp và mảnh hơn chữ thân nên cỡ tiêu đề nhỉnh hơn một bậc;
-     chiều cao dòng 1.15–1.2 đủ cho dấu chồng (ắ, ố, ữ) ở tiêu đề nhiều dòng. */
+     chiều cao dòng 1.2–1.22 đủ cho dấu chồng (ắ, ố, ữ) ở tiêu đề nhiều dòng. */
   --font-display: var(--font-grenze), var(--font-be-vietnam), ui-serif, Georgia, serif;
   /* Nhãn kiểu danh hiệu (chữ hoa nhỏ): CHỈ cho nghề trên thẻ nhân vật, tên huy hiệu / mốc trên áo khoác, tên vùng trên
      bản đồ. Không dùng cho nội dung, nút, hay cỡ dưới 13px. */
@@ -34,9 +34,9 @@
   --text-title: 1.5rem; /* 24 — tiêu đề phụ (Grenze) */
   --text-title--line-height: 1.2;
   --text-display: 1.875rem; /* 30 — tiêu đề màn (Grenze) */
-  --text-display--line-height: 1.17;
+  --text-display--line-height: 1.22; /* đo với "Xong mốc Bịt mắt": mực cao 1.14em, cần dư ≥ 1px mỗi phía */
   --text-hero: 2.375rem; /* 38 — chỉ trang chào và đăng nhập */
-  --text-hero--line-height: 1.15;
+  --text-hero--line-height: 1.2;
 
   /* Bo góc: 4 bậc theo thứ bậc, không tùy hứng */
   --radius-tag: 6px; /* nhãn nhỏ, chip chữ */

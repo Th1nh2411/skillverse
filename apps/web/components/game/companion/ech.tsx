@@ -6,8 +6,8 @@ export const ech: SpeciesArt = {
   tint: "#5a9440",
   head: { cx: 60, cy: 46, r: 31 },
   anchors: {
-    crown: { x: 60, y: 33, w: 9 },
-    brow: { x: 60, y: 46.5, w: 26 },
+    crown: { x: 60, y: 30, w: 9 },
+    brow: { x: 60, y: 27.5, w: 24, arc: 2.5 },
     neck: { x: 60, y: 70, w: 14 },
     chest: { x: 60, y: 83 },
     hip: { x: 79, y: 92 },

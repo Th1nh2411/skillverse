@@ -41,6 +41,27 @@ export default function GameKitPage() {
           </div>
         </section>
       ))}
+      <h2 className="font-display text-title">Đủ phụ kiện, bậc 5 và bậc 1</h2>
+      <div className="grid grid-cols-1 gap-y-2 min-[700px]:grid-cols-3">
+        {COMPANION_SPECIES.map((s) => (
+          <div key={s} className="flex items-end">
+            <Companion species={s} stage={5} accessories={COMPANION_ACCESSORIES} size={128} still />
+            <Companion species={s} stage={1} accessories={COMPANION_ACCESSORIES} size={96} still />
+          </div>
+        ))}
+      </div>
+      <h2 className="font-display text-title">Kiểm dấu chồng</h2>
+      <div id="specimen" className="flex w-[320px] flex-col gap-3">
+        {["Xong mốc Bịt mắt", "Lửa bằng que", "Huýt sáo bằng lá"].map((t) => (
+          <div key={t} className="flex flex-col gap-2">
+            <p className="w-[190px] font-display text-hero font-extrabold">{t}</p>
+            <p className="w-[150px] font-display text-display font-extrabold">{t}</p>
+            <p className="w-[120px] font-display text-title font-semibold">{t}</p>
+            <p className="w-[120px] font-label text-title font-extrabold">{t}</p>
+            <p className="w-[90px] font-label text-body font-bold">{t}</p>
+          </div>
+        ))}
+      </div>
       <p className="sr-only">{COMPANION_MOODS.join(", ")}</p>
     </main>
   );

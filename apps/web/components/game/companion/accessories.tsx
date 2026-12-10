@@ -53,12 +53,13 @@ export function AccessoriesUnder({ a, has }: { a: Placed; has: (k: CompanionAcce
 
 export function AccessoriesOver({ a, has }: { a: Placed; has: (k: CompanionAccessory) => boolean }) {
   const bw = a.brow.w / a.kHead;
+  const arc = a.brow.arc ?? -4.5;
   return (
     <>
       {has("bang_tran") ? (
         <g transform={`translate(${a.brow.x} ${a.brow.y}) scale(${a.kHead})`}>
           <Tube d={`M${bw} 0.5 l6.5 -4 M${bw} 0.5 l7 3.5`} w={2.6} fill={POP} sw={1.6} />
-          <Tube d={`M${-bw} 1 Q0 -4.5 ${bw} 1`} w={4.4} fill={POP} />
+          <Tube d={`M${-bw} 1 Q0 ${arc} ${bw} 1`} w={4.4} fill={POP} />
           <circle cx={bw} cy={0.8} r={2.6} fill={POP} strokeWidth={1.6} />
         </g>
       ) : null}

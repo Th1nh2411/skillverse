@@ -26,7 +26,7 @@ export type Anchors = {
   /** Đỉnh đầu: mũ đội ở đây (không gian đầu). */
   crown: Pt & { w: number };
   /** Trán: băng trán (không gian đầu). */
-  brow: Pt & { w: number };
+  brow: Pt & { w: number; /** Độ cong của băng: âm = vồng lên theo đỉnh đầu (mặc định −4.5), dương = võng xuống. */ arc?: number };
   /** Cổ: khăn; cũng là tâm phóng của đầu. */
   neck: Pt & { w: number };
   /** Ngực: la bàn đeo cổ. */
@@ -86,7 +86,7 @@ export function stageAnchors(art: SpeciesArt, stage: Stage): Anchors & { k: numb
   const a = art.anchors;
   return {
     crown: { ...place(stage, a.crown, a.neck, true), w: a.crown.w * kHead },
-    brow: { ...place(stage, a.brow, a.neck, true), w: a.brow.w * kHead },
+    brow: { ...place(stage, a.brow, a.neck, true), w: a.brow.w * kHead, arc: a.brow.arc },
     neck: { ...place(stage, a.neck, a.neck, false), w: a.neck.w * k },
     chest: place(stage, a.chest, a.neck, false),
     hip: place(stage, a.hip, a.neck, false),
@@ -103,6 +103,20 @@ export const FUR = "var(--cmp-fur)";
 export const SHADE = "var(--cmp-shade)";
 export const BELLY = "var(--cmp-belly)";
 export const POP = "var(--color-teal)";
+
+/**
+ * Nét mực vẽ tay: làm đường nét gợn và dày mỏng không đều một chút (feTurbulence + feDisplacementMap), không cần vẽ lại.
+ * Đặt trong <defs> của từng SVG; nhóm cần "phác tay" dùng `filter="url(#id)"`. Hình tĩnh mới nên dùng: bộ lọc tính lại
+ * mỗi khi nội dung bên trong đổi.
+ */
+export function InkFilter({ id, seed = 3, amount = 1.7 }: { id: string; seed?: number; amount?: number }) {
+  return (
+    <filter id={id} x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves={2} seed={seed} result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale={amount} xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Bộ phận dùng chung

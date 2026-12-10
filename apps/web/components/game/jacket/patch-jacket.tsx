@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronRight, LayoutGrid, Pencil, Plus, ShieldCheck } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { InkFilter } from "../companion/kit";
 import type { RouterOutputs } from "@skillverse/api";
 import { Button } from "@/components/ui/button";
 import { LevelPatch, shapePath } from "@/components/ui/level-patch";
@@ -350,17 +351,23 @@ function Detail({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => voi
 
 /** Áo khoác dã ngoại nhìn từ sau lưng. Áo trống có ba vệt phấn chờ miếng huy hiệu đầu tiên. */
 function JacketArt({ empty }: { empty: boolean }) {
+  const inkId = `ink${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg
       viewBox={`0 0 ${VB_W} ${VB_H}`}
-      className="absolute inset-0 h-full w-full"
+      className="absolute inset-0 h-full w-full overflow-visible"
       fill="none"
       stroke="var(--cmp-ink)"
-      strokeWidth={2.2}
+      strokeWidth={2.3}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
     >
+      <defs>
+        <InkFilter id={inkId} seed={11} amount={3.2} />
+      </defs>
+      <g className="cmp-edge">
+      <g filter={`url(#${inkId})`}>
       {/* tay áo */}
       <path d="M88 44 L62 50 Q49 54 44 67 L15 163 Q12 172 21 175 L50 185 Q58 187 61 179 L90 104 Z" fill={CANVAS_DEEP} />
       <path d="M252 44 L278 50 Q291 54 296 67 L325 163 Q328 172 319 175 L290 185 Q282 187 279 179 L250 104 Z" fill={CANVAS_DEEP} />
@@ -383,6 +390,8 @@ function JacketArt({ empty }: { empty: boolean }) {
           <rect x={202} y={122} width={38} height={38} rx={10} opacity={0.55} />
         </g>
       ) : null}
+      </g>
+      </g>
     </svg>
   );
 }

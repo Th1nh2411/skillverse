@@ -18,8 +18,18 @@ html[data-theme="light"] {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
-/* Thở rất nhẹ + chớp mắt: chỉ là dấu hiệu "đang sống", không đòi chú ý. */
-.cmp-live .cmp-figure {
+/*
+ * Giao diện tối: nét mực đậm chìm vào nền rừng đêm → thêm mép giấy quanh cả hình (như nhãn dán cắt viền) để mọi loài và
+ * áo khoác vẫn rõ dáng. Bốn bóng đổ không nhòe = một đường viền ngoài ~1.5px; giao diện sáng không cần.
+ */
+html:not([data-theme="light"]) .cmp-edge {
+  filter: drop-shadow(1.2px 0 0 var(--cmp-paper)) drop-shadow(-1.2px 0 0 var(--cmp-paper))
+    drop-shadow(0 1.2px 0 var(--cmp-paper)) drop-shadow(0 -1.2px 0 var(--cmp-paper));
+}
+/* Thở rất nhẹ + chớp mắt: chỉ là dấu hiệu "đang sống", không đòi chú ý. Thở đặt ở gốc SVG (chỉ transform, không vẽ lại
+   nét mực đã qua bộ lọc). */
+svg.cmp-live {
+  transform-origin: 50% 90%;
   animation: cmp-breathe 4.6s ease-in-out infinite;
 }
 .cmp-live .cmp-blink {
@@ -42,8 +52,11 @@ html[data-theme="light"] {
 .cmp-live.cmp-celebrating .cmp-spark:nth-child(3) {
   animation-delay: 280ms;
 }
-.cmp-live.cmp-resting .cmp-figure {
-  animation: cmp-breathe 6.5s ease-in-out infinite;
+svg.cmp-live.cmp-resting {
+  animation-duration: 6.5s;
+}
+svg.cmp-live.cmp-celebrating {
+  animation: none;
 }
 @keyframes cmp-breathe {
   0%,
@@ -139,11 +152,10 @@ html[data-theme="light"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cmp-live .cmp-figure,
+  svg.cmp-live,
   .cmp-live .cmp-blink,
   .cmp-live.cmp-celebrating .cmp-figure,
   .cmp-live.cmp-celebrating .cmp-spark,
-  .cmp-live.cmp-resting .cmp-figure,
   .cmp-pop-in,
   .map-here {
     animation: none;
