@@ -315,6 +315,7 @@ function accountLevelForXp(totalXp: number, step: number): number {
 async function reset() {
   // Thứ tự xóa theo khóa ngoại. Chỉ dùng ở local.
   const tables = [
+    "events", "rate_limits", "auth_email_codes",
     "auth_sessions", "auth_accounts", "auth_verification_tokens",
     "duel_votes", "duels", "challenge_entries", "challenges", "swap_ratings", "skill_swaps",
     "messages", "message_threads", "notifications", "daily_quests", "reactions", "comments", "posts",
