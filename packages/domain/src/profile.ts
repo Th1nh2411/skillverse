@@ -1,8 +1,11 @@
 import { getAccountLevelCurve, getRarityThresholds } from "./config";
 import { toAgeBand, type AgeBand } from "./age";
+import { getCharacter, type CharacterView } from "./character";
+import { getCompanionView, type CompanionView } from "./companion";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
 import { loadLevelIndex, userSkillProgressFields, type UserSkillProgressFields } from "./milestones";
+import { loadSkillProgress } from "./progress";
 import { loadSelfProgress } from "./selfChecks";
 import { rarityOf, rarityRank, type Rarity } from "./rarity";
 import { xpProgress, type XpProgress } from "./xp";
@@ -68,12 +71,18 @@ export type Profile = {
   showInLearners: boolean | null;
   /** Đã đọc quy tắc cộng đồng lúc nào (D86) — chỉ có khi xem hồ sơ của chính mình; người khác null. */
   rulesAckAt: Date | null;
+  /** Bạn đồng hành (D101) — công khai cùng hồ sơ; null khi người này chưa chọn. */
+  companion: CompanionView | null;
+  /** Thẻ nhân vật (D102): chỉ số theo danh mục, nghề, hành trình — công khai cùng hồ sơ. */
+  character: CharacterView;
 };
 
-export async function getProfile(
-  db: Db,
-  input: { handle?: string; userId?: string; viewerId?: string | null; featuredLimit?: number },
-): Promise<Profile> {
+/**
+ * Người dùng của một hồ sơ + quyền xem — MỘT quy tắc dùng chung cho mọi view gắn với hồ sơ (profile.me / byHandle,
+ * profile.patches): tài khoản đã xóa → NOT_FOUND; hồ sơ người dưới 16 tuổi → NOT_FOUND với mọi người trừ chính họ
+ * và biên tập viên (D78).
+ */
+export async function loadVisibleProfileUser(db: Db, input: { handle?: string; userId?: string; viewerId?: string | null }) {
   if (!input.handle && !input.userId) throw new DomainError("BAD_REQUEST", "Thiếu người dùng cần xem.");
   const user = await db.user.findFirst({
     where: { ...(input.userId ? { id: input.userId } : { handle: input.handle }), deletedAt: null },
@@ -100,9 +109,24 @@ export async function getProfile(
   }
   // D78: hồ sơ người dưới 16 tuổi không công khai — chỉ chính họ và biên tập viên xem được.
   if (user.ageBand === "u16" && !isMe && !viewerIsEditor) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
+  return { user, isMe, viewerIsEditor };
+}
+
+export async function getProfile(
+  db: Db,
+  input: { handle?: string; userId?: string; viewerId?: string | null; featuredLimit?: number },
+): Promise<Profile> {
+  const { user, isMe, viewerIsEditor } = await loadVisibleProfileUser(db, input);
   const canSeePending = isMe || viewerIsEditor;
 
   const [curve, thresholds] = await Promise.all([getAccountLevelCurve(db), getRarityThresholds(db)]);
+
+  // Lớp trò chơi nhẹ (D101, D102): một lần nạp tiến độ mốc dùng chung cho bạn đồng hành và thẻ nhân vật.
+  const progress = await loadSkillProgress(db, [user.id]);
+  const [companion, character] = await Promise.all([
+    getCompanionView(db, { userId: user.id, isFounding: user.isFounding, progress }),
+    getCharacter(db, { userId: user.id, progress }),
+  ]);
 
   const [userSkills, pending, challengeCount, followerCount, followingCount, viewerFollow] = await Promise.all([
     db.userSkill.findMany({
@@ -217,6 +241,8 @@ export async function getProfile(
     ageBand: isMe ? toAgeBand(user.ageBand) : null,
     showInLearners: isMe ? user.showInLearners : null,
     rulesAckAt: isMe ? user.rulesAckAt : null,
+    companion,
+    character,
   };
 }
 

@@ -1,5 +1,5 @@
-import { getProfile, listUserSkills } from "@skillverse/domain";
-import { profileByHandleInput } from "@skillverse/validation";
+import { getProfile, getProfilePatches, listUserSkills } from "@skillverse/domain";
+import { profileByHandleInput, profilePatchesInput } from "@skillverse/validation";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 export const profileRouter = router({
@@ -18,4 +18,14 @@ export const profileRouter = router({
   skills: protectedProcedure
     .input(profileByHandleInput)
     .query(({ ctx, input }) => listUserSkills(ctx.db, { handle: input.handle, viewerId: ctx.user.id })),
+
+  /**
+   * Áo khoác huy hiệu (D104) — CÔNG KHAI: mọi mốc người này đã làm, gom theo kỹ năng, nhóm có huy hiệu mới nhất trước.
+   * Trả { items: [{ skill: { slug, name, category, rarity, maxLevel }, verifiedCount, latestAt,
+   * patches: [{ level, title, state: "verified" | "self", at }] }], nextCursor, totals: { skills, patches, verified } }.
+   * Quyền xem như profile.byHandle (hồ sơ người dưới 16 tuổi → NOT_FOUND); bằng chứng đang chờ không bao giờ lộ ở đây.
+   */
+  patches: publicProcedure.input(profilePatchesInput).query(({ ctx, input }) =>
+    getProfilePatches(ctx.db, { handle: input.handle, viewerId: ctx.user?.id ?? null, cursor: input.cursor, limit: input.limit }),
+  ),
 });

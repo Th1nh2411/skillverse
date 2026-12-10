@@ -323,7 +323,7 @@ async function reset() {
     "messages", "message_threads", "notifications", "daily_quests", "reactions", "comments", "posts",
     "proposal_votes", "proposal_comments", "sanctions", "reports", "fraud_signals", "device_fingerprints",
     "review_marks", "reviews", "review_assignments", "appeals", "user_badges", "xp_ledger", "reputation_events",
-    "skill_follows", "follows", "milestone_checks", "saves",
+    "skill_follows", "follows", "milestone_checks", "saves", "companions",
   ];
   for (const t of tables) await prisma.$executeRawUnsafe(`DELETE FROM ${t}`);
   await prisma.$executeRawUnsafe(`UPDATE user_skills SET last_proof_id = NULL`);
@@ -699,6 +699,22 @@ async function main() {
       await prisma.save.create({ data: { userId: mh, targetType, targetId, createdAt: new Date(now - (i + 1) * 3600000) } });
     }
   }
+
+  // D101: bạn đồng hành — mỗi người một loài (nguoimoi chưa chọn để thử màn chọn lần đầu); minhhoang đã đặt tên.
+  const companions: Array<[string, string, string | null]> = [
+    ["minhhoang", "tac_ke", "Lửa Nhỏ"], ["quocbao", "cu_meo", null], ["thuha", "soc", "Hạt Dẻ"], ["lanphuong", "rua", null],
+    ["bientap", "chon", null], ["ducanh", "ech", null], ["maianh", "soc", null], ["tuankiet", "tac_ke", null],
+    ["ngoclan", "cu_meo", "Mắt Tròn"], ["hoangnam", "rua", null],
+  ];
+  await prisma.companion.createMany({
+    data: companions.map(([handle, species, name], i) => ({
+      userId: users.get(handle)!,
+      species,
+      name,
+      chosenAt: new Date(now - (i + 2) * 86400000),
+      updatedAt: new Date(now - (i + 2) * 86400000),
+    })),
+  });
 
   // Mẹo nhanh (D82): nội dung ở seedTips.ts. Cảm xúc + lượt lưu là dòng thật để like_count / save_count khớp bảng gốc.
   const tipFans = USERS.filter((u) => !u.fresh).map((u) => u.handle);

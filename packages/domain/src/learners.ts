@@ -15,6 +15,7 @@
  * với người duyệt (người nộp luôn ẩn danh trong vòng duyệt).
  */
 import { Prisma } from "@skillverse/db";
+import { loadCompanionBadges, type CompanionBadge } from "./companion";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
 import { loadLevelTitles } from "./milestones";
@@ -33,6 +34,8 @@ export type Learner = UserSummary & {
   followedByMe: boolean;
   /** Dòng này là chính người xem (UI ẩn nút theo dõi). */
   isMe: boolean;
+  /** Bạn đồng hành (D101) — chỉ loài + giai đoạn; null khi chưa chọn. */
+  companion: CompanionBadge | null;
 };
 
 export type LearnersPage = { items: Learner[]; nextCursor: string | null; total: number };
@@ -173,8 +176,9 @@ export async function listLearners(
   ]);
   const page = rows.slice(0, limit);
   const ids = page.map((r) => r.id);
-  const [titleOf, follows] = await Promise.all([
+  const [titleOf, companions, follows] = await Promise.all([
     loadLevelTitles(db, [skill.id]),
+    loadCompanionBadges(db, ids),
     p.viewerId && ids.length > 0
       ? db.follow.findMany({ where: { followerId: p.viewerId, followeeId: { in: ids } }, select: { followeeId: true } })
       : Promise.resolve([] as { followeeId: string }[]),
@@ -192,6 +196,7 @@ export async function listLearners(
       verifiedCount: Number(r.level),
       followedByMe: followed.has(r.id),
       isMe: !!p.viewerId && p.viewerId === r.id,
+      companion: companions.get(r.id) ?? null,
     })),
     nextCursor: rows.length > limit && last ? encodeCursor({ t: last.activity_at.toISOString(), id: last.id }) : null,
     total: Number(totals[0]?.n ?? 0),

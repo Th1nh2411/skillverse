@@ -26,6 +26,9 @@ export const ANALYTICS_EVENTS = [
   "tip_create",
   "tip_view",
   "tip_save",
+  // D101 / D102: companion_choose do server ghi (lần đầu chọn / đổi loài), character_view do client gửi.
+  "companion_choose",
+  "character_view",
 ] as const;
 export const analyticsEventName = z.enum(ANALYTICS_EVENTS);
 export type AnalyticsEventName = z.infer<typeof analyticsEventName>;

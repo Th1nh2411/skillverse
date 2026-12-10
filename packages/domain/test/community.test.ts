@@ -88,7 +88,7 @@ describe("skill.learners — ai được liệt kê", () => {
     expect(page.nextCursor).toBeNull();
     // Không lộ id / email.
     expect(Object.keys(page.items[0]!).sort()).toEqual(
-      ["avatarUrl", "displayName", "followedByMe", "handle", "isFounding", "isMe", "selfLevel", "selfLevelTitle", "verifiedCount"].sort(),
+      ["avatarUrl", "companion", "displayName", "followedByMe", "handle", "isFounding", "isMe", "selfLevel", "selfLevelTitle", "verifiedCount"].sort(),
     );
 
     // Số đếm + ảnh xem trước trên skill.detail dùng CÙNG điều kiện.

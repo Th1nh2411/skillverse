@@ -1,4 +1,4 @@
-import { getSkillDetail, getSkillTree, listCategories, listLearners, listSkills, searchSkills } from "@skillverse/domain";
+import { getSkillDetail, getSkillMap, getSkillTree, listCategories, listLearners, listSkills, searchSkills } from "@skillverse/domain";
 import { skillDetailInput, skillLearnersInput, skillListInput, skillSearchInput, skillTreeInput } from "@skillverse/validation";
 import { signSkillDetail } from "../tipMedia";
 import { publicProcedure, router } from "../trpc";
@@ -13,6 +13,14 @@ export const skillRouter = router({
   tree: publicProcedure
     .input(skillTreeInput)
     .query(({ ctx, input }) => getSkillTree(ctx.db, { userId: ctx.user?.id ?? null, categorySlug: input.categorySlug })),
+
+  /**
+   * Bản đồ đường mòn (D105) — CÔNG KHAI: mọi danh mục thành "vùng" { slug, name, skills, trails, unlockedCount, totalCount };
+   * mỗi kỹ năng { slug, name, rarity, x, y (0–1, tất định theo slug + cạnh), depth, prerequisites, selfLevel,
+   * verifiedLevel, maxLevel, state, unlocked }. Trạng thái theo người xem lấy từ cùng logic với skill.tree; khách nhận
+   * selfLevel = verifiedLevel = 0 (bản của khách được giữ 60 giây).
+   */
+  map: publicProcedure.query(({ ctx }) => getSkillMap(ctx.db, { userId: ctx.user?.id ?? null })),
 
   /** Danh mục + số kỹ năng đang hoạt động. */
   categories: publicProcedure.query(({ ctx }) => listCategories(ctx.db)),

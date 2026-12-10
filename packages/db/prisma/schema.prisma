@@ -986,3 +986,15 @@ model AuthEmailCode {
 
   @@map("auth_email_codes")
 }
+
+/// D101: bạn đồng hành (lớp trò chơi nhẹ). species ∈ COMPANION_SPECIES (CHECK trong SQL 0018). Giai đoạn / tâm trạng /
+/// phụ kiện đều suy ra, không lưu. Không khai quan hệ Prisma — FK nằm trong SQL.
+model Companion {
+  userId    String   @id @map("user_id") @db.Uuid
+  species   String
+  name      String?
+  chosenAt  DateTime @default(now()) @map("chosen_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("companions")
+}
