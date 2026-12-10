@@ -10,6 +10,10 @@ import { expireOverdueAssignments, expireStaleProofs, topUpReviewers } from "./p
 import { cleanupRateLimits } from "./rateLimit";
 import { closeExpiredProposals } from "./proposals";
 import { getReengagementDue } from "./reengagementDue";
+import { isoWeekStartVn } from "./analytics";
+import { enqueuePush } from "./push";
+import { notifyRecapReady, previousVnMonth } from "./recap";
+import { sendRhythmNudges, type RhythmPushFn } from "./rhythm";
 
 const DAY_MS = 86_400_000;
 
@@ -108,6 +112,39 @@ export async function markProofMediaDeleted(db: Db, p: { proofIds: string[]; now
   return { marked: r.count };
 }
 
+// ---------------------------------------------------------------------------
+// Dọn ảnh / clip của mẹo đã ẩn (D98)
+// ---------------------------------------------------------------------------
+
+export type TipMediaToClean = { postId: string; keys: string[] };
+
+/**
+ * Mẹo đã ẩn / bị gỡ (`deleted_at`) quá `media_cleanup.retain_days` ngày mà file (`tips/img|clip|poster/…`) còn trong kho.
+ * Mẹo đang hiển thị KHÔNG bao giờ bị dọn. Tầng api xóa object rồi gọi `markTipMediaDeleted`.
+ */
+export async function listTipMediaToClean(db: Db, p: { now?: Date; limit?: number } = {}): Promise<TipMediaToClean[]> {
+  const now = p.now ?? new Date();
+  const cfg = await getConfig<MediaCleanupConfig>(db, "media_cleanup");
+  const cutoff = new Date(now.getTime() - cfg.retain_days * DAY_MS);
+  const rows = await db.post.findMany({
+    where: { kind: "tip", deletedAt: { lt: cutoff }, mediaKey: { not: null }, mediaDeletedAt: null },
+    orderBy: { deletedAt: "asc" },
+    take: Math.max(1, p.limit ?? cfg.batch),
+    select: { id: true, mediaKey: true, posterKey: true },
+  });
+  return rows.map((r) => ({ postId: r.id, keys: [r.mediaKey, r.posterKey].filter((k): k is string => !!k && k.startsWith("tips/")) }));
+}
+
+/** Đánh dấu file của mẹo đã bị xóa khỏi kho — chỉ hàng vẫn đang ẩn; hàng DB giữ nguyên (khóa object vẫn unique). Idempotent. */
+export async function markTipMediaDeleted(db: Db, p: { postIds: string[]; now?: Date }): Promise<{ marked: number }> {
+  if (p.postIds.length === 0) return { marked: 0 };
+  const r = await db.post.updateMany({
+    where: { id: { in: p.postIds }, kind: "tip", mediaDeletedAt: null, deletedAt: { not: null } },
+    data: { mediaDeletedAt: p.now ?? new Date() },
+  });
+  return { marked: r.count };
+}
+
 /** Tác vụ nào đang có việc — kết quả của MỘT truy vấn rẻ (EXISTS trên index / bảng nhỏ). */
 export type CronDue = Record<JobName, boolean>;
 
@@ -118,6 +155,13 @@ export type CronDue = Record<JobName, boolean>;
  */
 export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDue> {
   const now = p.now ?? new Date();
+  // D96 / D97: tuần hiện tại và tháng vừa khép theo giờ Việt Nam (tham số ngày cho các điều kiện bên dưới).
+  const week = isoWeekStartVn(now);
+  const weekStr = week.toISOString().slice(0, 10);
+  const sinceWeekStr = new Date(week.getTime() - 14 * DAY_MS).toISOString().slice(0, 10);
+  const prev = previousVnMonth(now);
+  const prevFromStr = new Date(Date.UTC(prev.year, prev.month - 1, 1) - 6 * DAY_MS).toISOString().slice(0, 10);
+  const prevToStr = new Date(Date.UTC(prev.year, prev.month, 1)).toISOString().slice(0, 10);
   const rows = await db.$queryRaw<
     {
       reviews: boolean;
@@ -128,6 +172,9 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
       recovery: boolean;
       transient: boolean;
       media: boolean;
+      tip_media: boolean;
+      rhythm: boolean;
+      recap: boolean;
     }[]
   >`
     SELECT
@@ -165,7 +212,42 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
           AND p.decided_at < ${now}::timestamptz - make_interval(days =>
             COALESCE((SELECT (value->>'retain_days')::int FROM app_config WHERE key = 'media_cleanup'), 30))
           AND NOT EXISTS (SELECT 1 FROM appeals ap WHERE ap.proof_id = p.id AND ap.status = 'open')
-      ) AS media`;
+      ) AS media,
+      EXISTS (
+        SELECT 1 FROM posts t
+        WHERE t.deleted_at IS NOT NULL AND t.media_key IS NOT NULL AND t.media_deleted_at IS NULL AND t.kind = 'tip'
+          AND t.deleted_at < ${now}::timestamptz - make_interval(days =>
+            COALESCE((SELECT (value->>'retain_days')::int FROM app_config WHERE key = 'media_cleanup'), 30))
+      ) AS tip_media,
+      (
+        -- Đúng thứ + khung giờ nhắc (giờ Việt Nam) VÀ còn người có nhịp chưa luyện tuần này, chưa được nhắc.
+        COALESCE((
+          SELECT (EXTRACT(ISODOW FROM l.t)::int % 7) = ((c.value->>'reminder_dow')::int % 7)
+             AND EXTRACT(HOUR FROM l.t)::int >= (c.value->>'reminder_hour')::int
+             AND EXTRACT(HOUR FROM l.t)::int < (c.value->>'reminder_hour')::int + COALESCE((c.value->>'reminder_window_hours')::int, 4)
+          FROM app_config c, (SELECT ${now}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh' AS t) l
+          WHERE c.key = 'weekly_rhythm'
+        ), false)
+        AND EXISTS (
+          SELECT 1 FROM weekly_activity wa JOIN users u ON u.id = wa.user_id
+          WHERE wa.iso_week_start >= ${sinceWeekStr}::date AND wa.iso_week_start < ${weekStr}::date
+            AND u.deleted_at IS NULL AND u.status <> 'banned'
+            AND NOT EXISTS (SELECT 1 FROM weekly_activity c WHERE c.user_id = wa.user_id AND c.iso_week_start = ${weekStr}::date)
+            AND NOT EXISTS (SELECT 1 FROM rhythm_nudges n WHERE n.user_id = wa.user_id AND n.iso_week_start = ${weekStr}::date)
+        )
+      ) AS rhythm,
+      (
+        -- Mấy ngày đầu tháng VÀ còn người có tuần luyện chạm tháng vừa khép mà cron chưa xử lý tổng kết.
+        ${prev.day}::int <= COALESCE((SELECT (value->>'notify_days')::int FROM app_config WHERE key = 'recap'), 0)
+        AND EXISTS (
+          SELECT 1 FROM weekly_activity wa JOIN users u ON u.id = wa.user_id
+          WHERE wa.iso_week_start >= ${prevFromStr}::date AND wa.iso_week_start < ${prevToStr}::date
+            AND u.deleted_at IS NULL AND u.status <> 'banned'
+            AND NOT EXISTS (
+              SELECT 1 FROM recaps r
+              WHERE r.user_id = wa.user_id AND r.year = ${prev.year}::int AND r.month = ${prev.month}::int AND r.notified_at IS NOT NULL)
+        )
+      ) AS recap`;
   const r = rows[0]!;
   const reengage = await getReengagementDue(db, { now });
   return {
@@ -179,12 +261,29 @@ export async function getCronDue(db: Db, p: { now?: Date } = {}): Promise<CronDu
     weeklyReputationRecovery: r.recovery,
     cleanupTransient: r.transient,
     cleanupProofMedia: r.media,
+    cleanupTipMedia: r.tip_media,
+    rhythmNudge: r.rhythm,
+    recapReady: r.recap,
   };
 }
 
-/** Handler domain cho InlineJobRunner. `cleanupProofMedia` cần kho lưu trữ nên do tầng api đăng ký (runCron). */
-export function createDomainJobHandlers(db: Db): Partial<Record<JobName, JobHandler>> {
+/**
+ * D96 → D92: lời nhắc nhịp tuần không nằm trong `push_rules.kinds` nên tự xếp vào hộp thư đi web push (`enqueuePush` tôn
+ * trọng tùy chọn tắt push + giờ yên lặng; tác vụ `pushOutbox` chạy sau trong cùng lượt cron sẽ gửi). Khóa chống trùng
+ * theo người + tuần.
+ */
+function defaultRhythmPush(db: Db): RhythmPushFn {
+  return (userId, msg) => enqueuePush(db, userId, msg, { dedupeKey: `rhythm:${userId}:${msg.tag}`, kind: "rhythm_nudge" });
+}
+
+/**
+ * Handler domain cho InlineJobRunner. `cleanupProofMedia` / `cleanupTipMedia` cần kho lưu trữ nên do tầng api đăng ký
+ * (runCron). `rhythmPush`: hàm xếp hàng web push cho lời nhắc nhịp tuần (D96) — bỏ trống thì chỉ có thông báo trong ứng dụng.
+ */
+export function createDomainJobHandlers(db: Db, o: { rhythmPush?: RhythmPushFn } = {}): Partial<Record<JobName, JobHandler>> {
   return {
+    rhythmNudge: () => sendRhythmNudges(db, { push: o.rhythmPush ?? defaultRhythmPush(db) }),
+    recapReady: () => notifyRecapReady(db),
     reassignExpiredReviews: () => reassignExpiredReviews(db),
     expireStaleProofs: () => expireStaleProofs(db),
     topUpReviewers: () => topUpReviewers(db),

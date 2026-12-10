@@ -9,6 +9,7 @@ import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { clearLearnerStatsCache } from "./learners";
 import { milestoneLabel } from "./milestones";
+import { recordWeeklyAction } from "./rhythm";
 
 /**
  * Bắt đầu theo một kỹ năng (giống onboarding): tạo user_skills (level mặc định 0 của cột — KHÔNG đặt level)
@@ -116,6 +117,7 @@ export async function checkMilestone(
       checked.add(sl.level);
       clearLearnerStatsCache(sl.skillId);
       await recordEvent(tx, { name: "milestone_check", userId: p.userId, props: { level: sl.level, source: p.source ?? "app" }, now });
+      await recordWeeklyAction(tx, { userId: p.userId, now }); // D95: tuần này có luyện
     }
     return {
       skillId: sl.skillId,

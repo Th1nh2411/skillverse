@@ -36,6 +36,11 @@ export const ANALYTICS_EVENTS = [
   "email_unsubscribe",
   "push_sent",
   "reaction_received",
+  // D95–D97: nhịp tuần + tổng kết — đều do server ghi (recap_view của thẻ chia sẻ công khai do client gửi).
+  "practice_checkin",
+  "rhythm_week_done",
+  "recap_view",
+  "recap_share",
   // D101 / D102: companion_choose do server ghi (lần đầu chọn / đổi loài), character_view do client gửi.
   "companion_choose",
   "character_view",

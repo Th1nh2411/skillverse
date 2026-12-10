@@ -16,6 +16,8 @@ import type { ReactionKind } from "./feed";
 import { assertCanPost } from "./moderation";
 import { rarityOf, type Rarity } from "./rarity";
 import { hitRateLimit, rateLimitKey } from "./rateLimit";
+import { recordWeeklyAction } from "./rhythm";
+import { USER_SUMMARY_SELECT, type UserSummary } from "./userSummary";
 
 /** app_config.tip_limits (migration 0014). */
 export type TipLimits = {
@@ -62,7 +64,8 @@ export type TipView = TipPayload & {
   kind: "tip";
   body: string;
   createdAt: Date;
-  author: { handle: string; displayName: string; avatarUrl: string | null; accountLevel: number };
+  /** Tóm tắt dùng chung (có `isFounding` — D84) + cấp tài khoản. */
+  author: UserSummary & { accountLevel: number };
   skill: { id: string; slug: string; name: string; category: { slug: string; name: string }; rarity: Rarity };
   likeCount: number;
   commentCount: number;
@@ -91,7 +94,7 @@ export const tipSelect = {
   mediaKind: true,
   mediaKey: true,
   posterKey: true,
-  author: { select: { handle: true, displayName: true, avatarUrl: true, accountLevel: true } },
+  author: { select: { ...USER_SUMMARY_SELECT, accountLevel: true } },
   skill: { select: { id: true, slug: true, name: true, holderCount: true, category: { select: { slug: true, name: true } } } },
   skillLevel: { select: { id: true, level: true, title: true } },
 } satisfies Prisma.PostSelect;
@@ -341,6 +344,7 @@ export async function createTip(
       props: { media: p.media?.kind ?? "none", steps: text.steps?.length ?? 0, milestone: skillLevelId !== null },
       now,
     });
+    await recordWeeklyAction(tx, { userId: p.userId, now }); // D95: tuần này có luyện
     return { tipId: post.id };
   });
 }

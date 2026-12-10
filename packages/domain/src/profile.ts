@@ -7,6 +7,7 @@ import { DomainError } from "./errors";
 import { loadLevelIndex, userSkillProgressFields, type UserSkillProgressFields } from "./milestones";
 import { loadSkillProgress } from "./progress";
 import { loadSelfProgress } from "./selfChecks";
+import { getPublicRhythmWeeks } from "./rhythm";
 import { rarityOf, rarityRank, type Rarity } from "./rarity";
 import { xpProgress, type XpProgress } from "./xp";
 
@@ -75,6 +76,8 @@ export type Profile = {
   companion: CompanionView | null;
   /** Thẻ nhân vật (D102): chỉ số theo danh mục, nghề, hành trình — công khai cùng hồ sơ. */
   character: CharacterView;
+  /** Nhịp tuần (D95): số tuần có luyện trong nhịp hiện tại — phần công khai duy nhất của nhịp. Chi tiết: rhythm.me. */
+  rhythm: { currentWeeks: number };
 };
 
 /**
@@ -114,7 +117,7 @@ export async function loadVisibleProfileUser(db: Db, input: { handle?: string; u
 
 export async function getProfile(
   db: Db,
-  input: { handle?: string; userId?: string; viewerId?: string | null; featuredLimit?: number },
+  input: { handle?: string; userId?: string; viewerId?: string | null; featuredLimit?: number; now?: Date },
 ): Promise<Profile> {
   const { user, isMe, viewerIsEditor } = await loadVisibleProfileUser(db, input);
   const canSeePending = isMe || viewerIsEditor;
@@ -243,6 +246,7 @@ export async function getProfile(
     rulesAckAt: isMe ? user.rulesAckAt : null,
     companion,
     character,
+    rhythm: { currentWeeks: await getPublicRhythmWeeks(db, { userId: user.id, now: input.now }) },
   };
 }
 

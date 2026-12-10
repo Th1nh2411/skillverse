@@ -326,6 +326,14 @@ async function reset() {
     "skill_follows", "follows", "milestone_checks", "saves", "companions",
   ];
   for (const t of tables) await prisma.$executeRawUnsafe(`DELETE FROM ${t}`);
+  // D89–D92: tùy chọn thông báo, hộp thư đi email / push, thiết bị nhận push.
+  // D95–D97: nhịp tuần, buổi luyện, lời nhắc, tổng kết + mã chia sẻ.
+  for (const t of [
+    "push_outbox", "push_subscriptions", "email_outbox", "notification_prefs",
+    "practice_logs", "weekly_activity", "rhythm_nudges", "recap_shares", "recaps",
+  ]) {
+    await prisma.$executeRawUnsafe(`DELETE FROM ${t}`);
+  }
   await prisma.$executeRawUnsafe(`UPDATE user_skills SET last_proof_id = NULL`);
   await prisma.$executeRawUnsafe(`DELETE FROM proofs`);
   await prisma.$executeRawUnsafe(`DELETE FROM user_skills`);
@@ -752,6 +760,58 @@ async function main() {
   await prisma.$executeRawUnsafe(
     `UPDATE posts p SET save_count = (SELECT COUNT(*) FROM saves s WHERE s.target_type = 'post' AND s.target_id = p.id)`,
   );
+
+  // D95: nhịp tuần "Tuần này có luyện". Mọi người: điền weekly_activity từ dữ liệu vừa seed (cùng câu với migration 0017).
+  // minhhoang có nhịp cố định để xem thử: 5 tuần có luyện trong 6 tuần gần nhất, tuần −3 là "tuần nghỉ" (được tha),
+  // tuần này CHƯA luyện (để thấy lời mời luyện và nhận lời nhắc cuối tuần) + vài buổi luyện có ghi chú riêng tư.
+  await prisma.$executeRaw`
+    INSERT INTO weekly_activity (user_id, iso_week_start, first_action_at, actions)
+    SELECT a.user_id, date_trunc('week', a.at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, MIN(a.at), COUNT(*)
+    FROM (
+      SELECT user_id, created_at AS at FROM milestone_checks
+      UNION ALL
+      SELECT user_id, created_at FROM proofs WHERE status <> 'disputed'
+      UNION ALL
+      SELECT user_id, decided_at FROM proofs WHERE status = 'passed' AND decided_at IS NOT NULL
+      UNION ALL
+      SELECT author_id, created_at FROM posts WHERE kind = 'tip'
+    ) a
+    WHERE a.user_id <> ${mh}::uuid
+    GROUP BY 1, 2
+    ON CONFLICT DO NOTHING`;
+  const VN_OFFSET = 7 * 3600000;
+  const vnNow = new Date(now + VN_OFFSET);
+  const vnToday = Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate());
+  /** Thứ Hai đầu tuần hiện tại theo giờ Việt Nam (00:00 UTC của ngày đó — đúng dạng cột date). */
+  const thisMonday = vnToday - ((new Date(vnToday).getUTCDay() + 6) % 7) * 86400000;
+  // [tuần trước mấy tuần, thứ (0 = thứ Hai), giờ VN, kỹ năng, ghi chú]
+  const practice: Array<[number, number, number, string, string | null]> = [
+    [6, 1, 19, "lua-bang-que", "Que khô hơn hôm trước, 4 phút là có khói"],
+    [6, 5, 9, "tung-hung", null],
+    [5, 2, 20, "that-nut-day", "Bowline nhắm mắt được 3 lần liền"],
+    [4, 0, 18, "tung-hung", "3 bóng được 25 lần, tay trái còn chậm"],
+    [4, 3, 19, "lua-bang-que", null],
+    [4, 6, 8, "tim-nguon-nuoc", "Đi dọc suối, thấy 2 chỗ nước đọng"],
+    // tuần −3: không luyện → "tuần nghỉ"
+    [2, 2, 21, "that-nut-day", null],
+    [2, 5, 10, "lua-bang-que", "Thử bùi nhùi vỏ dừa, bén nhanh hơn hẳn"],
+    [1, 4, 19, "tung-hung", "Bắt đầu tập 4 bóng, mới được 6 lần"],
+  ];
+  const mhWeeks = new Map<number, Date[]>();
+  for (const [back, dow, hour, slug, note] of practice) {
+    const weekStart = thisMonday - back * 7 * 86400000;
+    const at = new Date(weekStart + dow * 86400000 + hour * 3600000 - VN_OFFSET);
+    await prisma.practiceLog.create({ data: { userId: mh, skillId: skills.get(slug)!.id, note, createdAt: at } });
+    mhWeeks.set(weekStart, [...(mhWeeks.get(weekStart) ?? []), at]);
+  }
+  await prisma.weeklyActivity.createMany({
+    data: [...mhWeeks].map(([weekStart, ats]) => ({
+      userId: mh,
+      isoWeekStart: new Date(weekStart),
+      firstActionAt: new Date(Math.min(...ats.map((d) => d.getTime()))),
+      actions: ats.length,
+    })),
+  });
 
   console.log(
     `Seed xong: ${SKILLS.length} kỹ năng, ${USERS.length} người dùng, ${TIPS.length} mẹo nhanh. Đăng nhập dev bằng handle, vd. "minhhoang", "bientap", "nguoimoi".`,

@@ -110,12 +110,16 @@ export async function getHomeFeed(
   ]);
   const authorIds = [p.userId, ...followees.map((f) => f.followeeId)];
   const skillIds = skills.map((s) => s.skillId);
+  // Mẹo của kỹ năng đã ngừng / lưu trữ không hiển thị (cùng điều kiện với `visibleTip` và feed công khai).
+  const tipSkillActive: Prisma.PostWhereInput = { OR: [{ kind: { not: "tip" } }, { skill: { status: "active" } }] };
   const followedWhere: Prisma.PostWhereInput = {
     ...visible,
+    AND: [tipSkillActive],
     OR: [{ authorId: { in: authorIds } }, ...(skillIds.length ? [{ skillId: { in: skillIds } }] : [])],
   };
   const popularWhere: Prisma.PostWhereInput = {
     ...visible,
+    AND: [tipSkillActive],
     authorId: { notIn: authorIds },
     OR: [{ skillId: null }, { skillId: { notIn: skillIds } }],
   };

@@ -13,6 +13,7 @@ import { DomainError } from "./errors";
 import { applyReputation, awardXp } from "./ledger";
 import { levelUpPostBody, loadLevelTitles, milestoneLabel } from "./milestones";
 import { rarityOf } from "./rarity";
+import { recordWeeklyAction } from "./rhythm";
 import { ensurePracticing } from "./selfChecks";
 
 const HOUR_MS = 3_600_000;
@@ -189,6 +190,8 @@ export async function submitProof(db: Db, p: SubmitProofParams): Promise<SubmitP
     });
 
     await recordEvent(tx, { name: "proof_submit", userId: p.userId, props: { targetLevel: p.targetLevel, duplicate }, now });
+    // D95: nộp bằng chứng là "có luyện" tuần này (video trùng hash không tính).
+    if (!duplicate) await recordWeeklyAction(tx, { userId: p.userId, now });
     // D85: đo "tỷ lệ gửi lại sau khi chưa đạt" — đã từng trượt đúng mốc này rồi nộp lại.
     const failedBefore = await tx.proof.count({
       where: { userId: p.userId, skillId: skill.id, targetLevel: p.targetLevel, status: "failed", id: { not: proof.id } },
@@ -544,6 +547,8 @@ export async function finalizeProof(
       refId: proof.id,
       now,
     });
+    // D95: mốc được xác thực là "có luyện" của tuần chốt kết quả.
+    await recordWeeklyAction(tx, { userId: proof.userId, now });
 
     // Huy hiệu
     const badgeSlugs: string[] = [];

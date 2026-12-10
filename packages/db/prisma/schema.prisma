@@ -312,6 +312,8 @@ model Post {
   /// Cache của saves (target_type = post), cập nhật cùng transaction.
   saveCount    Int        @default(0) @map("save_count")
   editedAt     DateTime?  @map("edited_at") @db.Timestamptz(6)
+  /// D98: ảnh / clip của mẹo đã ẩn bị xóa khỏi kho lúc nào (hàng DB giữ nguyên).
+  mediaDeletedAt DateTime? @map("media_deleted_at") @db.Timestamptz(6)
   comments     Comment[]
   author       User       @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   proof        Proof?     @relation(fields: [proofId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -611,6 +613,7 @@ model Skill {
   createdByUser         User?         @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   userSkills            UserSkill[]
   xpLedger              XpLedger[]
+  practiceLogs          PracticeLog[]
 
   @@map("skills")
 }
@@ -729,6 +732,11 @@ model User {
   saves               Save[]
   events              Event[]
   xpLedger            XpLedger[]
+  practiceLogs        PracticeLog[]
+  weeklyActivity      WeeklyActivity[]
+  rhythmNudges        RhythmNudge[]
+  recaps              Recap[]
+  recapShares         RecapShare[]
 
   @@map("users")
 }
@@ -988,18 +996,6 @@ model AuthEmailCode {
   @@map("auth_email_codes")
 }
 
-/// D101: bạn đồng hành (lớp trò chơi nhẹ). species ∈ COMPANION_SPECIES (CHECK trong SQL 0018). Giai đoạn / tâm trạng /
-/// phụ kiện đều suy ra, không lưu. Không khai quan hệ Prisma — FK nằm trong SQL.
-model Companion {
-  userId    String   @id @map("user_id") @db.Uuid
-  species   String
-  name      String?
-  chosenAt  DateTime @default(now()) @map("chosen_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-
-  @@map("companions")
-}
-
 /// D89: tùy chọn nhận thông báo (không có hàng = mặc định). Không khai quan hệ Prisma — FK nằm trong SQL (0016).
 model NotificationPrefs {
   userId        String   @id @map("user_id") @db.Uuid
@@ -1068,4 +1064,81 @@ model PushOutbox {
   @@index([sendAfter], map: "idx_push_outbox_pending", where: raw("(status = 'pending'::text)"))
   @@index([userId, sentAt], map: "idx_push_outbox_user_sent", where: raw("(status = 'sent'::text)"))
   @@map("push_outbox")
+}
+
+/// D95: ghi nhanh buổi luyện. `note` riêng tư. Mỗi người / kỹ năng / ngày (giờ VN) một dòng (unique index biểu thức trong SQL).
+model PracticeLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  skillId   String   @map("skill_id") @db.Uuid
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  skill     Skill    @relation(fields: [skillId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_practice_logs_user_created")
+  @@map("practice_logs")
+}
+
+/// D95: tuần (thứ Hai, giờ VN) có luyện. Chỉ INSERT / tăng `actions` cùng transaction với hành động.
+model WeeklyActivity {
+  userId        String   @map("user_id") @db.Uuid
+  isoWeekStart  DateTime @map("iso_week_start") @db.Date
+  firstActionAt DateTime @default(now()) @map("first_action_at") @db.Timestamptz(6)
+  actions       Int      @default(1)
+  user          User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([userId, isoWeekStart])
+  @@index([isoWeekStart], map: "idx_weekly_activity_week")
+  @@map("weekly_activity")
+}
+
+/// D96: lời nhắc nhịp tuần đã gửi — tối đa một lần mỗi người mỗi tuần.
+model RhythmNudge {
+  userId       String   @map("user_id") @db.Uuid
+  isoWeekStart DateTime @map("iso_week_start") @db.Date
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user         User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([userId, isoWeekStart])
+  @@map("rhythm_nudges")
+}
+
+/// D97: tổng kết tháng (month 1..12) / năm (month = 0) đã khép. `notifiedAt` = cron đã xử lý.
+model Recap {
+  userId     String    @map("user_id") @db.Uuid
+  year       Int
+  month      Int
+  data       Json
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  notifiedAt DateTime? @map("notified_at") @db.Timestamptz(6)
+  user       User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([userId, year, month])
+  @@map("recaps")
+}
+
+/// D97: mã chia sẻ thẻ tổng kết, thu hồi được (unique một mã hiệu lực mỗi kỳ — partial index trong SQL).
+model RecapShare {
+  token     String    @id
+  userId    String    @map("user_id") @db.Uuid
+  year      Int
+  month     Int
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("recap_shares")
+}
+
+/// D101: bạn đồng hành (lớp trò chơi nhẹ). species ∈ COMPANION_SPECIES (CHECK trong SQL 0018). Giai đoạn / tâm trạng /
+/// phụ kiện đều suy ra, không lưu. Không khai quan hệ Prisma — FK nằm trong SQL.
+model Companion {
+  userId    String   @id @map("user_id") @db.Uuid
+  species   String
+  name      String?
+  chosenAt  DateTime @default(now()) @map("chosen_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("companions")
 }

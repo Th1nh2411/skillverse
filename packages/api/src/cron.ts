@@ -12,7 +12,9 @@ import {
   getCronDue,
   InlineJobRunner,
   listProofMediaToClean,
+  listTipMediaToClean,
   markProofMediaDeleted,
+  markTipMediaDeleted,
   runEmailCycle,
   type EmailContext,
   type EmailSender,
@@ -48,6 +50,9 @@ export const CRON_JOBS: JobName[] = [
   "weeklyReputationRecovery",
   "cleanupTransient",
   "cleanupProofMedia",
+  "cleanupTipMedia",
+  "rhythmNudge",
+  "recapReady",
   // D90–D92: kênh gọi lại chạy SAU CÙNG để thông báo do các tác vụ trên vừa tạo được gửi ngay trong lượt này.
   "emailOutbox",
   "pushOutbox",
@@ -82,6 +87,31 @@ export async function cleanupProofMedia(
   return { deleted: marked, failed };
 }
 
+/**
+ * D98: xóa khỏi kho ảnh / clip / ảnh bìa (`tips/img|clip|poster/…`) của mẹo đã ẩn quá `media_cleanup.retain_days` ngày;
+ * hàng DB giữ nguyên, chỉ ghi `posts.media_deleted_at`. Cùng nguyên tắc với `cleanupProofMedia`: xóa trước, đánh dấu
+ * sau (mẹo chỉ được đánh dấu khi MỌI file của nó đã xóa xong), xóa object không tồn tại là thành công nên chạy lại an toàn.
+ */
+export async function cleanupTipMedia(
+  db: PrismaClient,
+  storage: Pick<Storage, "delete">,
+  p: { now?: Date; limit?: number } = {},
+): Promise<{ deleted: number; failed: number }> {
+  const items = await listTipMediaToClean(db, p);
+  const done: string[] = [];
+  let failed = 0;
+  for (const it of items) {
+    try {
+      for (const key of it.keys) await storage.delete(key);
+      done.push(it.postId);
+    } catch {
+      failed += 1;
+    }
+  }
+  const { marked } = await markTipMediaDeleted(db, { postIds: done, now: p.now });
+  return { deleted: marked, failed };
+}
+
 export type CronReport = Partial<Record<JobName, { ok: boolean; skipped?: boolean; result?: unknown; error?: string }>>;
 
 export type RunCronOptions = {
@@ -108,6 +138,7 @@ export async function runCron(db: PrismaClient, opts: RunCronOptions = {}): Prom
   const handlers = opts.handlers ?? {
     ...createDomainJobHandlers(db),
     cleanupProofMedia: () => cleanupProofMedia(db, opts.storage ?? { delete: (key) => getStorage().delete(key) }),
+    cleanupTipMedia: () => cleanupTipMedia(db, opts.storage ?? { delete: (key) => getStorage().delete(key) }),
     emailOutbox: async () =>
       opts.email
         ? runEmailCycle(db, { send: opts.email.send, ctx: opts.email.ctx ?? { baseUrl: appBaseUrl(), unsubscribeUrl } })

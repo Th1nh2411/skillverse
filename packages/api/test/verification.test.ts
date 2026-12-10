@@ -223,6 +223,7 @@ describe("cron", () => {
     const all = [...CRON_JOBS].sort();
     expect(all).toEqual([
       "cleanupProofMedia",
+      "cleanupTipMedia",
       "cleanupTransient",
       "closeDuels",
       "closeExpiredProposals",
@@ -230,11 +231,15 @@ describe("cron", () => {
       "expireStaleProofs",
       "pushOutbox",
       "reassignExpiredReviews",
+      "recapReady",
+      "rhythmNudge",
       "topUpReviewers",
       "weeklyReputationRecovery",
     ]);
     // Trạng thái sạch: không có việc → mọi tác vụ skipped, không handler nào chạy.
     await db.rateLimit.deleteMany();
+    // Nhịp tuần / tổng kết tính hạn theo lịch (thứ Bảy, đầu tháng): bỏ dữ liệu tuần để test không phụ thuộc ngày chạy.
+    await db.weeklyActivity.deleteMany();
     const ran: string[] = [];
     const spy = Object.fromEntries(CRON_JOBS.map((n) => [n, async () => void ran.push(n)]));
     const idle = await runCron(db, { handlers: spy });

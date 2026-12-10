@@ -89,6 +89,12 @@ export type WeeklyMetrics = {
    * 7 ngày đầu. `rate` null khi không có đăng ký.
    */
   firstWeekReaction: { count: number; rate: number | null };
+  /**
+   * Giữ chân người dùng HIỆN TẠI (chỉ số định hướng Giai đoạn 3): trong số người hoạt động ở tuần TRƯỚC
+   * (`activeLastWeek`), bao nhiêu người quay lại tuần này (`returned`). `rate` null khi tuần trước không có ai.
+   * Tuần đang chạy vẫn tính — số tăng dần tới hết tuần.
+   */
+  currentUserRetention: { activeLastWeek: number; returned: number; rate: number | null };
 };
 
 export type Metrics = {
@@ -191,6 +197,27 @@ export async function getMetrics(db: Db, p: { weeks?: number; now?: Date } = {})
                 AND e.created_at < c.created_at + interval '7 days')) AS reacted
     FROM cohort c GROUP BY 1`;
 
+  /** Cùng định nghĩa "hoạt động" với nhóm đăng ký ở trên, lùi thêm một tuần để tuần đầu tiên có tuần trước. */
+  const fromPrev = new Date(from.getTime() - 7 * DAY_MS);
+  const returnRows = await db.$queryRaw<{ week: Date; active: bigint; returned: bigint }[]>`
+    WITH act AS (
+      SELECT user_id, date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS week
+        FROM events WHERE user_id IS NOT NULL AND created_at >= ${fromPrev} AND name <> ALL(${passive}::text[])
+      UNION
+      SELECT user_id, date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+        FROM milestone_checks WHERE created_at >= ${fromPrev}
+      UNION
+      SELECT user_id, date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+        FROM proofs WHERE created_at >= ${fromPrev}
+      UNION
+      SELECT reviewer_id, date_trunc('week', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+        FROM reviews WHERE created_at >= ${fromPrev}
+    )
+    SELECT a.week,
+      COUNT(*) AS active,
+      COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM act b WHERE b.user_id = a.user_id AND b.week = a.week + 7)) AS returned
+    FROM act a GROUP BY 1`;
+
   const out: WeeklyMetrics[] = [];
   for (let i = 0; i < weeks; i++) {
     const start = new Date(firstWeek.getTime() + i * 7 * DAY_MS);
@@ -221,6 +248,10 @@ export async function getMetrics(db: Db, p: { weeks?: number; now?: Date } = {})
     const reached = (offsetWeeks: number) => start.getTime() + offsetWeeks * 7 * DAY_MS <= currentWeek.getTime();
     const w1 = reached(1) ? Number(c?.w1 ?? 0) : null;
     const w4 = reached(4) ? Number(c?.w4 ?? 0) : null;
+    const prevKey = ymd(new Date(start.getTime() - 7 * DAY_MS));
+    const ret = returnRows.find((r) => ymd(r.week) === prevKey);
+    const activeLastWeek = Number(ret?.active ?? 0);
+    const returned = Number(ret?.returned ?? 0);
     out.push({
       weekStart: key,
       isoWeek: isoWeekLabel(start),
@@ -232,6 +263,7 @@ export async function getMetrics(db: Db, p: { weeks?: number; now?: Date } = {})
       logins: [...methods.values()].sort((a, b) => a.method.localeCompare(b.method)),
       delivery: { emailSent: byKind("email_sent"), emailUnsubscribes: byKind("email_unsubscribe"), pushSent: delivered("push_sent") },
       firstWeekReaction: { count: Number(c?.reacted ?? 0), rate: rate(Number(c?.reacted ?? 0), signups) },
+      currentUserRetention: { activeLastWeek, returned, rate: rate(returned, activeLastWeek) },
     });
   }
   return { generatedAt: now, timezone: "Asia/Ho_Chi_Minh", activationHours, weeks: out };

@@ -63,7 +63,7 @@ export {
   verifyUploadedTipMedia,
   type SignedTipMedia,
 } from "./tipMedia";
-export { runCron, cronIdle, cleanupProofMedia, verifyCronSecret, CRON_JOBS, type CronReport, type RunCronOptions } from "./cron";
+export { runCron, cronIdle, cleanupProofMedia, cleanupTipMedia, verifyCronSecret, CRON_JOBS, type CronReport, type RunCronOptions } from "./cron";
 export { PublicReadLimiter, publicReadLimiter, type PublicReadDecision } from "./publicRateLimit";
 export { createWebPushSender, flushPushNow, getPushSender, shouldFlushPushAfter, vapidFromEnv, type VapidConfig } from "./push";
 export { appBaseUrl, signUnsubscribeToken, unsubscribeUrl, verifyUnsubscribeToken } from "./unsubscribe";

@@ -24,6 +24,7 @@ export * from "./growth";
 export * from "./community";
 export * from "./tips";
 export * from "./notify";
+export * from "./retention";
 export * from "./gameLayer";
 
 export { z };

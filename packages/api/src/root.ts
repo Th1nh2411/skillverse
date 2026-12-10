@@ -24,6 +24,7 @@ import { tipRouter } from "./routers/tip";
 import { communityRouter } from "./routers/community";
 import { pushRouter } from "./routers/push";
 import { characterRouter, companionRouter } from "./routers/gameLayer";
+import { practiceRouter, recapRouter, rhythmRouter } from "./routers/retention";
 
 export const appRouter = router({
   health: publicProcedure.query(() => ({ ok: true as const })),
@@ -58,6 +59,9 @@ export const appRouter = router({
   push: pushRouter,
   companion: companionRouter,
   character: characterRouter,
+  rhythm: rhythmRouter,
+  practice: practiceRouter,
+  recap: recapRouter,
 });
 
 export type AppRouter = typeof appRouter;
