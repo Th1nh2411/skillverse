@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react";
 
 const cls =
-  "inline-flex size-11 shrink-0 items-center justify-center rounded-[12px] text-text transition-colors hover:bg-surface-2 active:bg-surface-3";
+  "pressable inline-flex size-11 shrink-0 items-center justify-center rounded-ctl text-text hover:bg-surface-2 active:bg-surface-3";
 
 type Props = {
   /** Bắt buộc: nút chỉ có icon phải có nhãn cho trình đọc màn hình. */

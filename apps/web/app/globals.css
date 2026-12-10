@@ -1,13 +1,46 @@
 @import "tailwindcss";
 
 /*
- * Design tokens SkillVerse — "sổ tay thực địa, rừng đêm".
- * Vai trò màu theo docs/PRODUCT_BRIEF.md; nền là dải xanh rêu rất đậm, bề mặt sáng dần theo độ cao.
- * Mọi cặp chữ/nền dưới đây đạt WCAG AA (≥ 4.5:1), kể cả `muted` trên `surface-3`.
+ * Design tokens SkillVerse — "sổ tay thực địa": giấy sổ tay (sáng) / rừng đêm (tối), mực rêu, MỘT điểm nhấn là huy hiệu thêu.
+ * Xem docs/THEME-REVIEW.md cho vai trò từng token và tỉ lệ tương phản.
+ * - Chữ trên mọi bề mặt ≥ 4.5:1 (kể cả `muted` trên `surface-3`, `faint` trên `surface`).
+ * - Viền của ô nhập / trạng thái (`border-strong`) ≥ 3:1 trên bg, surface, surface-2. `border` chỉ để chia khối (trang trí).
+ * - `accent` = chữ / đường / chấm hổ phách (đủ tương phản làm chữ). `honey` = NỀN hổ phách của hành động chính và dấu
+ *   "đã xác nhận", luôn đi với mực `on-honey` (cùng một màu mật ong ở cả hai giao diện, như chỉ thêu trên huy hiệu).
  */
 @theme {
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bitter), var(--font-be-vietnam), ui-serif, Georgia, serif;
+
+  /* Thang chữ: 5 cỡ nội dung + 3 cỡ tiêu đề. Dòng cao đủ cho dấu chồng tiếng Việt (ễ, ặ, ữ). */
+  --text-caption: 0.75rem; /* 12 — nhãn phụ nhỏ nhất, không dùng nhỏ hơn */
+  --text-caption--line-height: 1.4;
+  --text-meta: 0.8125rem; /* 13 — số liệu, thời gian, dòng phụ */
+  --text-meta--line-height: 1.45;
+  --text-sm: 0.875rem; /* 14 — mô tả, nút vừa */
+  --text-sm--line-height: 1.5;
+  --text-body: 0.9375rem; /* 15 — nội dung */
+  --text-body--line-height: 1.5;
+  --text-lead: 1.0625rem; /* 17 — tên mốc, tiêu đề khối */
+  --text-lead--line-height: 1.35;
+  --text-title: 1.375rem; /* 22 — tiêu đề phụ (Bitter) */
+  --text-title--line-height: 1.25;
+  --text-display: 1.75rem; /* 28 — tiêu đề màn (Bitter) */
+  --text-display--line-height: 1.2;
+  --text-hero: 2rem; /* 32 — chỉ trang chào và đăng nhập */
+  --text-hero--line-height: 1.18;
+
+  /* Bo góc: 4 bậc theo thứ bậc, không tùy hứng */
+  --radius-tag: 6px; /* nhãn nhỏ, chip chữ */
+  --radius-ctl: 12px; /* nút vừa, hàng bấm được, ô nhỏ */
+  --radius-btn: 14px; /* nút lớn và ô nhập cao 52px */
+  --radius-card: 16px; /* thẻ */
+  --radius-hero: 22px; /* dải tiêu đề, bottom sheet */
+
+  /* Chuyển động: chỉ đáp lại thao tác. Ra/vào dùng ease-out mạnh; sheet dùng đường cong ngăn kéo. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1);
 
   /* Độ cao: bg (đất rừng) → surface → surface-2 → surface-3 */
   --color-bg: #0e1611;
@@ -15,24 +48,38 @@
   --color-surface-2: #1e2b23;
   --color-surface-3: #27372d;
   --color-border: #33463a;
-  --color-border-strong: #4a5f50;
+  --color-border-strong: #6b8171; /* 4.4:1 trên bg, 3.5:1 trên surface-2 */
   --color-nav: #0b120e;
 
   --color-text: #f1eee4;
   --color-muted: #a9b5a6; /* 5.9:1 trên surface-3 */
+  --color-faint: #8b9889; /* placeholder: 5.5:1 trên surface */
 
   --color-accent: #e9a23b;
-  --color-on-accent: #1a1406;
   --color-accent-soft: #2a2412;
   --color-accent-line: #5a4520;
+  --color-accent-ink: #d9c9a8;
+  /* Nền hổ phách của hành động chính + mực trên nó (8.5:1) */
+  --color-honey: #e9a23b;
+  --color-honey-hover: #f0ad4a;
+  --color-honey-press: #d8932f;
+  --color-honey-edge: #a96f17;
+  --color-on-honey: #1a1406;
+  /* Tên cũ, giữ để không vỡ chỗ nào còn dùng */
+  --color-on-accent: #1a1406;
+  --color-accent-hover: #f0ad4a;
+  --color-accent-press: #d8932f;
+
   --color-teal: #5cc2b0;
   --color-teal-soft: #16302b;
   --color-danger: #e8735a;
-  /* Trạng thái tương tác + chữ trên nền accent-soft */
-  --color-accent-hover: #f0ad4a;
-  --color-accent-press: #d8932f;
+  --color-danger-soft: #33201a;
   --color-surface-hover: #2f4236;
-  --color-accent-ink: #d9c9a8;
+  /* Nút phụ và lớp nổi (sheet): tối = bề mặt sáng hơn theo độ cao; sáng = giấy trắng hơn có viền */
+  --color-btn: #27372d;
+  --color-btn-hover: #2f4236;
+  --color-btn-line: #3d5245;
+  --color-sheet: #1e2b23;
   /* Đường mòn cây kỹ năng, thanh cấp kỹ năng (ngoài huy hiệu) */
   --color-trail: #e9e2cc;
 
@@ -42,8 +89,8 @@
   --color-thread-legendary: #e9a23b;
   --color-thread-legendary-2: #f6d89a;
 
-  --radius-card: 16px;
-  --radius-btn: 14px;
+  /* Bóng: chỉ cho lớp nổi (toast, sheet). Thẻ không có bóng. */
+  --shadow-float: 0 8px 28px rgb(0 0 0 / 0.45);
 }
 
 html {
@@ -53,46 +100,192 @@ html {
 
 /*
  * Giao diện sáng "giấy sổ tay": giấy xám xanh hơi ấm (không phải màu kem), mực xanh rêu đậm.
- * Bật bằng html[data-theme="light"] (cookie sv-theme, chọn trong Cài đặt). Mọi cặp chữ/nền ≥ 4.5:1.
+ * Bật bằng html[data-theme="light"] (cookie sv-theme, chọn trong Cài đặt).
  * Huy hiệu vải giữ nguyên màu vải và chỉ (vải tối, chỉ sáng) vì chúng là vật thể, không phải nền.
  */
 html[data-theme="light"] {
   color-scheme: light;
   --color-bg: #eceadf;
-  --color-surface: #f6f4ec;
-  --color-surface-2: #e3e0d3;
-  --color-surface-3: #d8d4c4;
-  --color-border: #c8c4b2;
-  --color-border-strong: #9d9a88;
-  --color-nav: #f6f4ec;
+  --color-surface: #f8f6ef;
+  --color-surface-2: #e2dfd2;
+  --color-surface-3: #d6d2c2;
+  --color-border: #c5c1ae;
+  --color-border-strong: #7d7a68; /* 3.5:1 trên bg, 3.1:1 trên surface-2 */
+  --color-nav: #f8f6ef;
 
   --color-text: #1c241e;
-  --color-muted: #4f5a51; /* 4.85:1 trên surface-3 */
+  --color-muted: #4d584f; /* 4.8:1 trên surface-3 */
+  --color-faint: #667067; /* 4.7:1 trên surface */
 
-  --color-accent: #8a4f08; /* 5.0:1 trên bg, chữ trắng trên nền accent 6.3:1 */
-  --color-on-accent: #fffaf0;
-  --color-accent-soft: #f2e3c6;
-  --color-accent-line: #d6b27a;
+  --color-accent: #8a4f08; /* chữ hổ phách: 5.4:1 trên bg */
+  --color-accent-soft: #f4e5c5;
+  --color-accent-line: #d1ab6e;
+  --color-accent-ink: #5f4211;
+  --color-honey: #f0a530; /* nền nút chính: mực on-honey 8.0:1 */
+  --color-honey-hover: #f5b247;
+  --color-honey-press: #dd9320;
+  --color-honey-edge: #a86a08; /* mép dưới nút: 3.6:1 trên bg, cho nút có đường biên rõ */
+  --color-on-honey: #2a1c02;
+  --color-on-accent: #2a1c02;
+  --color-accent-hover: #f5b247;
+  --color-accent-press: #dd9320;
+
   --color-teal: #19685c;
   --color-teal-soft: #d6e6df;
   --color-danger: #a63d27;
-  --color-accent-hover: #7a4506;
-  --color-accent-press: #6a3c05;
-  --color-surface-hover: #cdc9b8;
-  --color-accent-ink: #5f4211;
+  --color-danger-soft: #f3dcd4;
+  --color-surface-hover: #cbc7b6;
+  --color-btn: #f8f6ef;
+  --color-btn-hover: #efece1;
+  --color-btn-line: #a5a18d;
+  --color-sheet: #f8f6ef;
   --color-trail: #5d6656;
+
+  --shadow-float: 0 8px 24px rgb(46 42 24 / 0.18);
 }
 body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+/* Tiêu đề không để mồ côi một chữ ở dòng cuối */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+/* Bỏ độ trễ chạm 300ms / phóng to khi chạm đúp trên mọi thứ bấm được */
+a,
+button,
+summary,
+label,
+select,
+input,
+textarea,
+[role="button"],
+[role="tab"],
+[role="radio"],
+[role="switch"] {
+  touch-action: manipulation;
 }
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+/* Tiêu đề neo không chui dưới thanh dính */
+:target {
+  scroll-margin-top: 72px;
+}
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+@layer components {
+  /*
+   * Ô nhập dùng chung (input, textarea, select, hoặc <label> bọc ô nhập trong suốt).
+   * Viền `border-strong` (≥ 3:1), focus = viền hổ phách + quầng mềm. Chữ 16px để iOS không tự phóng to khi chạm.
+   */
+  .field {
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-btn);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 1rem;
+    line-height: 1.4;
+    transition:
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+  .field::placeholder,
+  .field ::placeholder {
+    color: var(--color-faint);
+    opacity: 1;
+  }
+  .field:focus,
+  .field:focus-within {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  .field:disabled {
+    opacity: 0.6;
+  }
+  .field input,
+  .field textarea {
+    font-size: 1rem;
+    outline: none;
+  }
+
+  /*
+   * Phản hồi khi nhấn: mọi thứ bấm được lún nhẹ (transform, 120ms). Không hiệu ứng hover di chuyển.
+   */
+  .pressable {
+    transition:
+      transform 120ms var(--ease-out),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      box-shadow 140ms ease;
+  }
+  .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+
+  /* Nút chính: nhãn mật ong có mép dưới đậm (như miếng nhãn dập nổi); nhấn thì mép lún xuống. */
+  .btn-honey {
+    background: var(--color-honey);
+    color: var(--color-on-honey);
+    box-shadow: inset 0 -2px 0 var(--color-honey-edge);
+  }
+  @media (hover: hover) {
+    .btn-honey:hover {
+      background: var(--color-honey-hover);
+    }
+  }
+  .btn-honey:active {
+    background: var(--color-honey-press);
+    box-shadow: inset 0 0 0 var(--color-honey-edge);
+  }
+  /* Tắt: bề mặt xám giấy + chữ muted (4.8:1), không dùng opacity làm nhạt màu hổ phách thành "nút phụ". */
+  .btn-honey:disabled,
+  .btn-honey[aria-disabled="true"] {
+    background: var(--color-surface-3);
+    color: var(--color-muted);
+    box-shadow: none;
+  }
+
+  /* Khối chờ tải: ánh sáng lướt nhẹ; đứng yên khi prefers-reduced-motion */
+  .skeleton {
+    border-radius: var(--radius-ctl);
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in srgb, var(--color-surface-3) 70%, transparent) 50%,
+        transparent 70%
+      )
+      var(--color-surface-2);
+    background-size: 220% 100%;
+    animation: skeleton-sweep 1.4s linear infinite;
+  }
+}
+@keyframes skeleton-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -121,10 +314,28 @@ body {
   }
 }
 .animate-sheet-in {
-  animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: sheet-in 320ms var(--ease-drawer);
 }
 .animate-fade-in {
-  animation: fade-in 180ms ease-out;
+  animation: fade-in 180ms var(--ease-out);
+}
+/* Nền mờ của sheet hiện dần cùng lúc sheet trượt lên */
+dialog[open]::backdrop {
+  animation: fade-in 220ms ease-out;
+}
+/* Toast: rơi nhẹ từ mép trên (cùng hướng nó biến mất) */
+.animate-toast-in {
+  animation: toast-in 260ms var(--ease-out);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 /* Lên cấp: mũi khâu chạy quanh viền huy hiệu, rồi số cấp hiện ra */
 .patch-sew {
@@ -270,4 +481,25 @@ body {
 .bg-dotgrid {
   background-image: radial-gradient(color-mix(in srgb, var(--color-border-strong) 70%, transparent) 1px, transparent 1.3px);
   background-size: 14px 14px;
+}
+
+/*
+ * Chốt chặn chung cho prefers-reduced-motion: mọi chuyển động còn sót (pulse, spin, transition transform) dừng lại.
+ * Các lớp riêng ở trên đã có trạng thái tĩnh tương ứng.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+  .animate-toast-in,
+  .skeleton,
+  .animate-pulse,
+  dialog[open]::backdrop {
+    animation: none !important;
+  }
+  .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
 }

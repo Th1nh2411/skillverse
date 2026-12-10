@@ -17,7 +17,7 @@ export function ProgressBar({
   label: string;
 }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
-  const fill = tone === "accent" ? "bg-accent" : tone === "teal" ? "bg-teal" : "bg-trail";
+  const fill = tone === "accent" ? "bg-honey" : tone === "teal" ? "bg-teal" : "bg-trail";
   const h = size === "sm" ? "h-[5px]" : "h-2";
   return (
     <div
@@ -26,7 +26,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
-      className={`${h} w-full overflow-hidden rounded-full bg-surface-3`}
+      className={`${h} w-full overflow-hidden rounded-full bg-surface-3 shadow-[inset_0_0_0_1px_var(--color-border)]`}
     >
       <div className={`${h} ${fill} rounded-full`} style={{ width: `${pct}%` }} />
     </div>
@@ -54,7 +54,7 @@ export function Avatar({
     <span
       aria-hidden
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold text-[#f1eee4] ${
-        ring ? "border-[3px] border-accent" : ""
+        ring ? "border-[3px] border-honey" : ""
       } ${className}`}
       style={{ width: size, height: size, background: bg, fontSize: Math.round(size * 0.36) }}
     >
@@ -78,9 +78,9 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-border px-6 py-8 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-card border border-dashed border-border-strong/70 px-6 py-9 text-center">
       {art ? <div className="text-muted">{art}</div> : Icon ? <Icon size={32} strokeWidth={1.8} className="text-muted" aria-hidden /> : null}
-      <p className="max-w-[28ch] text-[15px] font-semibold">{title}</p>
+      <p className="max-w-[28ch] text-body font-semibold text-pretty">{title}</p>
       {action}
     </div>
   );
@@ -88,18 +88,18 @@ export function EmptyState({
 
 /** Khối chờ tải, giữ bố cục ổn định. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-[12px] bg-surface-2 ${className}`} />;
+  return <div aria-hidden className={`skeleton ${className}`} />;
 }
 
 /** Lỗi tải dữ liệu: câu ngắn + nút thử lại. */
 export function QueryError({ onRetry, message = "Không tải được dữ liệu." }: { onRetry: () => void; message?: string }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3 py-2">
-      <p className="text-[15px] text-danger">{message}</p>
+      <p className="text-body text-danger">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex min-h-11 items-center rounded-[12px] bg-surface-3 px-4 text-[14px] font-semibold text-text hover:bg-surface-hover"
+        className="pressable inline-flex min-h-11 items-center rounded-ctl border border-btn-line bg-btn px-4 text-sm font-semibold text-text hover:bg-btn-hover"
       >
         Thử lại
       </button>

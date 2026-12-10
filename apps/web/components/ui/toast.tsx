@@ -33,8 +33,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
-            className={`animate-fade-in pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-[14px] border px-4 py-2.5 text-[14px] font-semibold shadow-[0_6px_20px_rgba(0,0,0,0.25)] ${
-              t.tone === "error" ? "border-danger/50 bg-surface-2 text-text" : "border-border bg-surface-2 text-text"
+            className={`animate-toast-in pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-btn border px-4 py-2.5 text-sm font-semibold leading-snug shadow-[var(--shadow-float)] ${
+              t.tone === "error" ? "border-danger/60 bg-surface text-text" : "border-border-strong/60 bg-surface text-text"
             }`}
           >
             {t.tone === "error" ? (
@@ -50,7 +50,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   dismiss(t.id);
                   t.action!.onClick();
                 }}
-                className="-my-2 -mr-2 ml-1 inline-flex min-h-11 shrink-0 items-center rounded-[10px] px-3 font-bold text-accent hover:bg-surface-3"
+                className="pressable -my-2 -mr-2 ml-1 inline-flex min-h-11 shrink-0 items-center rounded-ctl px-3 font-bold text-accent hover:bg-surface-2"
               >
                 {t.action.label}
               </button>

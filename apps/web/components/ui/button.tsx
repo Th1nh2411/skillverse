@@ -4,20 +4,30 @@ import type { ComponentProps, ReactNode } from "react";
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "lg" | "md" | "sm";
 
+/**
+ * Nút dùng chung. Thứ bậc:
+ * - primary: nhãn mật ong có mép dưới (`.btn-honey`) — MỖI MÀN MỘT NÚT. Khi tắt chuyển hẳn sang xám giấy (không mờ dần).
+ * - secondary: giấy có viền rõ — hành động phụ đi kèm.
+ * - ghost: chỉ chữ — lối thoát ("Để sau", "Xem thêm").
+ * - danger: viền đỏ cam — thao tác không hoàn tác được.
+ * Mọi nút lún nhẹ khi nhấn (`.pressable`), focus bàn phím dùng vòng hổ phách chung trong globals.css.
+ */
 const base =
-  "inline-flex select-none items-center justify-center gap-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "pressable inline-flex select-none items-center justify-center gap-2 font-semibold leading-tight disabled:cursor-not-allowed aria-disabled:pointer-events-none";
+
+const dim = "disabled:opacity-55 aria-disabled:opacity-55";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent font-bold hover:bg-accent-hover active:bg-accent-press",
-  secondary: "bg-surface-3 text-text hover:bg-surface-hover active:bg-surface-2",
-  ghost: "text-text hover:bg-surface-2 active:bg-surface-3",
-  danger: "bg-transparent text-danger border border-danger/50 hover:bg-danger/10",
+  primary: "btn-honey font-bold",
+  secondary: `border border-btn-line bg-btn text-text hover:bg-btn-hover active:bg-btn-hover ${dim}`,
+  ghost: `text-text hover:bg-surface-2 active:bg-surface-3 ${dim}`,
+  danger: `border border-danger/60 bg-transparent text-danger hover:bg-danger-soft active:bg-danger-soft ${dim}`,
 };
 
 const sizes: Record<Size, string> = {
-  lg: "min-h-[52px] px-5 text-[15px] rounded-[var(--radius-btn)]",
-  md: "min-h-11 px-4 text-sm rounded-[12px]",
-  sm: "min-h-11 px-3 text-[13px] rounded-[10px]",
+  lg: "min-h-[52px] px-5 text-body rounded-btn",
+  md: "min-h-11 px-4 text-sm rounded-ctl",
+  sm: "min-h-11 px-3 text-meta rounded-ctl",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "lg", extra = "") {

@@ -50,14 +50,14 @@ export function MilestoneBar({
             <span
               key={i}
               className={`h-[6px] flex-1 rounded-full ${
-                done ? (solid ? "bg-trail" : "bg-hatch") : next ? "border border-dashed border-accent" : "bg-surface-3"
+                done ? (solid ? "bg-trail" : "bg-hatch") : next ? "border border-dashed border-accent" : "bg-surface-3 shadow-[inset_0_0_0_1px_var(--color-border)]"
               }`}
             />
           );
         })}
       </div>
       {showCount ? (
-        <span aria-hidden className="tabular shrink-0 text-[13px] font-semibold text-muted">
+        <span aria-hidden className="tabular shrink-0 text-meta font-semibold text-muted">
           {value}/{n}
         </span>
       ) : null}
@@ -98,8 +98,8 @@ export function MilestonePatch({
       <LevelPatch categorySlug={categorySlug} rarity={rarity} icon={icon} size={size} stitch={stitch} />
       <span
         aria-hidden
-        className={`${stitch ? "patch-ribbon" : ""} relative max-w-[min(15rem,90vw)] -rotate-2 rounded-[7px] text-center font-bold leading-tight shadow-[0_2px_0_rgba(0,0,0,0.25)] ${
-          small ? "-mt-3 px-2.5 py-1 text-[11px]" : "-mt-5 px-4 py-1.5 text-[14px]"
+        className={`${stitch ? "patch-ribbon" : ""} relative max-w-[min(15rem,90vw)] -rotate-2 rounded-tag text-center font-bold leading-tight shadow-[0_2px_0_rgba(0,0,0,0.25)] ${
+          small ? "-mt-3 px-2.5 py-1 text-caption" : "-mt-5 px-4 py-1.5 text-sm"
         }`}
         style={{
           background: patchFabric(categorySlug),
