@@ -2,7 +2,7 @@
  * Header bảo mật cho mọi response (dùng trong `headers()` của next.config.ts — không import gì
  * để next.config nạp được). CSP "vừa đủ":
  * - script/style 'unsafe-inline' vì App Router chèn script inline (không dùng nonce để giữ trang tĩnh được);
- * - kho video (MinIO/R2) cho upload presigned PUT (connect-src) và xem video presigned GET (media-src);
+ * - kho video (MinIO/R2) cho upload presigned PUT (connect-src), xem video presigned GET (media-src) và ảnh của mẹo (img-src);
  * - font tự host qua next/font (font-src 'self'), ảnh đại diện Google (googleusercontent);
  * - form-action gồm accounts.google.com vì Chrome áp form-action cho chuyển hướng sau POST đăng nhập;
  * - Google One Tap (Google Identity Services, D81): script + khung + gọi mạng + stylesheet từ accounts.google.com/gsi/.
@@ -32,7 +32,8 @@ export function buildCsp(env: Record<string, string | undefined> = process.env):
     "default-src": "'self'",
     "script-src": `'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${g("client")}`,
     "style-src": `'self' 'unsafe-inline'${g("style")}`,
-    "img-src": "'self' data: blob: https://*.googleusercontent.com",
+    // Ảnh và ảnh bìa clip của mẹo (D82) là URL GET đã ký từ kho private → cho phép origin của kho.
+    "img-src": `'self' data: blob: https://*.googleusercontent.com ${storage}`.trim(),
     "font-src": "'self' data:",
     "media-src": `'self' blob: ${storage}`.trim(),
     "connect-src": `'self' ${storage}`.trim() + g(),

@@ -300,7 +300,7 @@ function FeedbackField({
       </label>
       {hint ? <p className="-mt-1 text-meta text-muted">{hint}</p> : null}
       {presets.length > 0 ? (
-        <div role="group" aria-label={`Gợi ý: ${title}`} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={`Gợi ý: ${title}`} className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
           {presets.map((p) => {
             const on = value === p;
             return (
@@ -309,7 +309,7 @@ function FeedbackField({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange(on ? "" : p)}
-                className={`pressable inline-flex min-h-11 items-center rounded-full border px-3.5 text-left text-sm font-semibold leading-snug ${
+                className={`pressable inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-sm font-semibold ${
                   on ? "border-accent bg-accent-soft text-accent" : "border-btn-line bg-btn text-text hover:bg-btn-hover"
                 }`}
               >
@@ -323,6 +323,7 @@ function FeedbackField({
         ref={inputRef}
         id={id}
         name={id}
+        aria-label={title}
         rows={2}
         maxLength={200}
         autoComplete="off"

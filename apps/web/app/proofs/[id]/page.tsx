@@ -194,9 +194,11 @@ function StatusLine({ p }: { p: Status }) {
  * nhận xét thêm là dòng chữ thường. Sau khi "chưa đạt", mẹo đứng trước để người nộp biết thử lại thế nào.
  */
 function Feedback({ items, failed }: { items: NonNullable<Status["feedback"]>; failed: boolean }) {
-  const praise = items.map((f) => f.praise).filter((s): s is string => Boolean(s));
-  const tips = items.map((f) => f.tip).filter((s): s is string => Boolean(s));
-  const notes = items.map((f) => f.comment).filter((s): s is string => Boolean(s));
+  // Hai người duyệt chọn cùng một gợi ý có sẵn → chỉ hiện một lần.
+  const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((s): s is string => Boolean(s)))];
+  const praise = uniq(items.map((f) => f.praise));
+  const tips = uniq(items.map((f) => f.tip));
+  const notes = uniq(items.map((f) => f.comment));
   const tipList =
     tips.length > 0 ? (
       <ul aria-label="Mẹo từ người duyệt" className="flex flex-col gap-2">

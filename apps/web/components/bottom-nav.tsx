@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Compass, House, LogIn, Plus, User } from "lucide-react";
 import { useGate } from "@/components/gate";
+import { CreateButton } from "@/components/tips/create-button";
 import { loginHref } from "@/lib/safe-next";
 import { useTRPC } from "@/lib/trpc";
 
@@ -60,13 +61,8 @@ export function BottomNav() {
           if (it.primary) {
             return (
               <li key={it.href} className="flex justify-center">
-                <Link
-                  href={it.href}
-                  aria-label={it.label}
-                  className="pressable flex size-[50px] items-center justify-center rounded-card border border-btn-line bg-btn text-accent outline-[1.5px] outline-offset-[-5px] outline-dashed outline-accent-line hover:bg-btn-hover"
-                >
-                  <it.Icon size={24} strokeWidth={2.4} aria-hidden />
-                </Link>
+                {/* "+" mở sheet chọn Mẹo / Video (components/tips/create-button). */}
+                <CreateButton />
               </li>
             );
           }

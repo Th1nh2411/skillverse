@@ -314,6 +314,7 @@ export function TipComposer({ limits, skill, levels, initialLevelId, edit }: Pro
             ref={bodyRef}
             id={`${ids}-body`}
             name="body"
+            aria-label="Mẹo của bạn"
             rows={4}
             autoComplete="off"
             maxLength={limits.bodyMax}
@@ -334,7 +335,7 @@ export function TipComposer({ limits, skill, levels, initialLevelId, edit }: Pro
           ) : null}
         </div>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className={`${label} flex items-center gap-1.5 pb-1.5`}>
             <ListOrdered size={15} aria-hidden />
             Các bước

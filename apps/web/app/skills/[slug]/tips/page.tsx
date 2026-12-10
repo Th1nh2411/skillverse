@@ -38,9 +38,11 @@ export default async function SkillTipsPage({ params, searchParams }: Params) {
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback={`/skills/${d.slug}`} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Link href={`/skills/${d.slug}`} className="truncate text-meta font-semibold text-muted hover:text-text">
-            {d.name}
-          </Link>
+          <p className="truncate text-meta font-semibold text-muted">
+            <Link href={`/skills/${d.slug}`} className="hover:text-text hover:underline">
+              {d.name}
+            </Link>
+          </p>
           <h1 className="tabular flex items-center gap-2 font-display text-title font-extrabold">
             Mẹo
             <span className="inline-flex items-center gap-1 font-sans text-sm font-semibold text-accent">

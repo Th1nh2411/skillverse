@@ -1,7 +1,7 @@
 /**
  * Proxy (Next 16, Node runtime): kiểm tra lạc quan để điều hướng.
  *  - Khách (chưa đăng nhập) xem được các màn công khai: trang chủ, khám phá, cây và chi tiết kỹ năng,
- *    hồ sơ công khai, trang chia sẻ / thành tích. Mọi màn còn lại → /login?next=<đường dẫn đã lọc>.
+ *    hồ sơ công khai, trang mẹo, trang chia sẻ / thành tích. Mọi màn còn lại → /login?next=<đường dẫn đã lọc>.
  *  - Đã đăng nhập nhưng chưa onboarding → /onboarding (giữ `next`).
  *  - Đã đăng nhập mà vào /login → về `next` hoặc trang chính.
  * Quyền thật vẫn kiểm tra ở server (tRPC protectedProcedure).
@@ -16,9 +16,9 @@ const AUTH_PREFIXES = ["/login"];
 /** Mở cho mọi người, kể cả tài khoản chưa onboarding (liên kết chia sẻ phải luôn mở được). */
 const OPEN_PREFIXES = ["/share", "/level-up", "/recap/s"];
 /** Khách xem được. Mọi đường dẫn KHÔNG nằm trong danh sách này đều cần đăng nhập. */
-const GUEST_PREFIXES = ["/home", "/discover", "/skills", "/u"];
+const GUEST_PREFIXES = ["/home", "/discover", "/skills", "/u", "/tips"];
 /** Ngoại lệ bên trong vùng công khai: tạo nội dung thì cần tài khoản. */
-const GUEST_DENY = [/^\/skills\/propose(?:\/|$)/, /^\/skills\/[^/]+\/suggest(?:\/|$)/];
+const GUEST_DENY = [/^\/skills\/propose(?:\/|$)/, /^\/skills\/[^/]+\/suggest(?:\/|$)/, /^\/tips\/new(?:\/|$)/, /^\/tips\/[^/]+\/edit(?:\/|$)/];
 
 function matches(prefixes: string[], pathname: string): boolean {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
