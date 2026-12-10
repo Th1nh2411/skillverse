@@ -1,15 +1,21 @@
 "use client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import { useState } from "react";
 import type { AppRouter } from "@skillverse/api";
 import { TRPCProvider } from "@/lib/trpc";
 import { ToastProvider } from "@/components/ui/toast";
+import { GateProvider, reportAgeError, type Viewer } from "@/components/gate";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, viewer }: { children: React.ReactNode; viewer: Viewer }) {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+        // Lỗi tuổi (AGE_REQUIRED / AGE_RESTRICTED) của MỌI thao tác tạo nội dung → sheet tại chỗ trong GateProvider.
+        mutationCache: new MutationCache({ onError: (e) => reportAgeError(e) }),
+      }),
   );
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
@@ -19,7 +25,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <GateProvider viewer={viewer}>{children}</GateProvider>
+        </ToastProvider>
       </TRPCProvider>
     </QueryClientProvider>
   );

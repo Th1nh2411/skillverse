@@ -4,6 +4,8 @@ import { SwRegister } from "@/components/sw-register";
 import { THEME_COLOR, THEME_COOKIE, themeFrom } from "@/lib/theme";
 import { Be_Vietnam_Pro, Bitter } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { getViewer } from "@/lib/server/trpc";
+import { googleClientId, googleEnabled } from "@/auth";
 import "./globals.css";
 
 const beVietnam = Be_Vietnam_Pro({
@@ -37,10 +39,19 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = themeFrom((await cookies()).get(THEME_COOKIE)?.value);
+  const user = await getViewer().catch(() => null);
+  const viewer = {
+    signedIn: Boolean(user),
+    onboarded: Boolean(user?.onboarded),
+    ageBand: user?.ageBand ?? null,
+    // Client id công khai của Google Identity Services (One Tap); null → không nạp script nào của Google.
+    googleClientId,
+    googleEnabled,
+  };
   return (
     <html lang="vi" data-theme={theme} className={`${beVietnam.variable} ${bitter.variable}`}>
       <body className="min-h-dvh">
-        <Providers>{children}</Providers>
+        <Providers viewer={viewer}>{children}</Providers>
         <SwRegister />
       </body>
     </html>
