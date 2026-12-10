@@ -28,7 +28,7 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-32">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/profile" />
-        <span className="flex-1 text-[14px] font-semibold text-muted">Video của bạn</span>
+        <span className="flex-1 text-sm font-semibold text-muted">Video của bạn</span>
         <SaveButton targetType="proof" targetId={p.proofId} saved={p.saved} />
       </header>
 
@@ -42,8 +42,8 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
           label={p.skill.name}
         />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-[14px] text-muted">{p.skill.name}</p>
-          <h1 className="font-display text-[24px] font-extrabold leading-tight">
+          <p className="truncate text-sm text-muted">{p.skill.name}</p>
+          <h1 className="font-display text-title font-extrabold leading-tight">
             <span className="sr-only">Mốc </span>
             {milestone}
           </h1>
@@ -52,7 +52,7 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
       </section>
 
       {p.video ? (
-        <div className="mx-5 mt-5 overflow-hidden rounded-[var(--radius-card)] bg-black">
+        <div className="mx-5 mt-5 overflow-hidden rounded-card bg-black">
           <video src={p.video.url} controls playsInline preload="metadata" className="aspect-video w-full object-contain" />
         </div>
       ) : null}
@@ -61,7 +61,7 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
 
       {p.criteria && p.criteria.length > 0 ? (
         <section aria-labelledby="crit" className="mx-5 mt-6 flex flex-col">
-          <h2 id="crit" className="pb-1 text-[15px] font-bold">
+          <h2 id="crit" className="pb-1 text-body font-bold">
             Kết quả chấm
           </h2>
           <ul className="flex flex-col">
@@ -74,9 +74,9 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
                   ) : (
                     <CircleX size={20} className="shrink-0 text-danger" aria-label="Chưa đạt" />
                   )}
-                  <span className="flex-1 text-[14px] leading-snug">{c.text}</span>
+                  <span className="flex-1 text-sm leading-snug">{c.text}</span>
                   <span
-                    className="tabular shrink-0 text-[13px] font-semibold text-muted"
+                    className="tabular shrink-0 text-meta font-semibold text-muted"
                     aria-label={`${c.metCount} trên ${c.metCount + c.notMetCount} người chấm đạt`}
                   >
                     {c.metCount}/{c.metCount + c.notMetCount}
@@ -90,13 +90,13 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
 
       {p.comments && p.comments.length > 0 ? (
         <section aria-labelledby="notes" className="mx-5 mt-5 flex flex-col gap-2">
-          <h2 id="notes" className="flex items-center gap-2 text-[15px] font-bold">
+          <h2 id="notes" className="flex items-center gap-2 text-body font-bold">
             <MessageSquareText size={18} className="text-muted" aria-hidden />
             Nhận xét
           </h2>
           <ul className="flex flex-col gap-2">
             {p.comments.map((n, i) => (
-              <li key={i} className="rounded-[14px] bg-surface px-3.5 py-2.5 text-[14px] leading-snug">
+              <li key={i} className="rounded-btn bg-surface px-3.5 py-2.5 text-sm leading-snug">
                 {n}
               </li>
             ))}
@@ -105,7 +105,7 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
       ) : null}
 
       {p.appeal ? (
-        <p className="mx-5 mt-5 flex items-center gap-2 text-[14px] font-semibold text-muted">
+        <p className="mx-5 mt-5 flex items-center gap-2 text-sm font-semibold text-muted">
           <Scale size={17} aria-hidden />
           {p.appeal.status === "open"
             ? "Đang xem xét kháng nghị"
@@ -144,7 +144,7 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
 }
 
 function StatusLine({ p }: { p: Status }) {
-  const base = "inline-flex items-center gap-1.5 text-[15px] font-semibold";
+  const base = "inline-flex items-center gap-1.5 text-body font-semibold";
   if (p.status === "passed")
     return (
       <p className={`${base} text-teal`}>
@@ -167,7 +167,7 @@ function StatusLine({ p }: { p: Status }) {
           <Hourglass size={16} aria-hidden />
           Chưa kịp duyệt
         </p>
-        <p className="text-[14px] text-muted">Mốc vẫn được giữ là Tự đánh dấu.</p>
+        <p className="text-sm text-muted">Mốc vẫn được giữ là Tự đánh dấu.</p>
       </div>
     );
   return (
@@ -190,7 +190,7 @@ function Votes({ votes, required }: { votes: number; required: number }) {
           />
         ))}
       </ol>
-      <div className="tabular flex items-center gap-1 text-[13px] text-muted">
+      <div className="tabular flex items-center gap-1 text-meta text-muted">
         {votes}/{required} người đã duyệt
         <InfoSheet title="Ai xem video của bạn?" label="Cách chọn người duyệt">
           Người duyệt được chọn ngẫu nhiên trong số người đã xong các mốc cao của kỹ năng, không phải người bạn theo dõi, và không

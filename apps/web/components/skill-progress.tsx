@@ -46,21 +46,21 @@ export function SkillProgressRow({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-[15px] font-semibold">{s.name}</span>
+          <span className="truncate text-body font-semibold">{s.name}</span>
           {pending ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-muted">
+            <span className="inline-flex shrink-0 items-center gap-1 text-caption font-semibold text-muted">
               <Hourglass size={13} aria-hidden />
               Chờ duyệt
             </span>
           ) : s.level > 0 ? (
-            <span className="tabular inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-accent">
+            <span className="tabular inline-flex shrink-0 items-center gap-1 text-caption font-semibold text-accent">
               <BadgeCheck size={15} aria-hidden />
               {s.level}
               <span className="sr-only">mốc đã xác nhận</span>
             </span>
           ) : null}
         </div>
-        <span className={`truncate text-[13px] ${done ? "text-text" : "text-muted"}`}>
+        <span className={`truncate text-meta ${done ? "text-text" : "text-muted"}`}>
           {current ? (
             <>
               <span className="sr-only">Đã xong mốc </span>

@@ -43,7 +43,7 @@ export function ChallengesView({ initialTab }: { initialTab: Tab }) {
   return (
     <main className="flex flex-col">
       <header className="px-5 pt-5">
-        <h1 className="font-display text-[28px] font-extrabold leading-tight">
+        <h1 className="font-display text-display font-extrabold leading-tight">
           Thử thách
         </h1>
       </header>
@@ -72,7 +72,7 @@ export function ChallengesView({ initialTab }: { initialTab: Tab }) {
                     : `/challenges?tab=${t.key}`,
                 );
               }}
-              className={`-mb-px inline-flex min-h-12 items-center justify-center gap-1.5 border-b-2 text-[14px] font-semibold transition-colors ${
+              className={`-mb-px inline-flex min-h-12 items-center justify-center gap-1.5 border-b-2 text-sm font-semibold transition-colors ${
                 on
                   ? "border-accent text-text"
                   : "border-transparent text-muted hover:text-text"
@@ -80,7 +80,7 @@ export function ChallengesView({ initialTab }: { initialTab: Tab }) {
             >
               {t.label}
               {t.count ? (
-                <span className="tabular rounded-full bg-surface-3 px-1.5 text-[12px] font-bold text-text">
+                <span className="tabular rounded-full bg-surface-3 px-1.5 text-caption font-bold text-text">
                   {t.count}
                 </span>
               ) : null}
@@ -142,8 +142,8 @@ function ActiveChallenges() {
 
 function ChallengeCard({ c }: { c: Challenge }) {
   return (
-    <li className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-accent-line bg-accent-soft p-4">
-      <div className="flex items-center justify-between gap-2 text-[13px]">
+    <li className="flex flex-col gap-3 rounded-card border border-accent-line bg-accent-soft p-4">
+      <div className="flex items-center justify-between gap-2 text-meta">
         <Link
           href={`/skills/${c.skill.slug}`}
           className="-my-3 inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
@@ -156,11 +156,11 @@ function ChallengeCard({ c }: { c: Challenge }) {
         </span>
       </div>
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-[22px] font-extrabold leading-tight">
+        <h2 className="font-display text-title font-extrabold leading-tight">
           {c.title}
         </h2>
         {c.description ? (
-          <p className="text-[14px] leading-relaxed text-accent-ink">
+          <p className="text-sm leading-relaxed text-accent-ink">
             {c.description}
           </p>
         ) : null}
@@ -170,7 +170,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
           {c.items.map((it) => (
             <li
               key={it}
-              className="flex items-start gap-2 text-[14px] leading-snug"
+              className="flex items-start gap-2 text-sm leading-snug"
             >
               <Check
                 size={16}
@@ -183,7 +183,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
         </ul>
       ) : null}
       <div className="flex items-center justify-between gap-3 pt-1">
-        <span className="tabular flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+        <span className="tabular flex flex-wrap items-center gap-x-3 text-meta text-muted">
           <span className="inline-flex items-center gap-1">
             <Users size={14} aria-hidden />
             {formatNumber(c.participantCount)}
@@ -194,7 +194,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
           </span>
         </span>
         {c.joined ? (
-          <span className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-teal">
+          <span className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal">
             <Check size={16} aria-hidden />
             Đã tham gia
           </span>
@@ -247,13 +247,13 @@ function DuelCard({ d }: { d: Duel }) {
   );
   const total = d.sides.reduce((n, s) => n + s.votes, 0);
   return (
-    <li className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4">
+    <li className="flex flex-col gap-3 rounded-card bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col">
-          <h2 className="truncate text-[16px] font-bold">{d.skill.name}</h2>
-          <p className="text-[13px] text-muted">{d.metric}</p>
+          <h2 className="truncate text-lead font-bold">{d.skill.name}</h2>
+          <p className="text-meta text-muted">{d.metric}</p>
         </div>
-        <span className="tabular shrink-0 text-[13px] text-muted">
+        <span className="tabular shrink-0 text-meta text-muted">
           {d.closed ? "Đã kết thúc" : `Bỏ phiếu tới ${clockTime(d.voteEndsAt)}`}
         </span>
       </div>
@@ -265,7 +265,7 @@ function DuelCard({ d }: { d: Duel }) {
           return (
             <div
               key={s.userId}
-              className={`flex min-w-0 flex-col gap-2 rounded-[14px] border p-2.5 ${won ? "border-accent" : mine ? "border-teal" : "border-border"}`}
+              className={`flex min-w-0 flex-col gap-2 rounded-btn border p-2.5 ${won ? "border-accent" : mine ? "border-teal" : "border-border"}`}
             >
               {s.video ? (
                 <video
@@ -273,11 +273,11 @@ function DuelCard({ d }: { d: Duel }) {
                   controls
                   playsInline
                   preload="metadata"
-                  className="aspect-square w-full rounded-[10px] bg-black object-cover"
+                  className="aspect-square w-full rounded-ctl bg-black object-cover"
                 />
               ) : (
                 <div
-                  className="aspect-square w-full rounded-[10px] bg-surface-2"
+                  className="aspect-square w-full rounded-ctl bg-surface-2"
                   aria-hidden
                 />
               )}
@@ -286,7 +286,7 @@ function DuelCard({ d }: { d: Duel }) {
                 className="flex min-w-0 items-center gap-2"
               >
                 <Avatar name={s.displayName} size={28} />
-                <span className="truncate text-[14px] font-semibold">
+                <span className="truncate text-sm font-semibold">
                   {s.displayName}
                 </span>
                 {won ? (
@@ -298,12 +298,12 @@ function DuelCard({ d }: { d: Duel }) {
                 ) : null}
               </Link>
               {s.caption ? (
-                <p className="line-clamp-2 text-[13px] text-muted">
+                <p className="line-clamp-2 text-meta text-muted">
                   {s.caption}
                 </p>
               ) : null}
               {d.myVote || d.closed ? (
-                <p className="tabular text-[13px] font-semibold">
+                <p className="tabular text-meta font-semibold">
                   {pct}%{" "}
                   <span className="font-normal text-muted">
                     ({s.votes} phiếu)
@@ -322,7 +322,7 @@ function DuelCard({ d }: { d: Duel }) {
                   Bầu {s.displayName.split(" ").at(-1)}
                 </Button>
               ) : mine ? (
-                <span className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-teal">
+                <span className="inline-flex min-h-11 items-center gap-1 text-meta font-semibold text-teal">
                   <Check size={15} aria-hidden />
                   Bạn đã bầu
                 </span>
@@ -332,7 +332,7 @@ function DuelCard({ d }: { d: Duel }) {
         })}
       </div>
       {vote.error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {vote.error.message}
         </p>
       ) : null}
@@ -369,7 +369,7 @@ function PendingProofs({
     );
   return (
     <>
-      <div className="flex items-center gap-1 px-5 pb-1 text-[13px] text-muted">
+      <div className="flex items-center gap-1 px-5 pb-1 text-meta text-muted">
         <ShieldCheck size={15} className="text-teal" aria-hidden />
         Người nộp ẩn danh
         <InfoSheet
@@ -404,13 +404,13 @@ function PendingRow({ p }: { p: Pending }) {
         size={48}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[15px] font-semibold">
+        <span className="truncate text-body font-semibold">
           {p.skill.name}
         </span>
-        <span className="tabular truncate text-[13px] text-muted">
+        <span className="tabular truncate text-meta text-muted">
           {p.isMine ? "Của bạn" : `Ẩn danh ${p.anonymousCode}`}: mốc {milestoneName(p.levelTitle, p.targetLevel)}
         </span>
-        <span className="tabular text-[12px] text-muted">
+        <span className="tabular text-caption text-muted">
           {p.votes}/{p.required} đã duyệt
         </span>
       </div>

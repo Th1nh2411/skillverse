@@ -134,7 +134,7 @@ export function useMilestoneFlow(onLocal?: (level: number, checked: boolean) => 
     body = (
       <>
         {ask.t.task ? (
-          <p className="flex items-start gap-2 pt-1 text-[15px] font-semibold leading-snug text-text">
+          <p className="flex items-start gap-2 pt-1 text-body font-semibold leading-snug text-text">
             <Video size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden />
             {ask.t.task}
           </p>
@@ -183,7 +183,7 @@ export function useMilestoneFlow(onLocal?: (level: number, checked: boolean) => 
     title = ask.t.name;
     body = (
       <>
-        <p className="flex items-start gap-2 pt-1 text-[15px] leading-snug text-text">
+        <p className="flex items-start gap-2 pt-1 text-body leading-snug text-text">
           <BadgeCheck size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden />
           <span>
             <b className="font-semibold">Đã xác nhận.</b> Cộng đồng đã xem video và công nhận mốc này.
@@ -220,8 +220,8 @@ export function useMilestoneFlow(onLocal?: (level: number, checked: boolean) => 
                 stitch={first !== null}
                 label={shownFirst.t.name}
               />
-              <p className="pt-4 font-display text-[22px] font-extrabold leading-tight text-text">{shownFirst.t.name}</p>
-              <p className="pt-1 text-[14px]">Vụng cũng được, miễn là đã bắt đầu.</p>
+              <p className="pt-4 font-display text-title font-extrabold leading-tight text-text">{shownFirst.t.name}</p>
+              <p className="pt-1 text-sm">Vụng cũng được, miễn là đã bắt đầu.</p>
               <Button className="mt-5 w-full" onClick={closeFirst}>
                 {shownFirst.guest ? "Giữ tiến độ" : "Tiếp tục"}
               </Button>
@@ -238,7 +238,7 @@ export function VerifiedMark({ size = 32 }: { size?: number }) {
   return (
     <span
       aria-hidden
-      className="relative flex shrink-0 items-center justify-center rounded-full bg-accent text-on-accent outline-[1.5px] outline-offset-[-4px] outline-dashed outline-on-accent/70"
+      className="relative flex shrink-0 items-center justify-center rounded-full bg-honey text-on-honey shadow-[inset_0_-1.5px_0_var(--color-honey-edge)] outline-[1.5px] outline-offset-[-4px] outline-dashed outline-on-honey/60"
       style={{ width: size, height: size }}
     >
       <Check size={Math.round(size * 0.5)} strokeWidth={3.2} />
@@ -251,7 +251,7 @@ export function SelfMark({ size = 32 }: { size?: number }) {
   return (
     <span
       aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-full border-2 border-border-strong bg-bg text-muted"
+      className="flex shrink-0 items-center justify-center rounded-full border-2 border-border-strong bg-surface text-text"
       style={{ width: size, height: size }}
     >
       <Check size={Math.round(size * 0.5)} strokeWidth={3} />
@@ -262,12 +262,12 @@ export function SelfMark({ size = 32 }: { size?: number }) {
 /** Nhãn ngắn dưới tên mốc: "Đã xác nhận" / "Tự đánh dấu". */
 export function MarkLabel({ verified }: { verified: boolean }) {
   return verified ? (
-    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent">
+    <span className="inline-flex items-center gap-1 text-caption font-semibold text-accent">
       <BadgeCheck size={14} aria-hidden />
       Đã xác nhận
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-muted">
+    <span className="inline-flex items-center gap-1 text-caption font-semibold text-muted">
       <Check size={13} strokeWidth={3} aria-hidden />
       Tự đánh dấu
     </span>
@@ -306,7 +306,7 @@ export function TickNode({
     ) : (
       <span
         className={`relative flex size-8 items-center justify-center rounded-full ${
-          state === "next" ? "border-2 border-accent bg-bg text-accent" : "border-2 border-dashed border-border-strong bg-bg text-muted"
+          state === "next" ? "border-2 border-accent bg-accent-soft text-accent" : "border-[1.5px] border-dashed border-border-strong bg-bg text-muted"
         }`}
       >
         {state === "locked" ? <Lock size={14} aria-hidden /> : null}
@@ -341,7 +341,7 @@ export function TickNode({
       aria-haspopup="dialog"
       disabled={disabled}
       onClick={onPress}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-60"
+      className="pressable flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-60"
     >
       {inner}
     </button>

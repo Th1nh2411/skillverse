@@ -49,7 +49,7 @@ export function MessageButton({ handle }: { handle: string }) {
         Nhắn tin
       </Button>
       {open.error && !ageError ? (
-        <p role="alert" className="pt-1 text-[12px] text-danger">
+        <p role="alert" className="pt-1 text-caption text-danger">
           {open.error.message}
         </p>
       ) : null}

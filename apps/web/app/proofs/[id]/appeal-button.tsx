@@ -15,7 +15,7 @@ export function AppealButton({ proofId, deadline }: { proofId: string; deadline:
 
   if (appeal.isSuccess) {
     return (
-      <p role="status" className="flex flex-1 items-center justify-center text-[14px] font-semibold text-muted">
+      <p role="status" className="flex flex-1 items-center justify-center text-sm font-semibold text-muted">
         Đã gửi kháng nghị
       </p>
     );
@@ -40,7 +40,7 @@ export function AppealButton({ proofId, deadline }: { proofId: string; deadline:
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Vì sao bạn nghĩ kết quả chưa đúng?"
-            className="resize-none rounded-[var(--radius-btn)] border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+            className="resize-none field px-4 py-3"
           />
           {appeal.error ? (
             <p role="alert" className="text-danger">
@@ -51,7 +51,7 @@ export function AppealButton({ proofId, deadline }: { proofId: string; deadline:
             disabled={reason.trim().length < MIN || appeal.isPending}
             onClick={() => appeal.mutate({ proofId, reason: reason.trim() })}
           >
-            {appeal.isPending ? "Đang gửi" : "Gửi kháng nghị"}
+            {appeal.isPending ? "Đang gửi…" : "Gửi kháng nghị"}
           </Button>
         </div>
       </Sheet>

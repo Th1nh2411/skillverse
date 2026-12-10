@@ -59,13 +59,13 @@ export function MetricsPanel() {
   // Mới nhất trước.
   const weeks = [...q.data.weeks].reverse();
   const week = weeks.find((w) => w.weekStart === picked) ?? weeks[0];
-  if (!week) return <p className="text-[14px] text-muted">Chưa có số liệu.</p>;
+  if (!week) return <p className="text-sm text-muted">Chưa có số liệu.</p>;
 
   return (
     <div className="flex flex-col gap-7 pb-8">
       <section aria-labelledby="m-funnel" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="m-funnel" className="text-[16px] font-bold">
+          <h2 id="m-funnel" className="text-lead font-bold">
             Phễu tuần
           </h2>
           <label className="flex items-center">
@@ -73,7 +73,7 @@ export function MetricsPanel() {
             <select
               value={week.weekStart}
               onChange={(e) => setPicked(e.target.value)}
-              className="tabular min-h-11 rounded-[12px] border border-border bg-surface px-3 text-[14px] font-semibold text-text focus:border-accent focus:outline-none"
+              className="tabular min-h-11 rounded-ctl field px-3 font-semibold"
             >
               {weeks.map((w, i) => (
                 <option key={w.weekStart} value={w.weekStart}>
@@ -89,15 +89,15 @@ export function MetricsPanel() {
       </section>
 
       <section aria-labelledby="m-login" className="flex flex-col gap-2">
-        <h2 id="m-login" className="text-[16px] font-bold">
+        <h2 id="m-login" className="text-lead font-bold">
           Đăng nhập theo cách
         </h2>
         {week.logins.length === 0 ? (
-          <p className="text-[14px] text-muted">Tuần này chưa ai đăng nhập.</p>
+          <p className="text-sm text-muted">Tuần này chưa ai đăng nhập.</p>
         ) : (
-          <table className="tabular w-full text-[14px]">
+          <table className="tabular w-full text-sm">
             <thead>
-              <tr className="text-left text-[12px] text-muted">
+              <tr className="text-left text-caption text-muted">
                 <th scope="col" className="py-1.5 font-semibold">
                   Cách
                 </th>
@@ -129,12 +129,12 @@ export function MetricsPanel() {
       </section>
 
       <section aria-labelledby="m-cohort" className="flex flex-col gap-2">
-        <h2 id="m-cohort" className="text-[16px] font-bold">
+        <h2 id="m-cohort" className="text-lead font-bold">
           Theo tuần đăng ký
         </h2>
-        <table className="tabular w-full text-[14px]">
+        <table className="tabular w-full text-sm">
           <thead>
-            <tr className="text-left text-[12px] text-muted">
+            <tr className="text-left text-caption text-muted">
               <th scope="col" className="py-1.5 font-semibold">
                 Tuần từ
               </th>
@@ -170,7 +170,7 @@ export function MetricsPanel() {
             ))}
           </tbody>
         </table>
-        <p className="text-[12px] leading-snug text-muted">
+        <p className="text-caption leading-snug text-muted">
           Có mốc đầu: đánh dấu hoặc gửi mốc đầu tiên trong {q.data.activationHours} giờ sau khi đăng ký. Tuần 1, tuần 4: còn quay lại sau
           tuần đăng ký.
         </p>
@@ -186,8 +186,8 @@ function Bars({ rows, tone }: { rows: { label: string; value: number }[]; tone: 
     <dl className="flex flex-col gap-1.5">
       {rows.map((r) => (
         <div key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
-          <dt className="truncate text-[13px] text-muted">{r.label}</dt>
-          <dd className="tabular row-span-2 self-center text-right text-[15px] font-bold">{r.value}</dd>
+          <dt className="truncate text-meta text-muted">{r.label}</dt>
+          <dd className="tabular row-span-2 self-center text-right text-body font-bold">{r.value}</dd>
           <span aria-hidden className="h-[6px] overflow-hidden rounded-full bg-surface-3">
             <span
               className={`block h-full rounded-full ${tone === "accent" ? "bg-accent" : "bg-trail"}`}

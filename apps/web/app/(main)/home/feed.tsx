@@ -85,7 +85,7 @@ function FeedList({ feed, items, firstPopular }: { feed: FeedQuery; items: Item[
           {items.map((it, i) => (
             <li key={it.id} className="border-b border-border">
               {i === firstPopular && i > 0 ? (
-                <p className="px-5 pb-1 pt-4 text-[13px] font-semibold text-muted">Phổ biến trong cộng đồng</p>
+                <p className="px-5 pb-1 pt-4 text-meta font-semibold text-muted">Phổ biến trong cộng đồng</p>
               ) : null}
               {it.kind === "level_up" && it.levelUp ? <LevelUpItem it={it} /> : <PostItem it={it} />}
             </li>
@@ -95,7 +95,7 @@ function FeedList({ feed, items, firstPopular }: { feed: FeedQuery; items: Item[
       {feed.hasNextPage ? (
         <div className="flex justify-center py-4">
           <Button variant="ghost" size="md" disabled={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()}>
-            {feed.isFetchingNextPage ? "Đang tải" : "Xem thêm"}
+            {feed.isFetchingNextPage ? "Đang tải…" : "Xem thêm"}
           </Button>
         </div>
       ) : null}
@@ -121,7 +121,7 @@ function LevelUpItem({ it }: { it: Item }) {
     <article className="flex gap-3 px-5 py-4">
       <Author it={it} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="text-[15px] leading-snug">
+        <p className="text-body leading-snug">
           <Link href={`/u/${it.author.handle}`} className="font-bold hover:underline">
             {it.author.displayName}
           </Link>{" "}
@@ -135,7 +135,7 @@ function LevelUpItem({ it }: { it: Item }) {
             </>
           ) : null}
         </p>
-        <p className="tabular flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+        <p className="tabular flex flex-wrap items-center gap-x-3 text-meta text-muted">
           {lu.totalVotes > 0 ? (
             <span className="inline-flex items-center gap-1 text-teal">
               <ShieldCheck size={14} aria-hidden />
@@ -165,12 +165,12 @@ function PostItem({ it }: { it: Item }) {
       <Author it={it} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-col">
-          <p className="text-[15px]">
+          <p className="text-body">
             <Link href={`/u/${it.author.handle}`} className="font-bold hover:underline">
               {it.author.displayName}
             </Link>
           </p>
-          <p className="truncate text-[13px] text-muted">
+          <p className="truncate text-meta text-muted">
             {it.skill ? (
               <>
                 <Link href={`/skills/${it.skill.slug}`} className="hover:underline">
@@ -182,7 +182,7 @@ function PostItem({ it }: { it: Item }) {
             <time dateTime={it.createdAt.toISOString()}>{timeAgo(it.createdAt)}</time>
           </p>
         </div>
-        {it.body ? <p className="whitespace-pre-line text-[15px] leading-relaxed">{it.body}</p> : null}
+        {it.body ? <p className="whitespace-pre-line text-body leading-relaxed">{it.body}</p> : null}
         <Actions it={it} report />
       </div>
     </article>
@@ -213,7 +213,7 @@ function Actions({ it, report }: { it: Item; report?: boolean }) {
           setState((s) => ({ on, count: s.count + (on ? 1 : -1) }));
           react.mutate({ postId: it.id, kind: "cheer", on });
         }}
-        className={`tabular inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-2.5 text-[14px] font-semibold transition-colors hover:bg-surface-2 ${
+        className={`pressable tabular inline-flex min-h-11 items-center gap-1.5 rounded-ctl px-2.5 text-sm font-semibold hover:bg-surface-2 ${
           state.on ? "text-accent" : "text-muted"
         }`}
       >
@@ -221,7 +221,7 @@ function Actions({ it, report }: { it: Item; report?: boolean }) {
         {formatNumber(state.count)}
       </button>
       {it.commentCount > 0 ? (
-        <span className="tabular inline-flex min-h-11 items-center gap-1.5 px-2.5 text-[14px] font-semibold text-muted">
+        <span className="tabular inline-flex min-h-11 items-center gap-1.5 px-2.5 text-sm font-semibold text-muted">
           <MessageCircle size={18} aria-hidden />
           {formatNumber(it.commentCount)}
           <span className="sr-only">bình luận</span>

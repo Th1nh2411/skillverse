@@ -93,8 +93,8 @@ function Row({ it }: { it: Item }) {
       <Link href={`/skills/${s.slug}`} className={rowCls}>
         <LevelPatch categorySlug={s.category.slug} rarity={s.rarity} state="practicing" icon={skillIcon(s.slug, s.category.slug)} size={40} />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-[15px] font-semibold">{s.name}</span>
-          {s.description ? <span className="truncate text-[13px] text-muted">{s.description}</span> : null}
+          <span className="truncate text-body font-semibold">{s.name}</span>
+          {s.description ? <span className="truncate text-meta text-muted">{s.description}</span> : null}
         </span>
       </Link>
     );
@@ -112,10 +112,10 @@ function Row({ it }: { it: Item }) {
           size={40}
         />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-[15px] font-semibold">
+          <span className="truncate text-body font-semibold">
             {p.isMine ? "Video của bạn" : p.displayName}: mốc {milestoneName(p.levelTitle, p.level)}
           </span>
-          <span className="truncate text-[13px] text-muted">{p.skill.name}</span>
+          <span className="truncate text-meta text-muted">{p.skill.name}</span>
         </span>
       </Link>
     );
@@ -126,7 +126,7 @@ function Row({ it }: { it: Item }) {
     <Link href={href} className={`${rowCls} items-start`}>
       <Avatar name={post.author.displayName} size={40} />
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-[15px] font-semibold">
+        <span className="truncate text-body font-semibold">
           {post.author.displayName}
           {post.levelUp ? (
             <span className="font-normal">
@@ -135,8 +135,8 @@ function Row({ it }: { it: Item }) {
             </span>
           ) : null}
         </span>
-        {post.body && !post.levelUp ? <span className="line-clamp-2 text-[14px] leading-snug">{post.body}</span> : null}
-        <span className="truncate text-[13px] text-muted">
+        {post.body && !post.levelUp ? <span className="line-clamp-2 text-sm leading-snug">{post.body}</span> : null}
+        <span className="truncate text-meta text-muted">
           {post.skill ? `${post.skill.name}, ` : ""}
           {timeAgo(post.createdAt)}
         </span>

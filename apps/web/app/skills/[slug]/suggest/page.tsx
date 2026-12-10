@@ -31,7 +31,7 @@ export default async function SuggestCriteriaPage({
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback={`/skills/${slug}`} />
-        <h1 className="font-display text-[22px] font-extrabold">Góp ý mốc</h1>
+        <h1 className="font-display text-title font-extrabold">Góp ý mốc</h1>
       </header>
       <div className="px-5 pt-4">
         <EmptyState icon={Wrench} title="Chưa góp ý được cho kỹ năng này" />

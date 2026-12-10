@@ -129,7 +129,7 @@ export function MilestoneTrail({
   return (
     <section aria-labelledby="milestones" className="mt-6 flex flex-col">
       <div className="flex items-center gap-3 px-5">
-        <h2 id="milestones" className="text-[17px] font-bold">
+        <h2 id="milestones" className="text-lead font-bold">
           {max} mốc
         </h2>
         <MilestoneBar value={self} max={max} verified={verifiedLevel} showCount className="flex-1" />
@@ -139,7 +139,7 @@ export function MilestoneTrail({
           type="button"
           aria-haspopup="dialog"
           onClick={() => requireAccount("progress")}
-          className="ml-5 mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full text-[13px] font-semibold text-accent"
+          className="ml-5 mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full text-meta font-semibold text-accent"
         >
           <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-accent-line bg-accent-soft px-3 py-1">
             <CloudOff size={14} aria-hidden />
@@ -173,10 +173,10 @@ export function MilestoneTrail({
 
           const head = (
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className={`text-[16px] font-bold leading-snug ${state === "locked" ? "text-muted" : "text-text"}`}>{name}</span>
+              <span className={`text-lead font-bold leading-snug ${state === "locked" ? "text-muted" : "text-text"}`}>{name}</span>
               {state === "verified" || state === "checked" ? <MarkLabel verified={state === "verified"} /> : null}
               {lv.task ? (
-                <span className={`line-clamp-2 text-[14px] leading-snug ${isNext ? "text-text" : "text-muted"}`}>{lv.task}</span>
+                <span className={`line-clamp-2 text-sm leading-snug ${isNext ? "text-text" : "text-muted"}`}>{lv.task}</span>
               ) : null}
             </span>
           );
@@ -204,10 +204,10 @@ export function MilestoneTrail({
               </span>
 
               {isNext ? (
-                <div className="mb-3 mt-1 flex min-w-0 flex-1 flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-3.5 outline outline-1 outline-accent-line">
+                <div className="mb-3 mt-1 flex min-w-0 flex-1 flex-col gap-3 rounded-card bg-surface p-3.5 outline outline-1 outline-accent-line">
                   {head}
                   {lv.description ? (
-                    <p className="flex items-start gap-2 text-[14px] leading-relaxed text-muted">
+                    <p className="flex items-start gap-2 text-sm leading-relaxed text-muted">
                       <Lightbulb size={16} className="mt-0.5 shrink-0 text-accent" aria-label="Cách làm" />
                       <span>{lv.description}</span>
                     </p>
@@ -226,7 +226,7 @@ export function MilestoneTrail({
                       {verifyLevel === lv.level && !under16 ? (
                         <div className="flex items-center gap-1">
                           {verifyAction(false)}
-                          <span className="tabular shrink-0 px-1 text-[13px] font-bold text-accent">+{lv.xpReward} XP</span>
+                          <span className="tabular shrink-0 px-1 text-meta font-bold text-accent">+{lv.xpReward} XP</span>
                           <MilestoneRulesInfo reviewers={reviewers} reviewerTitle={reviewerTitle} />
                         </div>
                       ) : null}
@@ -237,7 +237,7 @@ export function MilestoneTrail({
                 <div className="mb-1 flex min-w-0 flex-1 flex-col">
                   {lv.description ? (
                     <details className="group">
-                      <summary className="flex min-h-14 cursor-pointer list-none items-start gap-2 rounded-[12px] px-1 py-2 hover:bg-surface [&::-webkit-details-marker]:hidden">
+                      <summary className="flex min-h-14 cursor-pointer list-none items-start gap-2 rounded-ctl px-1 py-2 hover:bg-surface [&::-webkit-details-marker]:hidden">
                         {head}
                         <ChevronRight
                           size={18}
@@ -245,7 +245,7 @@ export function MilestoneTrail({
                           aria-label="Cách làm"
                         />
                       </summary>
-                      <p className="flex items-start gap-2 px-1 pb-2 text-[14px] leading-relaxed text-muted">
+                      <p className="flex items-start gap-2 px-1 pb-2 text-sm leading-relaxed text-muted">
                         <Lightbulb size={16} className="mt-0.5 shrink-0" aria-hidden />
                         <span>{lv.description}</span>
                       </p>
@@ -269,9 +269,9 @@ export function MilestoneTrail({
       {flow.sheet}
 
       {self >= max ? (
-        <div className="mx-5 mt-4 flex items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-border px-4 py-3">
+        <div className="mx-5 mt-4 flex items-center gap-4 rounded-card border border-dashed border-border px-4 py-3">
           <SummitArt size={84} className="shrink-0 text-muted" />
-          <p className="text-[15px] font-semibold">Xong cả {max} mốc. Giỏi quá!</p>
+          <p className="text-body font-semibold">Xong cả {max} mốc. Giỏi quá!</p>
         </div>
       ) : null}
     </section>

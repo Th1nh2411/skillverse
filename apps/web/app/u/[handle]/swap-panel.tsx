@@ -38,7 +38,7 @@ export function SwapPanel({
 }) {
   return (
     <section aria-labelledby="swap" className="mx-5 mt-6 flex flex-col gap-3 border-t border-border pt-5">
-      <h2 id="swap" className="flex items-center gap-2 text-[17px] font-bold">
+      <h2 id="swap" className="flex items-center gap-2 text-lead font-bold">
         <ArrowLeftRight size={18} className="text-accent" aria-hidden />
         Trao đổi kỹ năng
       </h2>
@@ -49,19 +49,19 @@ export function SwapPanel({
 
 function ExistingSwap({ swap }: { swap: NonNullable<Existing> }) {
   const line = (
-    <p className="text-[14px] leading-snug">
+    <p className="text-sm leading-snug">
       {swap.role === "proposer" ? "Bạn dạy" : "Bạn học"} <b className="font-semibold">{swap.teach}</b>
       {", "}
       {swap.role === "proposer" ? "học" : "dạy"} <b className="font-semibold">{swap.learn}</b>
-      .<span className="block text-[13px] text-muted">{MODE_LABEL[swap.mode]}</span>
+      .<span className="block text-meta text-muted">{MODE_LABEL[swap.mode]}</span>
     </p>
   );
   if (swap.status === "proposed") {
     return (
-      <div className="flex flex-col gap-3 rounded-[14px] bg-surface p-4">
+      <div className="flex flex-col gap-3 rounded-btn bg-surface p-4">
         {line}
         {swap.role === "proposer" ? (
-          <p className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted">
+          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted">
             <Hourglass size={16} aria-hidden />
             Đã gửi, chờ trả lời
           </p>
@@ -74,21 +74,21 @@ function ExistingSwap({ swap }: { swap: NonNullable<Existing> }) {
     );
   }
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-teal/40 bg-teal-soft p-4">
+    <div className="flex flex-col gap-3 rounded-btn border border-teal/40 bg-teal-soft p-4">
       {line}
       {swap.scheduledAt ? (
-        <p className="tabular inline-flex items-center gap-1.5 text-[14px] font-semibold text-teal">
+        <p className="tabular inline-flex items-center gap-1.5 text-sm font-semibold text-teal">
           <CalendarClock size={16} aria-hidden />
           {new Date(swap.scheduledAt).toLocaleString("vi-VN", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}
         </p>
       ) : null}
       {swap.mode === "in_person" ? (
-        <p className="flex items-start gap-2 text-[13px] leading-snug text-text">
+        <p className="flex items-start gap-2 text-meta leading-snug text-text">
           <MapPin size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
           Gặp lần đầu ở nơi công cộng. Sau buổi học, cả hai đánh giá nhau.
         </p>
       ) : null}
-      <Link href="/swaps" className="-mb-2 inline-flex min-h-11 items-center self-start text-[14px] font-semibold text-accent hover:underline">
+      <Link href="/swaps" className="-mb-2 inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
         Quản lý trao đổi
       </Link>
     </div>
@@ -106,19 +106,19 @@ function ProposeForm({ handle, name, myTeach, theirTeach }: { handle: string; na
 
   if (myTeach.length === 0 || theirTeach.length === 0) {
     return (
-      <p className="text-[14px] text-muted">
+      <p className="text-sm text-muted">
         {myTeach.length === 0 ? "Xong ít nhất một mốc để có thể dạy lại." : `${name} chưa xong mốc nào để dạy.`}
       </p>
     );
   }
 
   const select =
-    "min-h-12 w-full rounded-[var(--radius-btn)] border border-border bg-surface px-3 text-[15px] text-text focus:border-accent focus:outline-none";
+    "min-h-12 w-full field px-3";
   const short = name.split(" ").at(-1);
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2.5">
-        <label htmlFor={`${id}-t`} className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
+        <label htmlFor={`${id}-t`} className="flex flex-col gap-1 text-meta font-semibold text-muted">
           Bạn dạy
           <select id={`${id}-t`} value={teach} onChange={(e) => setTeach(e.target.value)} className={select}>
             {myTeach.map((s) => (
@@ -128,7 +128,7 @@ function ProposeForm({ handle, name, myTeach, theirTeach }: { handle: string; na
             ))}
           </select>
         </label>
-        <label htmlFor={`${id}-l`} className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
+        <label htmlFor={`${id}-l`} className="flex flex-col gap-1 text-meta font-semibold text-muted">
           {short} dạy
           <select id={`${id}-l`} value={learn} onChange={(e) => setLearn(e.target.value)} className={select}>
             {theirTeach.map((s) => (
@@ -149,7 +149,7 @@ function ProposeForm({ handle, name, myTeach, theirTeach }: { handle: string; na
               role="radio"
               aria-checked={on}
               onClick={() => setMode(m)}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ctl text-sm font-semibold transition-colors ${
                 on ? "bg-text text-bg" : "border border-border text-text hover:bg-surface-2"
               }`}
             >
@@ -160,15 +160,17 @@ function ProposeForm({ handle, name, myTeach, theirTeach }: { handle: string; na
         })}
       </div>
       {propose.error ? (
-        <p role="alert" className="text-[14px] text-danger">
+        <p role="alert" className="text-sm text-danger">
           {propose.error.message}
         </p>
       ) : null}
+      {/* Nút phụ: hành động chính của màn hồ sơ là "Theo dõi" */}
       <Button
+        variant="secondary"
         disabled={!teach || !learn || propose.isPending}
         onClick={() => propose.mutate({ receiverHandle: handle, teachSkillId: teach, learnSkillId: learn, mode })}
       >
-        {propose.isPending ? "Đang gửi" : "Gửi đề nghị"}
+        {propose.isPending ? "Đang gửi…" : "Gửi đề nghị"}
       </Button>
     </div>
   );

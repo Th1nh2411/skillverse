@@ -36,26 +36,29 @@ export function DiscoverView() {
     <main className="flex w-full min-w-0 flex-col">
       <header className="flex flex-col gap-4 px-5 pt-5">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-[28px] font-extrabold leading-tight">Khám phá</h1>
+          <h1 className="font-display text-display font-extrabold leading-tight">Khám phá</h1>
           {viewer.signedIn && !under16 ? (
             <Link
               href="/skills/propose"
-              className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-[12px] px-2 text-[14px] font-semibold text-accent hover:bg-surface-2"
+              className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-ctl px-2 text-sm font-semibold text-accent hover:bg-surface-2"
             >
               <Plus size={18} aria-hidden />
               Đề xuất
             </Link>
           ) : null}
         </div>
-        <label className="flex min-h-[52px] items-center gap-2.5 rounded-[var(--radius-btn)] border border-border bg-surface px-4 focus-within:border-accent">
+        <label className="flex min-h-[52px] items-center gap-2.5 field px-4">
           <Search size={18} className="shrink-0 text-muted" aria-hidden />
           <input
             type="search"
             aria-label="Tìm kỹ năng"
+            name="q"
+            autoComplete="off"
+            enterKeyHint="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Huýt sáo bằng lá, rubik"
-            className="min-w-0 flex-1 bg-transparent text-[15px] text-text placeholder:text-muted/70 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            placeholder="Huýt sáo bằng lá, rubik…"
+            className="min-w-0 flex-1 bg-transparent text-[1rem] text-text outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
           />
           {q ? (
             <button
@@ -114,8 +117,8 @@ function CategoryChip({ on, onClick, children }: { on: boolean; onClick: () => v
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors ${
-        on ? "bg-text text-bg" : "border border-border text-text hover:bg-surface-2"
+      className={`pressable inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ${
+        on ? "bg-text text-bg" : "border border-btn-line bg-btn text-text hover:bg-btn-hover"
       }`}
     >
       {children}
@@ -133,7 +136,7 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
     <>
       {showCategories && data.categories.length > 0 ? (
         <section aria-labelledby="trees" className="flex flex-col gap-3 px-5 pt-6">
-          <h2 id="trees" className="text-[17px] font-bold">
+          <h2 id="trees" className="text-lead font-bold">
             Cây kỹ năng
           </h2>
           <ul className="grid grid-cols-2 gap-3">
@@ -141,10 +144,10 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
               <li key={c.slug}>
                 <Link
                   href={`/skills/tree/${c.slug}`}
-                  className="flex h-full flex-col items-center gap-1 rounded-[var(--radius-card)] border border-border px-3 pb-3 pt-2 text-center transition-colors hover:bg-surface"
+                  className="pressable flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface px-3 pb-3 pt-2 text-center hover:border-border-strong"
                 >
                   <CategoryArt slug={c.slug} size={112} className="text-muted" />
-                  <span className="text-[14px] font-semibold">{c.name}</span>
+                  <span className="text-sm font-semibold">{c.name}</span>
                 </Link>
               </li>
             ))}
@@ -153,7 +156,7 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
       ) : null}
       {data.rarest.length > 0 ? (
         <section aria-labelledby="rarest" className="flex flex-col gap-3 pt-6">
-          <h2 id="rarest" className="px-5 text-[17px] font-bold">
+          <h2 id="rarest" className="px-5 text-lead font-bold">
             Hiếm nhất
           </h2>
           <ul className="no-scrollbar relative flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
@@ -161,7 +164,7 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
               <li key={s.id} className="snap-start">
                 <Link
                   href={`/skills/${s.slug}`}
-                  className="flex h-full w-[136px] flex-col items-center gap-2.5 rounded-[var(--radius-card)] bg-surface px-3 pb-4 pt-5 text-center transition-colors hover:bg-surface-2"
+                  className="pressable flex h-full w-[136px] flex-col items-center gap-2.5 rounded-card border border-border bg-surface px-3 pb-4 pt-5 text-center hover:border-border-strong"
                 >
                   <LevelPatch
                     categorySlug={s.category.slug}
@@ -169,8 +172,8 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
                     icon={skillIcon(s.slug, s.category.slug)}
                     size={68}
                   />
-                  <span className="line-clamp-2 text-[14px] font-semibold leading-snug">{s.name}</span>
-                  <span className="tabular mt-auto inline-flex items-center gap-1 text-[12px] text-muted">
+                  <span className="line-clamp-2 text-sm font-semibold leading-snug">{s.name}</span>
+                  <span className="tabular mt-auto inline-flex items-center gap-1 text-caption text-muted">
                     <Users size={13} aria-hidden />
                     {formatNumber(s.holderCount)}
                     <span className="sr-only">người xong mọi mốc</span>
@@ -184,7 +187,7 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
 
       {data.trending.length > 0 ? (
         <section aria-labelledby="trending" className="flex flex-col pt-6">
-          <h2 id="trending" className="px-5 pb-1 text-[17px] font-bold">
+          <h2 id="trending" className="px-5 pb-1 text-lead font-bold">
             Thịnh hành tuần này
           </h2>
           <ol>
@@ -193,7 +196,7 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
                 <SkillRow
                   s={s}
                   trailing={
-                    <span className="tabular inline-flex shrink-0 items-center gap-1 text-[14px] font-bold text-teal">
+                    <span className="tabular inline-flex shrink-0 items-center gap-1 text-sm font-bold text-teal">
                       <TrendingUp size={15} aria-hidden />+{s.growthPercent}%
                     </span>
                   }
@@ -216,7 +219,7 @@ function SkillRow({ s, trailing }: { s: Summary; trailing?: React.ReactNode }) {
       className="flex min-h-14 items-center gap-3 px-5 py-2 transition-colors hover:bg-surface active:bg-surface-2"
     >
       <LevelPatch categorySlug={s.category.slug} rarity={s.rarity} state="practicing" icon={skillIcon(s.slug, s.category.slug)} size={40} />
-      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{s.name}</span>
+      <span className="min-w-0 flex-1 truncate text-body font-semibold">{s.name}</span>
       {trailing}
     </Link>
   );
@@ -225,14 +228,14 @@ function SkillRow({ s, trailing }: { s: Summary; trailing?: React.ReactNode }) {
 function Nearby({ nearby }: { nearby: Home["nearby"] }) {
   return (
     <section aria-labelledby="nearby" className="mx-5 mt-6 flex flex-col gap-3 border-t border-border pt-5">
-      <h2 id="nearby" className="flex items-center gap-2 text-[17px] font-bold">
+      <h2 id="nearby" className="flex items-center gap-2 text-lead font-bold">
         <MapPin size={18} className="text-accent" aria-hidden />
         Gần bạn
       </h2>
       {!nearby.enabled ? (
-        <p className="text-[14px] text-muted">Bật vị trí để gặp người luyện cùng.</p>
+        <p className="text-sm text-muted">Bật vị trí để gặp người luyện cùng.</p>
       ) : nearby.people.length === 0 ? (
-        <p className="text-[14px] text-muted">Chưa có ai gần bạn.</p>
+        <p className="text-sm text-muted">Chưa có ai gần bạn.</p>
       ) : (
         <ul className="-mx-5 flex flex-col">
           {nearby.people.slice(0, 4).map((p) => (
@@ -243,9 +246,9 @@ function Nearby({ nearby }: { nearby: Home["nearby"] }) {
               >
                 <Avatar name={p.displayName} size={40} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[15px] font-semibold">{p.displayName}</span>
+                  <span className="truncate text-body font-semibold">{p.displayName}</span>
                   {p.topSkills[0] ? (
-                    <span className="truncate text-[13px] text-muted">
+                    <span className="truncate text-meta text-muted">
                       {p.topSkills[0].name}: mốc {milestoneName(p.topSkills[0].levelTitle, p.topSkills[0].level)}
                     </span>
                   ) : null}
@@ -254,7 +257,7 @@ function Nearby({ nearby }: { nearby: Home["nearby"] }) {
             </li>
           ))}
           {nearby.total > 4 ? (
-            <li className="tabular px-5 pt-1 text-[13px] text-muted">+{nearby.total - 4} người khác</li>
+            <li className="tabular px-5 pt-1 text-meta text-muted">+{nearby.total - 4} người khác</li>
           ) : null}
         </ul>
       )}

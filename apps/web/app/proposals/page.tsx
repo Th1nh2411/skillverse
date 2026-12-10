@@ -26,10 +26,10 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-10">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/discover" />
-        <h1 className="flex-1 font-display text-[22px] font-extrabold">Đề xuất</h1>
+        <h1 className="flex-1 font-display text-title font-extrabold">Đề xuất</h1>
         <Link
           href="/skills/propose"
-          className="inline-flex min-h-11 items-center gap-1 rounded-[12px] px-2 text-[14px] font-semibold text-accent hover:bg-surface-2"
+          className="inline-flex min-h-11 items-center gap-1 rounded-ctl px-2 text-sm font-semibold text-accent hover:bg-surface-2"
         >
           <Plus size={18} aria-hidden />
           Kỹ năng mới
@@ -44,7 +44,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
               key={t.kind}
               href={t.kind === "new_skill" ? "/proposals" : "/proposals?kind=edit_criteria"}
               aria-current={on ? "page" : undefined}
-              className={`-mb-px inline-flex min-h-12 items-center justify-center border-b-2 text-[14px] font-semibold ${
+              className={`-mb-px inline-flex min-h-12 items-center justify-center border-b-2 text-sm font-semibold ${
                 on ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
               }`}
             >
@@ -76,14 +76,14 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
               <li key={p.id} className="border-b border-border last:border-0">
                 <Link href={`/proposals/${p.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface">
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="line-clamp-2 text-[15px] font-semibold leading-snug">{p.title}</span>
+                    <span className="line-clamp-2 text-body font-semibold leading-snug">{p.title}</span>
                     {p.skill ? (
-                      <span className="truncate text-[13px] text-muted">
+                      <span className="truncate text-meta text-muted">
                         {p.skill.name}
                         {p.targetLevel ? `: mốc ${milestoneName(p.levelTitle, p.targetLevel)}` : ""}
                       </span>
                     ) : null}
-                    <span className="tabular flex items-center gap-3 text-[12px]">
+                    <span className="tabular flex items-center gap-3 text-caption">
                       <span className={`font-semibold ${st.tone}`}>{st.label}</span>
                       {p.kind === "new_skill" && p.supportNeeded ? (
                         <span className="inline-flex items-center gap-1 text-muted">

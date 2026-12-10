@@ -9,7 +9,7 @@ import { InstallRow } from "@/components/install-row";
 import { useGate } from "@/components/gate";
 
 const row =
-  "-mx-2 flex min-h-12 w-[calc(100%+16px)] items-center gap-3 rounded-[12px] px-2 text-[15px] font-semibold text-text hover:bg-surface-3";
+  "-mx-2 flex min-h-12 w-[calc(100%+16px)] items-center gap-3 rounded-ctl px-2 text-body font-semibold text-text hover:bg-surface-3";
 
 export function SettingsButton({ logout, isEditor }: { logout: () => Promise<void>; isEditor?: boolean }) {
   const [open, setOpen] = useState(false);

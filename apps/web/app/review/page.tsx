@@ -25,7 +25,7 @@ export default async function ReviewQueuePage() {
       <ArtHeader art={<NotebookArt size={112} />} className="flex-wrap">
         <BackButton fallback="/home" />
         <div className="flex min-w-0 flex-col items-start gap-1">
-          <h1 className="font-display text-[22px] font-extrabold leading-tight">Cần duyệt</h1>
+          <h1 className="font-display text-title font-extrabold leading-tight">Cần duyệt</h1>
           <ReputationChip value={q.reputation} />
         </div>
       </ArtHeader>
@@ -53,19 +53,19 @@ export default async function ReviewQueuePage() {
                     size={48}
                   />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-[13px] text-muted">{it.skill.name}</span>
-                    <span className="truncate text-[15px] font-semibold">
+                    <span className="truncate text-meta text-muted">{it.skill.name}</span>
+                    <span className="truncate text-body font-semibold">
                       <span className="sr-only">Mốc </span>
                       {milestoneName(it.levelTitle, it.targetLevel)}
                     </span>
-                    <span className="tabular inline-flex items-center gap-1 text-[12px] text-muted">
+                    <span className="tabular inline-flex items-center gap-1 text-caption text-muted">
                       <ShieldCheck size={13} className="text-teal" aria-hidden />
                       {it.votes}/{it.required}
                       <span className="sr-only">phiếu</span>
                     </span>
                   </span>
                   <span
-                    className={`tabular inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold ${urgent ? "text-accent" : "text-muted"}`}
+                    className={`tabular inline-flex shrink-0 items-center gap-1 text-caption font-semibold ${urgent ? "text-accent" : "text-muted"}`}
                   >
                     <Clock size={13} aria-hidden />
                     {dueLabel(it.dueAt)}

@@ -33,7 +33,7 @@ export function NextMilestoneCard({ s }: { s: SkillLike }) {
   return (
     <section
       aria-label="Mốc tiếp theo"
-      className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-3.5 outline outline-1 outline-accent-line"
+      className="flex flex-col gap-3 rounded-card bg-surface p-3.5 outline outline-1 outline-accent-line"
     >
       <Link href={`/skills/${s.slug}`} className="flex items-center gap-3">
         <LevelPatch
@@ -44,8 +44,8 @@ export function NextMilestoneCard({ s }: { s: SkillLike }) {
           size={48}
         />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate text-[13px] text-muted">{s.name}</span>
-          <span className="truncate text-[16px] font-bold leading-tight">
+          <span className="truncate text-meta text-muted">{s.name}</span>
+          <span className="truncate text-lead font-bold leading-tight">
             <span className="font-semibold text-accent">Mốc tiếp: </span>
             {next}
           </span>

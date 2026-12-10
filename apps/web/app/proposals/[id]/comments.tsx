@@ -27,7 +27,7 @@ export function Comments({ proposalId, count }: { proposalId: string; count: num
 
   return (
     <section aria-labelledby="comments" className="mx-5 mt-6 flex flex-col gap-3 border-t border-border pt-5">
-      <h2 id="comments" className="tabular text-[15px] font-bold">
+      <h2 id="comments" className="tabular text-body font-bold">
         Bình luận{count > 0 ? ` (${count})` : ""}
       </h2>
       {under16 ? null : (
@@ -45,20 +45,20 @@ export function Comments({ proposalId, count }: { proposalId: string; count: num
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Góp ý của bạn"
-          className="max-h-32 min-h-11 flex-1 resize-none rounded-[22px] border border-border bg-surface px-4 py-2.5 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-hero field px-4 py-2.5"
         />
         <button
           type="submit"
           aria-label="Gửi bình luận"
           disabled={!body.trim() || send.isPending}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40"
+          className="btn-honey pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full"
         >
           <Send size={18} aria-hidden />
         </button>
       </form>
       )}
       {send.error && !ageErrorOf(send.error) ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {send.error.message}
         </p>
       ) : null}
@@ -68,13 +68,13 @@ export function Comments({ proposalId, count }: { proposalId: string; count: num
           <li key={c.id} className="flex gap-2.5">
             <Avatar name={c.author.displayName} size={32} />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-[13px]">
+              <p className="text-meta">
                 <Link href={`/u/${c.author.handle}`} className="font-semibold hover:underline">
                   {c.author.displayName}
                 </Link>{" "}
                 <span className="text-muted">{timeAgo(c.createdAt)}</span>
               </p>
-              <p className="whitespace-pre-line text-[14px] leading-snug">{c.body}</p>
+              <p className="whitespace-pre-line text-sm leading-snug">{c.body}</p>
             </div>
           </li>
         ))}

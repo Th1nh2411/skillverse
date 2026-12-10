@@ -27,7 +27,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-surface-2 bg-nav pb-[max(env(safe-area-inset-bottom),12px)] pt-2"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-nav pb-[max(env(safe-area-inset-bottom),10px)] pt-1.5"
     >
       <ul
         className="mx-auto grid max-w-[560px] items-center px-2"
@@ -42,9 +42,9 @@ export function BottomNav() {
                 <Link
                   href={it.href}
                   aria-label={it.label}
-                  className="flex size-[52px] items-center justify-center rounded-[16px] bg-accent text-on-accent"
+                  className="pressable flex size-[50px] items-center justify-center rounded-card border border-btn-line bg-btn text-accent outline-[1.5px] outline-offset-[-5px] outline-dashed outline-accent-line hover:bg-btn-hover"
                 >
-                  <it.Icon size={26} strokeWidth={2} aria-hidden />
+                  <it.Icon size={24} strokeWidth={2.4} aria-hidden />
                 </Link>
               </li>
             );
@@ -54,11 +54,15 @@ export function BottomNav() {
               <Link
                 href={it.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 flex-col items-center justify-center gap-[3px] text-[11px] ${
-                  active || guestLogin ? "font-semibold text-accent" : "text-muted"
+                className={`pressable flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-ctl text-caption leading-none ${
+                  active || guestLogin ? "font-bold text-accent" : "font-medium text-muted hover:text-text"
                 }`}
               >
-                <it.Icon size={22} strokeWidth={2} aria-hidden />
+                <span
+                  className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? "bg-accent-soft" : ""}`}
+                >
+                  <it.Icon size={21} strokeWidth={active ? 2.3 : 2} aria-hidden />
+                </span>
                 {it.label}
               </Link>
             </li>

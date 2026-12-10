@@ -52,7 +52,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/profile" label="Đóng" />
-        <h1 className="font-display text-[22px] font-extrabold">{title}</h1>
+        <h1 className="font-display text-title font-extrabold">{title}</h1>
       </header>
       {children}
     </main>
@@ -94,8 +94,8 @@ async function PickSkill() {
                   size={44}
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="truncate text-[15px] font-semibold">{s.name}</span>
-                  <span className="truncate text-[13px] text-muted">
+                  <span className="truncate text-body font-semibold">{s.name}</span>
+                  <span className="truncate text-meta text-muted">
                     Nhờ xác nhận: <b className="font-semibold text-text">{milestoneName(s.verifyLevelTitle, s.level + 1)}</b>
                   </span>
                   <MilestoneBar value={s.selfLevel} max={s.maxLevel} verified={s.level} showNext={false} />

@@ -35,23 +35,23 @@ function QuestRow({ q }: { q: Quest }) {
     <>
       <span
         className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
-          q.done ? "bg-accent text-on-accent" : "border-2 border-dashed border-border-strong"
+          q.done ? "bg-honey text-on-honey" : "border-[1.5px] border-dashed border-border-strong"
         }`}
         aria-hidden
       >
         {q.done ? <Check size={16} strokeWidth={3} /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`text-[15px] leading-snug ${q.done ? "text-muted line-through decoration-border-strong" : "font-semibold"}`}>
+        <span className={`text-body leading-snug ${q.done ? "text-muted line-through decoration-border-strong" : "font-semibold"}`}>
           {q.title}
         </span>
         {!q.done && q.target > 1 ? (
-          <span className="tabular text-[12px] text-muted">
+          <span className="tabular text-caption text-muted">
             {q.progress}/{q.target}
           </span>
         ) : null}
       </span>
-      <span className={`tabular shrink-0 text-[13px] font-bold ${q.done ? "text-muted" : "text-accent"}`}>+{q.xp} XP</span>
+      <span className={`tabular shrink-0 text-meta font-bold ${q.done ? "text-muted" : "text-accent"}`}>+{q.xp} XP</span>
     </>
   );
 
@@ -64,7 +64,7 @@ function QuestRow({ q }: { q: Quest }) {
           <span className="sr-only">, đã xong</span>
         </div>
       ) : href ? (
-        <Link href={href} className={`${row} -mx-2 rounded-[12px] px-2 hover:bg-surface`}>
+        <Link href={href} className={`${row} -mx-2 rounded-ctl px-2 hover:bg-surface`}>
           {body}
           <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden />
         </Link>
@@ -75,7 +75,7 @@ function QuestRow({ q }: { q: Quest }) {
             type="button"
             disabled={progress.isPending}
             onClick={() => progress.mutate({ questKey: q.key })}
-            className="min-h-11 shrink-0 rounded-[10px] border border-border px-3 text-[13px] font-semibold hover:bg-surface-2 disabled:opacity-50"
+            className="pressable min-h-11 shrink-0 rounded-ctl border border-btn-line bg-btn px-3 text-meta font-semibold hover:bg-btn-hover disabled:opacity-55"
           >
             Xong
           </button>

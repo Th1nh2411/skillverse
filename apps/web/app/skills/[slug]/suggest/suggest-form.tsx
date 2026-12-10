@@ -10,7 +10,7 @@ import { useTRPC } from "@/lib/trpc";
 
 type Level = { id: string; level: number; title: string; criteria: string[] };
 const field =
-  "w-full rounded-[var(--radius-btn)] border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none";
+  "w-full field px-4 py-3";
 
 export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: string; name: string }; levels: Level[]; initialLevel: number }) {
   const trpc = useTRPC();
@@ -39,8 +39,8 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback={`/skills/${skill.slug}`} label="Đóng" />
         <div className="flex min-w-0 flex-col">
-          <h1 className="font-display text-[22px] font-extrabold leading-tight">Góp ý mốc</h1>
-          <p className="truncate text-[13px] text-muted">{skill.name}</p>
+          <h1 className="font-display text-title font-extrabold leading-tight">Góp ý mốc</h1>
+          <p className="truncate text-meta text-muted">{skill.name}</p>
         </div>
       </header>
 
@@ -57,7 +57,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
                 setLevelNo(l.level);
                 setCriteria(l.criteria);
               }}
-              className={`min-h-11 shrink-0 rounded-full px-4 text-[14px] font-semibold ${
+              className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${
                 on ? "bg-text text-bg" : "border border-border text-text hover:bg-surface-2"
               }`}
             >
@@ -68,7 +68,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
       </div>
 
       <section aria-labelledby={`${id}-c`} className="mx-5 mt-5 flex flex-col gap-2">
-        <h2 id={`${id}-c`} className="text-[13px] font-semibold text-muted">
+        <h2 id={`${id}-c`} className="text-meta font-semibold text-muted">
           Việc cần làm ở mốc {current.title}
         </h2>
         {criteria.map((c, i) => (
@@ -96,7 +96,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
           <button
             type="button"
             onClick={() => setCriteria((cs) => [...cs, ""])}
-            className="inline-flex min-h-11 items-center gap-1 self-start px-1 text-[14px] font-semibold text-muted hover:text-text"
+            className="inline-flex min-h-11 items-center gap-1 self-start px-1 text-sm font-semibold text-muted hover:text-text"
           >
             <Plus size={16} aria-hidden />
             Thêm điều kiện
@@ -105,7 +105,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
       </section>
 
       <div className="mx-5 mt-4 flex flex-col gap-1.5">
-        <label htmlFor={`${id}-s`} className="text-[13px] font-semibold text-muted">
+        <label htmlFor={`${id}-s`} className="text-meta font-semibold text-muted">
           Tóm tắt thay đổi
         </label>
         <input
@@ -118,7 +118,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
         />
       </div>
       <div className="mx-5 mt-4 flex flex-col gap-1.5">
-        <label htmlFor={`${id}-r`} className="text-[13px] font-semibold text-muted">
+        <label htmlFor={`${id}-r`} className="text-meta font-semibold text-muted">
           Lý do
         </label>
         <textarea
@@ -134,7 +134,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[560px] flex-col gap-2 border-t border-border bg-bg px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-3">
         {create.error ? (
-          <p role="alert" className="text-[14px] text-danger">
+          <p role="alert" className="text-sm text-danger">
             {create.error.message}
           </p>
         ) : null}
@@ -150,7 +150,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
             })
           }
         >
-          {create.isPending ? "Đang gửi" : "Gửi góp ý"}
+          {create.isPending ? "Đang gửi…" : "Gửi góp ý"}
         </Button>
       </div>
     </main>

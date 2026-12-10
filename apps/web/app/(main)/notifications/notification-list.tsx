@@ -39,7 +39,7 @@ export function NotificationList() {
     <main className="flex flex-col">
       <ArtHeader art={<BellArt size={112} />}>
         <BackButton fallback="/home" />
-        <h1 className="font-display text-[22px] font-extrabold">Thông báo</h1>
+        <h1 className="font-display text-title font-extrabold">Thông báo</h1>
       </ArtHeader>
       {list.isPending ? (
         <div className="flex flex-col gap-2 px-5 pt-3">
@@ -89,13 +89,13 @@ function Row({ n }: { n: N }) {
         <Icon size={19} aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={`text-[15px] leading-snug ${n.read ? "text-muted" : "font-semibold text-text"}`}>{c.text}</span>
-        <time className="text-[12px] text-muted" dateTime={n.createdAt.toISOString()}>
+        <span className={`text-body leading-snug ${n.read ? "text-muted" : "font-semibold text-text"}`}>{c.text}</span>
+        <time className="text-caption text-muted" dateTime={n.createdAt.toISOString()}>
           {timeAgo(n.createdAt)}
         </time>
       </span>
       {!n.read ? (
-        <span className="size-2.5 shrink-0 rounded-full bg-accent">
+        <span className="size-2.5 shrink-0 rounded-full bg-honey shadow-[inset_0_0_0_1px_var(--color-honey-edge)]">
           <span className="sr-only">Mới</span>
         </span>
       ) : null}

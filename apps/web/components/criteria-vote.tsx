@@ -53,7 +53,7 @@ export function CriteriaVote({
   return (
     <div className="flex flex-col gap-2.5">
       <ProgressBar value={pct} max={100} tone="teal" label="Tỉ lệ đồng ý có trọng số" />
-      <div className="tabular flex items-center justify-between text-[13px] text-muted">
+      <div className="tabular flex items-center justify-between text-meta text-muted">
         <span className="inline-flex items-center gap-1">
           <b className="font-bold text-teal">{tally.agreeRatio === null ? "Chưa có phiếu" : `${pct}% đồng ý`}</b>
           <InfoSheet title="Cách thông qua" label="Cách thông qua góp ý">
@@ -83,7 +83,7 @@ export function CriteriaVote({
                 aria-pressed={on}
                 disabled={vote.isPending}
                 onClick={() => vote.mutate({ proposalId, vote: v })}
-                className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-semibold transition-colors disabled:opacity-60 ${
+                className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ctl text-sm font-semibold transition-colors disabled:opacity-60 ${
                   on
                     ? v === "agree"
                       ? "bg-teal text-bg"
@@ -99,12 +99,12 @@ export function CriteriaVote({
         </div>
       ) : null}
       {myVote && myWeight === 0 ? (
-        <p className="text-[13px] leading-snug text-muted">
+        <p className="text-meta leading-snug text-muted">
           Phiếu đã ghi nhận, chưa được tính vì bạn chưa xong mốc {voterMinTitle ?? "yêu cầu"}.
         </p>
       ) : null}
       {vote.error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {vote.error.message}
         </p>
       ) : null}

@@ -313,7 +313,7 @@ export function BellArt(p: ArtProps) {
 export function ArtHeader({ art, children, className = "" }: { art: ReactNode; children: ReactNode; className?: string }) {
   return (
     <header
-      className={`relative mx-3 mt-2 flex min-h-[92px] items-center gap-1 overflow-hidden rounded-[20px] border border-border bg-surface bg-dotgrid py-2 pr-28 ${className}`}
+      className={`relative mx-3 mt-2 flex min-h-[92px] items-center gap-1 overflow-hidden rounded-hero border border-border bg-surface bg-dotgrid py-2 pr-28 ${className}`}
     >
       {children}
       <div aria-hidden className="pointer-events-none absolute -bottom-1 right-2 text-muted">

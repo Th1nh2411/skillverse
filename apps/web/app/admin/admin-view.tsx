@@ -39,9 +39,9 @@ const ACTION_LABEL = {
   post_hidden: "Đã ẩn bài viết",
 } as const;
 
-const card = "flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4";
+const card = "flex flex-col gap-3 rounded-card bg-surface p-4";
 const input =
-  "w-full rounded-[var(--radius-btn)] border border-border bg-bg px-3 py-2.5 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none";
+  "w-full field px-3 py-2.5";
 
 export function AdminView({ initialTab }: { initialTab: Tab }) {
   const id = useId();
@@ -58,7 +58,7 @@ export function AdminView({ initialTab }: { initialTab: Tab }) {
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-10">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/profile" />
-        <h1 className="font-display text-[22px] font-extrabold">Quản trị</h1>
+        <h1 className="font-display text-title font-extrabold">Quản trị</h1>
       </header>
       <div role="tablist" aria-label="Hàng đợi" className="no-scrollbar mx-5 mt-2 flex gap-1 overflow-x-auto border-b border-border">
         {tabs.map((t) => (
@@ -70,7 +70,7 @@ export function AdminView({ initialTab }: { initialTab: Tab }) {
             aria-selected={tab === t.key}
             aria-controls={`${id}-panel`}
             onClick={() => setTab(t.key)}
-            className={`-mb-px min-h-12 shrink-0 whitespace-nowrap border-b-2 px-3 text-[14px] font-semibold ${
+            className={`-mb-px min-h-12 shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-semibold ${
               tab === t.key ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
             }`}
           >
@@ -120,7 +120,7 @@ function ReportCard({ r }: { r: Report }) {
   if (resolve.data) {
     return (
       <li className={card}>
-        <p className="text-[14px] font-semibold">
+        <p className="text-sm font-semibold">
           {resolve.data.status === "confirmed" ? "Đã xác nhận" : "Đã bác bỏ"}
           {resolve.data.action ? `, ${ACTION_LABEL[resolve.data.action].toLowerCase()}` : ""}
         </p>
@@ -135,7 +135,7 @@ function ReportCard({ r }: { r: Report }) {
     <li className={card}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-[12px] font-semibold text-muted">
+          <p className="text-caption font-semibold text-muted">
             {TARGET_LABEL[r.targetType]}
             {r.target.ownerHandle ? (
               <>
@@ -146,15 +146,15 @@ function ReportCard({ r }: { r: Report }) {
               </>
             ) : null}
           </p>
-          <h2 className="text-[15px] font-bold leading-snug">{r.target.title}</h2>
+          <h2 className="text-body font-bold leading-snug">{r.target.title}</h2>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger/15 px-2 py-0.5 text-[12px] font-bold text-danger">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger/15 px-2 py-0.5 text-caption font-bold text-danger">
           <Flag size={12} aria-hidden />
           {REPORT_REASON_LABELS[r.reason]}
         </span>
       </div>
-      {r.details ? <p className="text-[14px] leading-snug">{r.details}</p> : null}
-      <p className="tabular text-[12px] text-muted">
+      {r.details ? <p className="text-sm leading-snug">{r.details}</p> : null}
+      <p className="tabular text-caption text-muted">
         @{r.reporter.handle} báo cáo {timeAgo(r.createdAt)}
         {r.openReportsOnTarget > 1 ? `, cùng ${r.openReportsOnTarget - 1} báo cáo khác` : ""}
       </p>
@@ -165,9 +165,9 @@ function ReportCard({ r }: { r: Report }) {
         placeholder="Kết luận (không bắt buộc)"
         className={input}
       />
-      {revokes ? <p className="text-[13px] text-accent">Xác nhận sẽ thu hồi mốc của bằng chứng này.</p> : null}
+      {revokes ? <p className="text-meta text-accent">Xác nhận sẽ thu hồi mốc của bằng chứng này.</p> : null}
       {resolve.error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {resolve.error.message}
         </p>
       ) : null}
@@ -201,10 +201,10 @@ function SanctionForm({ userId, reportId }: { userId: string; reportId: string }
   const [reason, setReason] = useState("");
   const [days, setDays] = useState("7");
   const sanction = useMutation(trpc.admin.sanction.mutationOptions());
-  if (sanction.isSuccess) return <p className="text-[13px] font-semibold text-teal">Đã áp dụng: {SANCTION_KIND_LABELS[kind]}</p>;
+  if (sanction.isSuccess) return <p className="text-meta font-semibold text-teal">Đã áp dụng: {SANCTION_KIND_LABELS[kind]}</p>;
   return (
-    <details className="rounded-[12px] border border-border px-3 py-1">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
+    <details className="rounded-ctl border border-border px-3 py-1">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
         Xử phạt người dùng
       </summary>
       <div className="flex flex-col gap-2 pb-3">
@@ -228,13 +228,13 @@ function SanctionForm({ userId, reportId }: { userId: string; reportId: string }
                 onChange={(e) => setDays(e.target.value)}
                 className={`${input} pr-10`}
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-muted">ngày</span>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-meta text-muted">ngày</span>
             </label>
           ) : null}
         </div>
         <input aria-label="Lý do xử phạt" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lý do" className={input} />
         {sanction.error ? (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-meta text-danger">
             {sanction.error.message}
           </p>
         ) : null}
@@ -280,21 +280,21 @@ function DisputedCard({ d }: { d: Disputed }) {
   return (
     <li className={card}>
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-[15px] font-bold">
+        <h2 className="text-body font-bold">
           {d.skill.name} <span className="text-muted">mốc {milestoneName(d.levelTitle, d.targetLevel)}</span>
         </h2>
-        <p className="text-[13px] text-muted">
+        <p className="text-meta text-muted">
           <Link href={`/u/${d.user.handle}`} className="hover:underline">
             {d.user.displayName}
           </Link>{" "}
           nộp {timeAgo(d.createdAt)}
         </p>
       </div>
-      <video src={d.video.url} controls playsInline preload="metadata" className="aspect-video w-full rounded-[12px] bg-black" />
+      <video src={d.video.url} controls playsInline preload="metadata" className="aspect-video w-full rounded-ctl bg-black" />
       {d.matches.length > 0 ? (
         <div className="flex flex-col gap-1">
-          <p className="text-[13px] font-semibold text-muted">Trùng với</p>
-          <ul className="flex flex-col gap-0.5 text-[13px]">
+          <p className="text-meta font-semibold text-muted">Trùng với</p>
+          <ul className="flex flex-col gap-0.5 text-meta">
             {d.matches.map((m) => (
               <li key={m.proofId}>
                 @{m.userHandle}, {m.skillName} <span className="text-muted">({m.status})</span>
@@ -304,7 +304,7 @@ function DisputedCard({ d }: { d: Disputed }) {
         </div>
       ) : null}
       {resolve.isSuccess ? (
-        <p className="text-[14px] font-semibold text-teal">Đã xử lý</p>
+        <p className="text-sm font-semibold text-teal">Đã xử lý</p>
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <Button size="md" variant="secondary" disabled={resolve.isPending} onClick={() => resolve.mutate({ proofId: d.proofId, decision: "clear" })}>
@@ -316,7 +316,7 @@ function DisputedCard({ d }: { d: Disputed }) {
         </div>
       )}
       {resolve.error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {resolve.error.message}
         </p>
       ) : null}
@@ -345,19 +345,19 @@ function AppealCard({ a }: { a: Appeal }) {
   return (
     <li className={card}>
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-[15px] font-bold">
+        <h2 className="text-body font-bold">
           {a.proof.skill.name} <span className="text-muted">mốc {milestoneName(a.proof.levelTitle, a.proof.targetLevel)}</span>
         </h2>
-        <p className="tabular text-[13px] text-muted">
+        <p className="tabular text-meta text-muted">
           <Link href={`/u/${a.user.handle}`} className="hover:underline">
             {a.user.displayName}
           </Link>{" "}
           kháng nghị {timeAgo(a.createdAt)}, {a.proof.passVotes}/{a.proof.totalVotes} phiếu đạt
         </p>
       </div>
-      <p className="rounded-[12px] bg-bg px-3 py-2.5 text-[14px] leading-snug">{a.reason}</p>
+      <p className="rounded-ctl bg-bg px-3 py-2.5 text-sm leading-snug">{a.reason}</p>
       {resolve.data ? (
-        <p className="text-[14px] font-semibold text-teal">
+        <p className="text-sm font-semibold text-teal">
           {resolve.data.status === "overturned" ? "Đã chấp nhận, mở vòng duyệt mới" : "Đã giữ nguyên kết quả"}
         </p>
       ) : (
@@ -371,7 +371,7 @@ function AppealCard({ a }: { a: Appeal }) {
         </div>
       )}
       {resolve.error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {resolve.error.message}
         </p>
       ) : null}
@@ -402,15 +402,15 @@ function ProposalCard({ p }: { p: SkillProposal }) {
     <li className={card}>
       <Link href={`/proposals/${p.id}`} className="flex items-start gap-2 hover:underline">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="text-[15px] font-bold leading-snug">{p.title}</h2>
-          <span className="tabular text-[13px] font-normal text-muted">
+          <h2 className="text-body font-bold leading-snug">{p.title}</h2>
+          <span className="tabular text-meta font-normal text-muted">
             {p.author.displayName}, {p.supportCount} người ủng hộ
           </span>
         </span>
         <ChevronRight size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />
       </Link>
       {decide.data ? (
-        <p className="text-[14px] font-semibold text-teal">
+        <p className="text-sm font-semibold text-teal">
           {decide.data.status === "accepted" ? "Đã mở kỹ năng" : "Đã từ chối"}
           {decide.data.skillSlug ? (
             <>
@@ -450,7 +450,7 @@ function ProposalCard({ p }: { p: SkillProposal }) {
         </>
       )}
       {decide.error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {decide.error.message}
         </p>
       ) : null}
@@ -486,7 +486,7 @@ function Milestones() {
               <button
                 type="button"
                 onClick={() => setSlug(s.slug)}
-                className="flex min-h-11 w-full items-center justify-between rounded-[10px] px-2 text-left text-[15px] font-semibold hover:bg-surface"
+                className="flex min-h-11 w-full items-center justify-between rounded-ctl px-2 text-left text-body font-semibold hover:bg-surface"
               >
                 {s.name}
                 <ChevronRight size={16} className="text-muted" aria-hidden />
@@ -524,10 +524,10 @@ function MilestoneEditor({
   return (
     <li className={card}>
       <label className="flex flex-col gap-1">
-        <span className="tabular text-[12px] font-semibold text-muted">Mốc {lv.level}</span>
+        <span className="tabular text-caption font-semibold text-muted">Mốc {lv.level}</span>
         <input value={title} maxLength={MILESTONE_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} className={input} />
       </label>
-      {lv.task ? <p className="text-[13px] text-muted">{lv.task}</p> : null}
+      {lv.task ? <p className="text-meta text-muted">{lv.task}</p> : null}
       <textarea
         aria-label={`Cách làm mốc ${lv.level}`}
         rows={3}
@@ -549,11 +549,11 @@ function MilestoneEditor({
             })
           }
         >
-          {save.isPending ? "Đang lưu" : "Lưu"}
+          {save.isPending ? "Đang lưu…" : "Lưu"}
         </Button>
-        {save.isSuccess && !changed ? <span className="text-[13px] font-semibold text-teal">Đã lưu</span> : null}
+        {save.isSuccess && !changed ? <span className="text-meta font-semibold text-teal">Đã lưu</span> : null}
         {save.error ? (
-          <span role="alert" className="text-[13px] text-danger">
+          <span role="alert" className="text-meta text-danger">
             {save.error.message}
           </span>
         ) : null}

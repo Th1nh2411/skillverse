@@ -87,7 +87,7 @@ export function OnboardingFlow() {
       {!ageAsked ? (
         <>
           <header className="flex items-center gap-3">
-            <h1 className="font-display text-[28px] font-extrabold leading-tight">Bạn sinh năm nào?</h1>
+            <h1 className="font-display text-display font-extrabold leading-tight">Bạn sinh năm nào?</h1>
           </header>
           <BirthYearForm submitLabel="Tiếp tục" onDone={() => setAgeAsked(true)} />
         </>
@@ -97,8 +97,8 @@ export function OnboardingFlow() {
         <>
           <header className="flex items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <h1 className="font-display text-[28px] font-extrabold leading-tight">Bạn muốn giỏi điều gì?</h1>
-              <p className="tabular text-[14px] text-muted">Chọn ít nhất {minSkills} kỹ năng.</p>
+              <h1 className="font-display text-display font-extrabold leading-tight">Bạn muốn giỏi điều gì?</h1>
+              <p className="tabular text-sm text-muted">Chọn ít nhất {minSkills} kỹ năng.</p>
             </div>
             <BackpackArt size={96} className="shrink-0 text-muted" />
           </header>
@@ -143,12 +143,12 @@ export function OnboardingFlow() {
         <>
           <header className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-[28px] font-extrabold leading-tight">Bạn đang ở đâu?</h1>
+              <h1 className="font-display text-display font-extrabold leading-tight">Bạn đang ở đâu?</h1>
               <InfoSheet title="Trình độ tự chọn">
                 Lựa chọn này chỉ giúp gợi ý mốc vừa sức. Mỗi mốc chỉ được công nhận khi có video được cộng đồng duyệt.
               </InfoSheet>
             </div>
-            <p className="text-[14px] text-muted">Để gợi ý mốc vừa sức.</p>
+            <p className="text-sm text-muted">Để gợi ý mốc vừa sức.</p>
           </header>
 
           <ul className="flex flex-col gap-5">
@@ -162,7 +162,7 @@ export function OnboardingFlow() {
                     icon={skillIcon(s.slug, s.category.slug)}
                     size={36}
                   />
-                  <span id={`lv-${s.id}`} className="text-[15px] font-semibold">
+                  <span id={`lv-${s.id}`} className="text-body font-semibold">
                     {s.name}
                   </span>
                 </div>
@@ -176,8 +176,8 @@ export function OnboardingFlow() {
                         role="radio"
                         aria-checked={on}
                         onClick={() => setLevels((p) => ({ ...p, [s.id]: lv }))}
-                        className={`min-h-11 rounded-[10px] px-1 text-[12px] font-semibold leading-tight transition-colors min-[380px]:text-[13px] ${
-                          on ? "bg-text text-bg" : "border border-border text-text hover:bg-surface-2"
+                        className={`min-h-11 rounded-ctl px-1 text-caption font-semibold leading-tight transition-colors min-[380px]:text-meta ${
+                          on ? "bg-text text-bg" : "border border-btn-line bg-btn text-text hover:bg-btn-hover"
                         }`}
                       >
                         {SELF_LEVEL_LABELS[lv]}
@@ -191,7 +191,7 @@ export function OnboardingFlow() {
 
           <div className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-bg pb-1 pt-3">
             {complete.error ? (
-              <p role="alert" className="text-[14px] text-danger">
+              <p role="alert" className="text-sm text-danger">
                 {complete.error.message}
               </p>
             ) : null}
@@ -205,7 +205,7 @@ export function OnboardingFlow() {
                 })
               }
             >
-              {complete.isPending ? "Đang lưu" : "Tiếp tục"}
+              {complete.isPending ? "Đang lưu…" : "Tiếp tục"}
             </Button>
           </div>
         </>
@@ -214,11 +214,11 @@ export function OnboardingFlow() {
       {step === 3 && challenge ? (
         <>
           <header className="flex flex-col gap-1.5">
-            <h1 className="font-display text-[28px] font-extrabold leading-tight">Mốc đầu tiên</h1>
-            <p className="text-[14px] text-muted">{under16 ? "Làm được thì đánh dấu xong." : "Làm được thì quay video."}</p>
+            <h1 className="font-display text-display font-extrabold leading-tight">Mốc đầu tiên</h1>
+            <p className="text-sm text-muted">{under16 ? "Làm được thì đánh dấu xong." : "Làm được thì quay video."}</p>
           </header>
 
-          <section className="flex flex-col items-center gap-5 rounded-[var(--radius-card)] border border-accent-line bg-accent-soft px-5 py-7 text-center">
+          <section className="flex flex-col items-center gap-5 rounded-card border border-accent-line bg-accent-soft px-5 py-7 text-center">
             <LevelPatch
               categorySlug={pickedCategory(picked, challenge.skillId)}
               state="practicing"
@@ -227,24 +227,24 @@ export function OnboardingFlow() {
               label={challenge.name}
             />
             <div className="flex flex-col gap-1.5">
-              <p className="text-[14px] text-accent-ink">{challenge.name}</p>
-              <h2 className="font-display text-[24px] font-extrabold leading-tight">
+              <p className="text-sm text-accent-ink">{challenge.name}</p>
+              <h2 className="font-display text-title font-extrabold leading-tight">
                 {milestoneName(challenge.levelTitle, challenge.targetLevel)}
               </h2>
               {challenge.criteria[0] ? (
-                <p className="inline-flex items-start justify-center gap-1.5 text-[15px] font-semibold leading-snug">
+                <p className="inline-flex items-start justify-center gap-1.5 text-body font-semibold leading-snug">
                   <Video size={17} className="mt-0.5 shrink-0 text-accent" aria-label="Video cần thấy" />
                   {challenge.criteria[0].text}
                 </p>
               ) : null}
             </div>
             {challenge.levelDescription ? (
-              <p className="flex items-start gap-2 text-left text-[14px] leading-relaxed text-accent-ink">
+              <p className="flex items-start gap-2 text-left text-sm leading-relaxed text-accent-ink">
                 <Lightbulb size={16} className="mt-0.5 shrink-0 text-accent" aria-label="Cách làm" />
                 {challenge.levelDescription}
               </p>
             ) : null}
-            <span className="tabular inline-flex items-center gap-1 text-[15px] font-bold text-accent">
+            <span className="tabular inline-flex items-center gap-1 text-body font-bold text-accent">
               <Zap size={16} aria-hidden />+{challenge.xpReward} XP
             </span>
           </section>
@@ -310,7 +310,7 @@ function SkillPicker({
           <button
             type="button"
             onClick={() => setSearching(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-4 text-[14px] font-semibold text-muted hover:text-text"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-4 text-sm font-semibold text-muted hover:text-text"
           >
             <Plus size={16} aria-hidden />
             Tìm thêm
@@ -320,7 +320,7 @@ function SkillPicker({
 
       {searching ? (
         <div className="flex flex-col gap-3">
-          <label className="flex min-h-12 items-center gap-2.5 rounded-[var(--radius-btn)] border border-border bg-surface px-4 focus-within:border-accent">
+          <label className="flex min-h-12 items-center gap-2.5 field px-4">
             <Search size={18} className="shrink-0 text-muted" aria-hidden />
             <input
               autoFocus
@@ -328,8 +328,8 @@ function SkillPicker({
               aria-label="Tìm kỹ năng"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Rubik, đan len, leo núi"
-              className="min-w-0 flex-1 bg-transparent text-[15px] text-text placeholder:text-muted/70 focus:outline-none"
+              placeholder="Rubik, đan len, leo núi…"
+              className="min-w-0 flex-1 bg-transparent text-[1rem] text-text outline-none placeholder:text-faint"
             />
           </label>
           {dq && found.length > 0 ? (
@@ -339,7 +339,7 @@ function SkillPicker({
               ))}
             </div>
           ) : dq && search.isSuccess && found.length === 0 && !chips.some((c) => match(c.name, dq)) ? (
-            <p className="text-[14px] text-muted">Chưa có kỹ năng này.</p>
+            <p className="text-sm text-muted">Chưa có kỹ năng này.</p>
           ) : null}
         </div>
       ) : null}
@@ -358,10 +358,10 @@ function Chip({ skill, on, onClick }: { skill: SkillOption; on: boolean; onClick
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors ${
+      className={`pressable inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ${
         on
           ? "border-2 border-accent bg-accent-soft pl-3 text-text"
-          : "border border-border pl-3 text-text hover:bg-surface-2"
+          : "border border-btn-line bg-btn pl-3 text-text hover:bg-btn-hover"
       }`}
     >
       {on ? <Check size={16} className="text-accent" aria-hidden /> : <Icon size={16} className="text-muted" aria-hidden />}

@@ -111,11 +111,11 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-40">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback={`/skills/${skill.slug}`} label="Đóng" />
-        <h1 className="font-display text-[22px] font-extrabold">Gửi video</h1>
+        <h1 className="font-display text-title font-extrabold">Gửi video</h1>
       </header>
       <InAppBanner action="record" className="mx-5 mt-2" />
 
-      <section className="mx-5 mt-3 flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface px-3.5 py-3">
+      <section className="mx-5 mt-3 flex flex-col gap-3 rounded-card bg-surface px-3.5 py-3">
         <div className="flex items-center gap-3">
           <LevelPatch
             categorySlug={skill.categorySlug}
@@ -125,25 +125,25 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
             size={48}
           />
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[13px] font-semibold text-muted">{skill.name}</span>
-            <span className="truncate text-[17px] font-bold leading-snug">
+            <span className="truncate text-meta font-semibold text-muted">{skill.name}</span>
+            <span className="truncate text-lead font-bold leading-snug">
               <span className="sr-only">Mốc </span>
               {target.name}
             </span>
           </div>
-          <Link href="/proof/new" className="-mr-1 inline-flex min-h-11 items-center px-2 text-[14px] font-semibold text-accent">
+          <Link href="/proof/new" className="-mr-1 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">
             Đổi
           </Link>
         </div>
         {target.criteria.length === 1 ? (
-          <p className="flex items-start gap-2 border-t border-border pt-3 text-[15px] font-semibold leading-snug">
+          <p className="flex items-start gap-2 border-t border-border pt-3 text-body font-semibold leading-snug">
             <Video size={18} className="mt-0.5 shrink-0 text-accent" aria-label="Video cần thấy" />
             {target.criteria[0]!.text}
           </p>
         ) : (
           <ul aria-label="Video cần thấy" className="flex flex-col gap-1 border-t border-border pt-3">
             {target.criteria.map((c) => (
-              <li key={c.id} className="flex items-start gap-2 text-[14px] leading-snug">
+              <li key={c.id} className="flex items-start gap-2 text-sm leading-snug">
                 <Video size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                 {c.text}
               </li>
@@ -154,9 +154,9 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
 
       <div className="mx-5 mt-5">
         {clip ? (
-          <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-black">
+          <div className="relative overflow-hidden rounded-card bg-black">
             <video src={clip.url} controls playsInline className="aspect-video w-full object-contain" />
-            <span className="tabular pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white">
+            <span className="tabular pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2 py-0.5 text-caption font-semibold text-white">
               {formatDuration(clip.durationS)}
             </span>
             {!busy ? (
@@ -173,7 +173,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
             ) : null}
           </div>
         ) : (
-          <div className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-dashed border-border-strong p-4">
+          <div className="flex flex-col gap-2.5 rounded-card border border-dashed border-border-strong p-4">
             <Button onClick={() => setCamera(true)} className="w-full">
               <Video size={20} aria-hidden />
               Quay video
@@ -182,11 +182,11 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
               <Upload size={18} aria-hidden />
               Chọn video có sẵn
             </Button>
-            <p className="tabular text-center text-[12px] text-muted">
+            <p className="tabular text-center text-caption text-muted">
               Tối đa {durationLimitLabel(limits.maxSeconds)}, {limits.maxMb} MB
             </p>
             {notice ? (
-              <p role="alert" className="text-center text-[13px] text-danger">
+              <p role="alert" className="text-center text-meta text-danger">
                 {notice}
               </p>
             ) : null}
@@ -209,7 +209,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
       {clip ? (
         <section aria-labelledby="check" className="mx-5 mt-5 flex flex-col gap-2.5">
           <div className="flex items-center gap-1">
-            <h2 id="check" className="text-[15px] font-bold">
+            <h2 id="check" className="text-body font-bold">
               Kiểm tra sơ bộ
             </h2>
             <InfoSheet title="Kiểm tra sơ bộ" label="Cách kiểm tra sơ bộ hoạt động">
@@ -220,7 +220,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
             {checks
               .filter((c) => c.state === "pass")
               .map((c) => (
-                <li key={c.key} className="tabular inline-flex items-center gap-1.5 text-[13px] font-semibold">
+                <li key={c.key} className="tabular inline-flex items-center gap-1.5 text-meta font-semibold">
                   <CircleCheck size={16} className="text-teal" aria-label="Đạt" />
                   {c.label}
                 </li>
@@ -231,7 +231,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
             .map((c) => (
               <p
                 key={c.key}
-                className={`flex items-start gap-2 text-[13px] leading-snug ${c.state === "fail" ? "text-danger" : "text-accent"}`}
+                className={`flex items-start gap-2 text-meta leading-snug ${c.state === "fail" ? "text-danger" : "text-accent"}`}
               >
                 {c.state === "fail" ? (
                   <CircleX size={16} className="mt-px shrink-0" aria-label="Không đạt" />
@@ -247,7 +247,7 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
       ) : null}
 
       <div className="mx-5 mt-5 flex flex-col gap-1.5">
-        <label htmlFor="caption" className="text-[13px] font-semibold text-muted">
+        <label htmlFor="caption" className="text-meta font-semibold text-muted">
           Ghi chú
         </label>
         <textarea
@@ -257,38 +257,38 @@ export function ProofComposer({ limits, challengeId, skill, progress, target }: 
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
           placeholder="Không bắt buộc"
-          className="min-h-[76px] resize-none rounded-[var(--radius-btn)] border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+          className="min-h-[76px] resize-none field px-4 py-3"
         />
       </div>
 
       {risky ? (
-        <label className="mx-5 mt-4 flex cursor-pointer items-start gap-3 rounded-[14px] border border-accent-line bg-accent-soft px-3.5 py-3">
+        <label className="mx-5 mt-4 flex cursor-pointer items-start gap-3 rounded-btn border border-accent-line bg-accent-soft px-3.5 py-3">
           <input
             type="checkbox"
             checked={ack}
             onChange={(e) => setAck(e.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]"
           />
-          <span className="text-[14px] leading-snug">Tôi đã thực hiện ở nơi an toàn, đúng quy định địa phương.</span>
+          <span className="text-sm leading-snug">Tôi đã thực hiện ở nơi an toàn, đúng quy định địa phương.</span>
         </label>
       ) : null}
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[560px] flex-col gap-2 border-t border-border bg-bg px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-3">
         {error ? (
-          <p role="alert" className="text-[14px] text-danger">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         ) : null}
-        <div className="flex items-center justify-center gap-1.5 text-[13px] text-muted">
+        <div className="flex items-center justify-center gap-1.5 text-meta text-muted">
           <ShieldCheck size={15} className="text-teal" aria-hidden />
           <span className="tabular">Cần {agreeNeeded(target.minReviewers)} người đồng ý</span>
           <MilestoneRulesInfo reviewers={target.minReviewers} reviewerTitle={target.reviewerTitle} />
         </div>
         <Button className="w-full" disabled={!canSubmit} onClick={submit}>
           {phase.kind === "uploading" ? (
-            <span className="tabular">Đang tải lên {phase.pct}%</span>
+            <span className="tabular">Đang tải lên {phase.pct}%…</span>
           ) : phase.kind === "submitting" ? (
-            "Đang gửi"
+            "Đang gửi…"
           ) : (
             "Gửi video"
           )}

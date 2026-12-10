@@ -28,7 +28,7 @@ export function ShareCard({
   const lg = size === "lg";
   return (
     <div
-      className={`flex items-center rounded-[var(--radius-card)] border border-border bg-surface ${lg ? "gap-5 p-6" : "gap-4 p-4"}`}
+      className={`flex items-center rounded-card border border-border bg-surface ${lg ? "gap-5 p-6" : "gap-4 p-4"}`}
     >
       <MilestonePatch
         categorySlug={categorySlug}
@@ -40,14 +40,14 @@ export function ShareCard({
         className="shrink-0"
       />
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="font-display text-[13px] font-extrabold text-muted">SkillVerse</span>
-        <p className={`font-bold leading-snug ${lg ? "text-[22px]" : "text-[16px]"}`}>{displayName}</p>
-        <p className={`leading-snug ${lg ? "text-[16px]" : "text-[14px]"}`}>
+        <span className="font-display text-meta font-extrabold text-muted">SkillVerse</span>
+        <p className={`font-bold leading-snug ${lg ? "text-title" : "text-lead"}`}>{displayName}</p>
+        <p className={`leading-snug ${lg ? "text-lead" : "text-sm"}`}>
           <span className="text-muted">{skillName}: </span>
           xong mốc <b className="font-bold">{milestone}</b>
         </p>
         {verifiedCount > 0 ? (
-          <p className="tabular mt-0.5 inline-flex items-center gap-1 text-[13px] font-semibold text-teal">
+          <p className="tabular mt-0.5 inline-flex items-center gap-1 text-meta font-semibold text-teal">
             <ShieldCheck size={14} aria-hidden />
             {verifiedCount} người công nhận
           </p>

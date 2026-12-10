@@ -54,7 +54,7 @@ export function SaveButton({
         setSaved((s) => !s);
         toggle.mutate({ targetType, targetId });
       }}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[12px] transition-colors hover:bg-surface-2 ${
+      className={`pressable inline-flex size-11 shrink-0 items-center justify-center rounded-ctl hover:bg-surface-2 ${
         saved ? "text-accent" : "text-muted"
       } ${className}`}
     >

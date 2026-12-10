@@ -5,7 +5,7 @@ const STEPS = ["Ủng hộ", "Duyệt", "Mở"] as const;
 /** Tiến trình đề xuất kỹ năng mới: Ủng hộ → Duyệt → Mở. `current` = chỉ số bước đang ở (3 = đã mở). */
 export function ProposalSteps({ current, failed }: { current: 0 | 1 | 2 | 3; failed?: boolean }) {
   return (
-    <ol aria-label="Tiến trình đề xuất" className="flex items-center gap-1.5 text-[13px] font-semibold">
+    <ol aria-label="Tiến trình đề xuất" className="flex items-center gap-1.5 text-meta font-semibold">
       {STEPS.map((s, i) => {
         const done = i < current;
         const now = i === current && !failed;

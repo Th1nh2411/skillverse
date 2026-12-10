@@ -35,30 +35,30 @@ export function SwapCard({ swap }: { swap: Swap }) {
 
   const proposer = swap.role === "proposer";
   return (
-    <li className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4">
+    <li className="flex flex-col gap-3 rounded-card bg-surface p-4">
       <div className="flex items-center gap-3">
         <Link href={`/u/${swap.other.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5">
           <Avatar name={swap.other.displayName} size={36} />
-          <span className="truncate text-[15px] font-semibold">{swap.other.displayName}</span>
+          <span className="truncate text-body font-semibold">{swap.other.displayName}</span>
         </Link>
-        <span className="shrink-0 text-[12px] font-semibold text-muted">{STATUS[swap.status]}</span>
+        <span className="shrink-0 text-caption font-semibold text-muted">{STATUS[swap.status]}</span>
       </div>
-      <p className="text-[14px] leading-snug">
+      <p className="text-sm leading-snug">
         {proposer ? "Bạn dạy" : "Bạn học"} <b className="font-semibold">{swap.teachSkill.name}</b>, {proposer ? "học" : "dạy"}{" "}
         <b className="font-semibold">{swap.learnSkill.name}</b>.
-        <span className="block text-[13px] text-muted">{MODE_LABEL[swap.mode]}</span>
+        <span className="block text-meta text-muted">{MODE_LABEL[swap.mode]}</span>
       </p>
 
       {swap.status === "accepted" ? (
         <>
           {swap.scheduledAt ? (
-            <p className="tabular inline-flex items-center gap-1.5 text-[14px] font-semibold text-teal">
+            <p className="tabular inline-flex items-center gap-1.5 text-sm font-semibold text-teal">
               <CalendarClock size={16} aria-hidden />
               {new Date(swap.scheduledAt).toLocaleString("vi-VN", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}
             </p>
           ) : null}
           {swap.mode === "in_person" ? (
-            <p className="flex items-start gap-2 text-[13px] leading-snug">
+            <p className="flex items-start gap-2 text-meta leading-snug">
               <MapPin size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
               Gặp lần đầu ở nơi công cộng. Sau buổi học, cả hai đánh giá nhau.
             </p>
@@ -68,14 +68,14 @@ export function SwapCard({ swap }: { swap: Swap }) {
 
       {swap.status === "proposed" && !proposer ? (
         <div className="flex flex-col gap-2.5">
-          <label htmlFor={`${id}-when`} className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
+          <label htmlFor={`${id}-when`} className="flex flex-col gap-1 text-meta font-semibold text-muted">
             Hẹn lúc (không bắt buộc)
             <input
               id={`${id}-when`}
               type="datetime-local"
               value={when}
               onChange={(e) => setWhen(e.target.value)}
-              className="min-h-12 rounded-[var(--radius-btn)] border border-border bg-bg px-3 text-[15px] text-text [color-scheme:dark] focus:border-accent focus:outline-none"
+              className="min-h-12 field px-3"
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -122,14 +122,14 @@ export function SwapCard({ swap }: { swap: Swap }) {
           </Button>
         </div>
       ) : swap.myRating ? (
-        <p className="tabular inline-flex items-center gap-1 text-[13px] text-muted">
+        <p className="tabular inline-flex items-center gap-1 text-meta text-muted">
           <Star size={14} className="fill-accent text-accent" aria-hidden />
           Bạn chấm {swap.myRating}/5
         </p>
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {error.message}
         </p>
       ) : null}

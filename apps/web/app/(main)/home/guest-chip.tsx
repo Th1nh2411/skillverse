@@ -13,7 +13,7 @@ export function GuestProgressChip() {
       type="button"
       aria-haspopup="dialog"
       onClick={() => requireAccount("progress")}
-      className="inline-flex min-h-11 items-center text-[13px] font-semibold text-accent"
+      className="inline-flex min-h-11 items-center text-meta font-semibold text-accent"
     >
       <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-dashed border-accent-line bg-accent-soft px-3 py-1">
         <CloudOff size={14} aria-hidden />

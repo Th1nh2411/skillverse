@@ -70,15 +70,15 @@ export function InAppBanner({ action, className = "" }: { action: Action; classN
     <>
       <div
         role="note"
-        className={`flex items-center gap-2 rounded-[14px] border border-accent-line bg-accent-soft py-1 pl-3.5 pr-1 ${className}`}
+        className={`flex items-center gap-2 rounded-btn border border-accent-line bg-accent-soft py-1 pl-3.5 pr-1 ${className}`}
       >
-        <p className="min-w-0 flex-1 text-[13px] leading-snug text-text">
+        <p className="min-w-0 flex-1 text-meta leading-snug text-text">
           {LINE[action]} {app}.
         </p>
         <button
           type="button"
           onClick={open}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-bold text-accent hover:bg-surface-2"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-ctl px-2.5 text-meta font-bold text-accent hover:bg-surface-2"
         >
           <ExternalLink size={16} aria-hidden />
           Mở bằng trình duyệt
@@ -108,7 +108,7 @@ function EscapeSteps({ ios }: { ios: boolean }) {
           <rect x="10" y="30" width="76" height="5" rx="2.5" fill="currentColor" opacity=".2" />
           <rect x="10" y="40" width="54" height="5" rx="2.5" fill="currentColor" opacity=".2" />
         </svg>
-        <span className="text-[15px] leading-snug">
+        <span className="text-body leading-snug">
           <b className="tabular font-bold">1.</b> Bấm <b className="font-bold">•••</b> ở góc màn hình
         </span>
       </li>
@@ -122,7 +122,7 @@ function EscapeSteps({ ios }: { ios: boolean }) {
           <rect x="27" y="25.5" width="50" height="5" rx="2.5" fill="var(--color-accent)" />
           <rect x="10" y="43" width="48" height="5" rx="2.5" fill="currentColor" opacity=".2" />
         </svg>
-        <span className="text-[15px] leading-snug">
+        <span className="text-body leading-snug">
           <b className="tabular font-bold">2.</b> Chọn <b className="font-bold">{target}</b>
         </span>
       </li>

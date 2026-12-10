@@ -61,8 +61,8 @@ export default async function PeerProfilePage({ params }: Params) {
       <section className="flex items-center gap-4 px-5 pt-2">
         <Avatar name={p.displayName} size={72} />
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="truncate font-display text-[24px] font-extrabold leading-tight">{p.displayName}</h1>
-          <div className="tabular flex flex-wrap items-center gap-x-3 text-[14px] text-muted">
+          <h1 className="truncate font-display text-title font-extrabold leading-tight">{p.displayName}</h1>
+          <div className="tabular flex flex-wrap items-center gap-x-3 text-sm text-muted">
             <span>Hạng {p.xp.level}</span>
             <span className="inline-flex items-center gap-1 text-teal">
               <ShieldCheck size={14} aria-hidden />
@@ -76,7 +76,7 @@ export default async function PeerProfilePage({ params }: Params) {
         </div>
       </section>
 
-      <dl className="tabular mx-5 mt-4 flex gap-5 text-[14px]">
+      <dl className="tabular mx-5 mt-4 flex gap-5 text-sm">
         <div className="flex gap-1">
           <dd className="font-bold">{formatNumber(p.stats.skillCount)}</dd>
           <dt className="text-muted">kỹ năng</dt>
@@ -93,11 +93,11 @@ export default async function PeerProfilePage({ params }: Params) {
       </div>
 
       <section aria-labelledby="featured" className="mt-6 flex flex-col">
-        <h2 id="featured" className="px-5 text-[17px] font-bold">
+        <h2 id="featured" className="px-5 text-lead font-bold">
           Kỹ năng
         </h2>
         {p.featuredSkills.length === 0 ? (
-          <p className="px-5 pt-2 text-[14px] text-muted">Chưa xong mốc nào.</p>
+          <p className="px-5 pt-2 text-sm text-muted">Chưa xong mốc nào.</p>
         ) : (
           <ul className="mt-1 flex flex-col">
             {p.featuredSkills.map((s) => (

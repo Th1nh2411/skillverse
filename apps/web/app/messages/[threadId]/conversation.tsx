@@ -34,9 +34,9 @@ export function Conversation({
     <main className="mx-auto flex h-dvh max-w-[560px] flex-col">
       <header className="flex items-center gap-1 border-b border-border px-3 py-2">
         <BackButton fallback="/messages" />
-        <Link href={`/u/${other.handle}`} className="flex min-w-0 items-center gap-2.5 rounded-[12px] py-1 pr-2">
+        <Link href={`/u/${other.handle}`} className="flex min-w-0 items-center gap-2.5 rounded-ctl py-1 pr-2">
           <Avatar name={other.displayName} size={34} />
-          <h1 className="truncate text-[16px] font-bold">{other.displayName}</h1>
+          <h1 className="truncate text-lead font-bold">{other.displayName}</h1>
         </Link>
       </header>
 
@@ -51,18 +51,18 @@ export function Conversation({
             <QueryError onRetry={() => list.refetch()} message="Không tải được tin nhắn." />
           </li>
         ) : items.length === 0 ? (
-          <li className="py-8 text-center text-[14px] text-muted">Gửi lời chào đầu tiên.</li>
+          <li className="py-8 text-center text-sm text-muted">Gửi lời chào đầu tiên.</li>
         ) : (
           items.map((m) => (
             <li key={m.id} className={`flex max-w-[80%] flex-col ${m.mine ? "items-end self-end" : "items-start self-start"}`}>
               <span
-                className={`whitespace-pre-line rounded-[16px] px-3.5 py-2 text-[15px] leading-snug ${
-                  m.mine ? "rounded-br-[6px] bg-accent text-on-accent" : "rounded-bl-[6px] bg-surface-2 text-text"
+                className={`whitespace-pre-line rounded-card px-3.5 py-2 text-body leading-[1.45] ${
+                  m.mine ? "rounded-br-tag border border-accent-line bg-accent-soft text-text" : "rounded-bl-tag border border-border bg-surface text-text"
                 }`}
               >
                 {m.body}
               </span>
-              <time className="tabular px-1 pt-0.5 text-[11px] text-muted" dateTime={m.createdAt.toISOString()}>
+              <time className="tabular px-1 pt-0.5 text-caption text-muted" dateTime={m.createdAt.toISOString()}>
                 {clockTime(m.createdAt)}
               </time>
             </li>
@@ -91,24 +91,24 @@ export function Conversation({
               }
             }}
             placeholder="Nhắn tin"
-            className="max-h-32 min-h-11 flex-1 resize-none rounded-[22px] border border-border bg-surface px-4 py-2.5 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+            className="max-h-32 min-h-11 flex-1 resize-none rounded-hero field px-4 py-2.5"
           />
           <button
             type="submit"
             aria-label="Gửi"
             disabled={!body.trim() || send.isPending}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40"
+            className="btn-honey pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full"
           >
             <Send size={19} aria-hidden />
           </button>
         </form>
       ) : (
-        <p className="border-t border-border px-5 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 text-center text-[14px] text-muted">
+        <p className="border-t border-border px-5 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 text-center text-sm text-muted">
           Tài khoản của bạn đang bị hạn chế, chưa gửi được tin nhắn.
         </p>
       )}
       {send.error ? (
-        <p role="alert" className="px-5 pb-2 text-[13px] text-danger">
+        <p role="alert" className="px-5 pb-2 text-meta text-danger">
           {send.error.message}
         </p>
       ) : null}

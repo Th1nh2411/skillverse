@@ -22,7 +22,7 @@ const blank = (): Milestone => ({ title: "", task: "", description: "", guide: f
 
 type Risk = "none" | "low" | "high";
 const field =
-  "w-full rounded-[var(--radius-btn)] border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none";
+  "w-full field px-4 py-3";
 
 export function NewSkillForm({
   initialName,
@@ -53,11 +53,11 @@ export function NewSkillForm({
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-40">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/discover" label="Đóng" />
-        <h1 className="font-display text-[22px] font-extrabold">Đề xuất kỹ năng mới</h1>
+        <h1 className="font-display text-title font-extrabold">Đề xuất kỹ năng mới</h1>
       </header>
 
       <div className="mx-5 mt-4 flex flex-col gap-1.5">
-        <label htmlFor={`${id}-name`} className="text-[13px] font-semibold text-muted">
+        <label htmlFor={`${id}-name`} className="text-meta font-semibold text-muted">
           Tên kỹ năng
         </label>
         <input
@@ -71,7 +71,7 @@ export function NewSkillForm({
       </div>
 
       <fieldset className="mx-5 mt-5 flex flex-col gap-2">
-        <legend className="pb-2 text-[13px] font-semibold text-muted">Danh mục</legend>
+        <legend className="pb-2 text-meta font-semibold text-muted">Danh mục</legend>
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => {
             const on = category === c.slug;
@@ -81,7 +81,7 @@ export function NewSkillForm({
                 type="button"
                 aria-pressed={on}
                 onClick={() => setCategory(c.slug)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full pl-3 pr-4 text-[14px] font-semibold transition-colors ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full pl-3 pr-4 text-sm font-semibold transition-colors ${
                   on ? "bg-text text-bg" : "border border-border text-text hover:bg-surface-2"
                 }`}
               >
@@ -95,10 +95,10 @@ export function NewSkillForm({
 
       <section aria-labelledby={`${id}-levels`} className="mx-5 mt-6 flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 id={`${id}-levels`} className="text-[15px] font-bold">
+          <h2 id={`${id}-levels`} className="text-body font-bold">
             Các mốc
           </h2>
-          <span className="tabular text-[13px] text-muted">
+          <span className="tabular text-meta text-muted">
             {limits.minLevels}–{limits.maxLevels} mốc
           </span>
         </div>
@@ -108,7 +108,7 @@ export function NewSkillForm({
             return (
               <li key={li} className="flex gap-3">
                 <span
-                  className="tabular mt-2 flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border-strong font-display text-[14px] font-extrabold text-muted"
+                  className="tabular mt-2 flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border-strong font-display text-sm font-extrabold text-muted"
                   aria-hidden
                 >
                   {li + 1}
@@ -134,7 +134,7 @@ export function NewSkillForm({
                       </button>
                     ) : null}
                   </div>
-                  <label className="flex items-center gap-2 rounded-[var(--radius-btn)] border border-border bg-surface pl-3 focus-within:border-accent">
+                  <label className="flex items-center gap-2 field pl-3">
                     <Video size={16} className="shrink-0 text-accent" aria-hidden />
                     <input
                       aria-label={`Việc cần làm ở mốc ${li + 1}`}
@@ -142,11 +142,11 @@ export function NewSkillForm({
                       maxLength={200}
                       onChange={(e) => setAt(li, { task: e.target.value })}
                       placeholder={ex[1]}
-                      className="min-h-12 min-w-0 flex-1 bg-transparent py-2.5 pr-4 text-[15px] text-text placeholder:text-muted/70 focus:outline-none"
+                      className="min-h-12 min-w-0 flex-1 bg-transparent py-2.5 pr-4 text-[1rem] text-text outline-none placeholder:text-faint"
                     />
                   </label>
                   {m.guide ? (
-                    <label className="flex items-start gap-2 rounded-[var(--radius-btn)] border border-border bg-surface pl-3 focus-within:border-accent">
+                    <label className="flex items-start gap-2 field pl-3">
                       <Lightbulb size={16} className="mt-3.5 shrink-0 text-muted" aria-hidden />
                       <textarea
                         aria-label={`Cách làm mốc ${li + 1}`}
@@ -155,14 +155,14 @@ export function NewSkillForm({
                         maxLength={limits.descriptionMax}
                         onChange={(e) => setAt(li, { description: e.target.value })}
                         placeholder="Không bắt buộc"
-                        className="min-w-0 flex-1 resize-none bg-transparent py-3 pr-4 text-[14px] text-text placeholder:text-muted/70 focus:outline-none"
+                        className="min-w-0 flex-1 resize-none bg-transparent py-3 pr-4 text-[1rem] text-text outline-none placeholder:text-faint"
                       />
                     </label>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setAt(li, { guide: true })}
-                      className="inline-flex min-h-11 items-center gap-1 self-start px-1 text-[13px] font-semibold text-muted hover:text-text"
+                      className="inline-flex min-h-11 items-center gap-1 self-start px-1 text-meta font-semibold text-muted hover:text-text"
                     >
                       <Plus size={14} aria-hidden />
                       Cách làm
@@ -177,7 +177,7 @@ export function NewSkillForm({
           <button
             type="button"
             onClick={() => setLevels((ls) => [...ls, blank()])}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[12px] border border-dashed border-border-strong text-[14px] font-semibold text-muted hover:text-text"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ctl border border-dashed border-border-strong text-sm font-semibold text-muted hover:text-text"
           >
             <Plus size={16} aria-hidden />
             Thêm mốc
@@ -185,7 +185,7 @@ export function NewSkillForm({
         ) : null}
       </section>
 
-      <div className="mx-5 mt-5 flex flex-col gap-2 rounded-[14px] border border-border px-3.5 py-3">
+      <div className="mx-5 mt-5 flex flex-col gap-2 rounded-btn border border-border px-3.5 py-3">
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
@@ -193,7 +193,7 @@ export function NewSkillForm({
             onChange={(e) => setRisky(e.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]"
           />
-          <span className="text-[14px] leading-snug">Có rủi ro (lửa, độ cao, dụng cụ sắc)</span>
+          <span className="text-sm leading-snug">Có rủi ro (lửa, độ cao, dụng cụ sắc)</span>
         </label>
         {risky ? (
           <div role="radiogroup" aria-label="Mức rủi ro" className="grid grid-cols-2 gap-2 pl-8">
@@ -209,7 +209,7 @@ export function NewSkillForm({
                 role="radio"
                 aria-checked={risk === v}
                 onClick={() => setRisk(v)}
-                className={`min-h-11 rounded-[10px] text-[13px] font-semibold ${
+                className={`min-h-11 rounded-ctl text-meta font-semibold ${
                   risk === v ? "bg-accent-soft text-accent outline outline-1 outline-accent-line" : "border border-border text-text"
                 }`}
               >
@@ -229,7 +229,7 @@ export function NewSkillForm({
           </InfoSheet>
         </div>
         {create.error ? (
-          <p role="alert" className="text-[14px] text-danger">
+          <p role="alert" className="text-sm text-danger">
             {create.error.message}
           </p>
         ) : null}
@@ -249,7 +249,7 @@ export function NewSkillForm({
             })
           }
         >
-          {create.isPending ? "Đang gửi" : "Gửi đề xuất"}
+          {create.isPending ? "Đang gửi…" : "Gửi đề xuất"}
         </Button>
       </div>
     </main>

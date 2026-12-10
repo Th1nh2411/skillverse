@@ -81,14 +81,14 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
         <BackButton fallback="/discover" />
         <Link
           href={`/skills/tree/${d.category.slug}`}
-          className="inline-flex min-h-11 flex-1 items-center px-1 text-[14px] font-semibold text-muted hover:text-text"
+          className="inline-flex min-h-11 flex-1 items-center px-1 text-sm font-semibold text-muted hover:text-text"
         >
           {d.category.name}
         </Link>
         <SaveButton targetType="skill" targetId={d.id} saved={Boolean(d.saved)} />
       </header>
 
-      <section className="relative mx-3 mt-1 flex items-center gap-4 overflow-hidden rounded-[20px] border border-border bg-surface bg-dotgrid px-3.5 py-4">
+      <section className="relative mx-3 mt-1 flex items-center gap-4 overflow-hidden rounded-hero border border-border bg-surface bg-dotgrid px-3.5 py-4">
         <CategoryArt
           slug={d.category.slug}
           size={150}
@@ -104,9 +104,9 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
           className="relative shrink-0"
         />
         <div className="relative flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="font-display text-[27px] font-extrabold leading-[1.15]">{d.name}</h1>
+          <h1 className="font-display text-display font-extrabold leading-[1.15]">{d.name}</h1>
           {d.selfLevel > 0 ? (
-            <p className="tabular flex flex-wrap items-center gap-x-3 text-[14px] text-muted">
+            <p className="tabular flex flex-wrap items-center gap-x-3 text-sm text-muted">
               {d.selfLevel > myLevel ? (
                 <span className="inline-flex items-center gap-1">
                   <Check size={15} strokeWidth={3} aria-hidden />
@@ -125,12 +125,12 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
       </section>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-3">
-        <span className="tabular inline-flex items-center gap-1.5 text-[13px] text-muted">
+        <span className="tabular inline-flex items-center gap-1.5 text-meta text-muted">
           <Users size={14} aria-hidden />
           <b className="font-bold text-text">{formatNumber(d.practicingCount)}</b> đang luyện
         </span>
         {d.riskLevel !== "none" ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft py-0.5 pl-2.5 pr-1 text-[13px] font-semibold text-accent">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft py-0.5 pl-2.5 pr-1 text-meta font-semibold text-accent">
             {d.riskLevel === "high" ? <ShieldAlert size={15} aria-hidden /> : <TriangleAlert size={15} aria-hidden />}
             {d.riskLevel === "high" ? "Rủi ro cao" : "Cần cẩn thận"}
             <InfoSheet title="An toàn khi luyện" label="Cách luyện an toàn">
@@ -140,7 +140,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
           </span>
         ) : null}
       </div>
-      {d.description ? <p className="line-clamp-2 px-5 pt-2 text-[14px] leading-snug text-muted">{d.description}</p> : null}
+      {d.description ? <p className="line-clamp-2 px-5 pt-2 text-sm leading-snug text-muted">{d.description}</p> : null}
 
       <MilestoneTrail
         slug={d.slug}
@@ -173,24 +173,24 @@ function Proposals({ slug, proposals, levels }: { slug: string; proposals: Propo
   return (
     <section aria-labelledby="proposals" className="mx-5 mt-8 flex flex-col gap-4 border-t border-border pt-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="proposals" className="text-[16px] font-bold">
+        <h2 id="proposals" className="text-lead font-bold">
           Góp ý mốc
         </h2>
         <Link
           href={`/skills/${slug}/suggest`}
-          className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-[12px] px-2 text-[14px] font-semibold text-accent hover:bg-surface-2"
+          className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-ctl px-2 text-sm font-semibold text-accent hover:bg-surface-2"
         >
           <Plus size={16} aria-hidden />
           Góp ý
         </Link>
       </div>
       {proposals.length === 0 ? (
-        <p className="text-[14px] text-muted">Chưa có góp ý nào đang mở.</p>
+        <p className="text-sm text-muted">Chưa có góp ý nào đang mở.</p>
       ) : (
         <ul className="flex flex-col gap-5">
           {proposals.slice(0, 3).map((p) => (
             <li key={p.id} className="flex flex-col gap-2.5">
-              <Link href={`/proposals/${p.id}`} className="flex min-h-11 items-center gap-2 text-[14px] leading-snug hover:underline">
+              <Link href={`/proposals/${p.id}`} className="flex min-h-11 items-center gap-2 text-sm leading-snug hover:underline">
                 <span className="flex-1">
                   {p.targetLevel ? <b className="font-semibold">{titleAt(levels, p.targetLevel)}: </b> : null}
                   {(p.summary ?? p.proposedCriteria[0]?.text ?? "").replace(/^(Cấp\s*\d+|Mốc [^:]{1,40})\s*:\s*/i, "")}
@@ -212,7 +212,7 @@ function Proposals({ slug, proposals, levels }: { slug: string; proposals: Propo
       {proposals.length > 3 ? (
         <Link
           href={`/proposals?kind=edit_criteria&skill=${slug}`}
-          className="inline-flex min-h-11 items-center text-[14px] font-semibold text-accent hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline"
         >
           Xem tất cả {proposals.length} góp ý
         </Link>

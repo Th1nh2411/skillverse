@@ -33,7 +33,7 @@ export function ProfileTabs({ skills, initial }: { skills: ReactNode; initial: K
                 else u.searchParams.delete("tab");
                 window.history.replaceState(null, "", u);
               }}
-              className={`-mb-px inline-flex min-h-12 items-center justify-center gap-1.5 border-b-2 text-[15px] font-semibold transition-colors ${
+              className={`-mb-px inline-flex min-h-12 items-center justify-center gap-1.5 border-b-2 text-body font-semibold transition-colors ${
                 on ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
               }`}
             >

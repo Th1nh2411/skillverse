@@ -38,8 +38,8 @@ export function ReportSheet({
         onClick={() => setOpen(true)}
         className={
           compact
-            ? "inline-flex size-11 items-center justify-center rounded-[12px] text-muted hover:bg-surface-2 hover:text-danger"
-            : "inline-flex min-h-11 items-center gap-2 rounded-[12px] px-2 text-[14px] font-semibold text-danger hover:bg-surface-2"
+            ? "inline-flex size-11 items-center justify-center rounded-ctl text-muted hover:bg-surface-2 hover:text-danger"
+            : "inline-flex min-h-11 items-center gap-2 rounded-ctl px-2 text-sm font-semibold text-danger hover:bg-surface-2"
         }
       >
         <Flag size={compact ? 18 : 16} aria-hidden />
@@ -47,7 +47,7 @@ export function ReportSheet({
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>
         {report.isSuccess ? (
-          <p role="status" className="py-4 text-[15px] text-text">
+          <p role="status" className="py-4 text-body text-text">
             Đã gửi. Biên tập viên sẽ xem.
           </p>
         ) : (
@@ -55,7 +55,7 @@ export function ReportSheet({
             <fieldset className="flex flex-col pt-1">
               <legend className="sr-only">Lý do</legend>
               {reportReason.options.map((r) => (
-                <label key={r} className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] text-text">
+                <label key={r} className="flex min-h-12 cursor-pointer items-center gap-3 text-body text-text">
                   <input
                     type="radio"
                     name={`reason-${targetId}`}
@@ -74,7 +74,7 @@ export function ReportSheet({
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder="Thêm chi tiết (không bắt buộc)"
-              className="mt-2 w-full resize-none rounded-[var(--radius-btn)] border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+              className="mt-2 w-full resize-none field px-4 py-3"
             />
             {report.error ? (
               <p role="alert" className="pt-2 text-danger">
@@ -87,7 +87,7 @@ export function ReportSheet({
               disabled={!reason || report.isPending}
               onClick={() => reason && report.mutate({ targetType, targetId, reason, details: details.trim() || undefined })}
             >
-              {report.isPending ? "Đang gửi" : "Gửi báo cáo"}
+              {report.isPending ? "Đang gửi…" : "Gửi báo cáo"}
             </Button>
           </>
         )}

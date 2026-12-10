@@ -24,7 +24,7 @@ export function SupportButton({ proposalId, supported: initial }: { proposalId: 
   );
   if (supported) {
     return (
-      <p className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-teal">
+      <p className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal">
         <Check size={16} aria-hidden />
         Bạn đã ủng hộ
       </p>
@@ -37,7 +37,7 @@ export function SupportButton({ proposalId, supported: initial }: { proposalId: 
         Ủng hộ
       </Button>
       {support.error && support.error.data?.code !== "CONFLICT" ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-meta text-danger">
           {support.error.message}
         </p>
       ) : null}

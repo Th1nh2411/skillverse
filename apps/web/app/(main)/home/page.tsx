@@ -44,7 +44,7 @@ export default async function HomePage() {
       {q.streak > 0 ? (
         <div className="flex items-center gap-1 px-5 pt-1">
           <p
-            className={`tabular inline-flex items-center gap-1.5 text-[14px] font-semibold ${q.activeToday ? "text-accent" : "text-muted"}`}
+            className={`tabular inline-flex items-center gap-1.5 text-sm font-semibold ${q.activeToday ? "text-accent" : "text-muted"}`}
           >
             <Flame size={18} aria-hidden />
             {q.streak} ngày liên tiếp
@@ -59,10 +59,10 @@ export default async function HomePage() {
       {toReview > 0 ? (
         <Link
           href="/review"
-          className="mx-5 mt-4 flex min-h-14 items-center gap-3 rounded-[var(--radius-card)] border border-teal/40 bg-teal-soft px-4 py-3 transition-colors hover:border-teal"
+          className="mx-5 mt-4 flex min-h-14 items-center gap-3 rounded-card border border-teal/40 bg-teal-soft px-4 py-3 transition-colors hover:border-teal"
         >
           <ShieldCheck size={22} className="shrink-0 text-teal" aria-hidden />
-          <span className="tabular flex-1 text-[15px] font-semibold">{toReview} video chờ bạn xem giúp</span>
+          <span className="tabular flex-1 text-body font-semibold">{toReview} video chờ bạn xem giúp</span>
           <ChevronRight size={18} className="text-teal" aria-hidden />
         </Link>
       ) : null}
@@ -75,10 +75,10 @@ export default async function HomePage() {
 
       <section aria-labelledby="quests" className="mx-5 mt-5 flex flex-col">
         <div className="flex items-baseline justify-between">
-          <h2 id="quests" className="text-[17px] font-bold">
+          <h2 id="quests" className="text-lead font-bold">
             Nhiệm vụ hôm nay
           </h2>
-          <span className="tabular text-[14px] font-semibold text-muted">
+          <span className="tabular text-sm font-semibold text-muted">
             {q.completedCount}/{q.total}
           </span>
         </div>

@@ -39,7 +39,7 @@ export function ReviewForm({ task }: { task: Task }) {
         title="Đã gửi phiếu. Cảm ơn bạn đã xem giúp!"
         extra={
           submit.data.xpAwarded > 0 ? (
-            <span className="tabular inline-flex items-center gap-1 text-[15px] font-bold text-accent">
+            <span className="tabular inline-flex items-center gap-1 text-body font-bold text-accent">
               <Zap size={16} aria-hidden />+{submit.data.xpAwarded} XP
             </span>
           ) : null
@@ -54,7 +54,7 @@ export function ReviewForm({ task }: { task: Task }) {
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-36">
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/review" />
-        <h1 className="flex-1 font-display text-[22px] font-extrabold">Duyệt</h1>
+        <h1 className="flex-1 font-display text-title font-extrabold">Duyệt</h1>
         <ReputationChip value={task.reviewerReputation} />
       </header>
 
@@ -67,13 +67,13 @@ export function ReviewForm({ task }: { task: Task }) {
           size={44}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[13px] text-muted">{task.skill.name}</span>
-          <h2 className="truncate text-[17px] font-bold leading-snug">
+          <span className="truncate text-meta text-muted">{task.skill.name}</span>
+          <h2 className="truncate text-lead font-bold leading-snug">
             <span className="sr-only">Mốc </span>
             {milestoneName(task.levelTitle, task.targetLevel)}
           </h2>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-0.5 text-[12px] text-muted">
+        <div className="flex shrink-0 flex-col items-end gap-0.5 text-caption text-muted">
           <span className="tabular inline-flex items-center gap-1">
             <ShieldCheck size={14} className="text-teal" aria-hidden />
             {task.anonymousCode}
@@ -88,31 +88,31 @@ export function ReviewForm({ task }: { task: Task }) {
         </div>
       </section>
 
-      <div className="relative mx-5 mt-3 overflow-hidden rounded-[var(--radius-card)] bg-black">
+      <div className="relative mx-5 mt-3 overflow-hidden rounded-card bg-black">
         {task.video ? (
           <video src={task.video.url} controls playsInline preload="metadata" className="aspect-video w-full object-contain" />
         ) : (
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 bg-surface-2 text-muted">
             <PlayCircle size={44} strokeWidth={1.5} aria-hidden />
-            <span className="text-[13px]">Video không còn khả dụng</span>
+            <span className="text-meta">Video không còn khả dụng</span>
           </div>
         )}
         {task.durationS ? (
-          <span className="tabular pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white">
+          <span className="tabular pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2 py-0.5 text-caption font-semibold text-white">
             {formatDuration(task.durationS)}
           </span>
         ) : null}
       </div>
-      {task.caption ? <p className="mx-5 mt-2 text-[14px] leading-snug text-muted">{task.caption}</p> : null}
+      {task.caption ? <p className="mx-5 mt-2 text-sm leading-snug text-muted">{task.caption}</p> : null}
 
       <section aria-labelledby="crit" className="mx-5 mt-5 flex flex-col gap-3">
         {single ? (
-          <h2 id="crit" className="text-[17px] font-bold leading-snug">
-            <span className="block text-[14px] font-semibold text-muted">Video có làm được:</span>
+          <h2 id="crit" className="text-lead font-bold leading-snug">
+            <span className="block text-sm font-semibold text-muted">Video có làm được:</span>
             {single.text}?
           </h2>
         ) : (
-          <h2 id="crit" className="text-[17px] font-bold">
+          <h2 id="crit" className="text-lead font-bold">
             Video có làm được?
           </h2>
         )}
@@ -125,7 +125,7 @@ export function ReviewForm({ task }: { task: Task }) {
               aria-label={c.text}
               className={`flex flex-col gap-2 ${single ? "" : "border-b border-border pb-3 last:border-0"}`}
             >
-              {!single ? <span className="text-[15px] leading-snug">{c.text}</span> : null}
+              {!single ? <span className="text-body leading-snug">{c.text}</span> : null}
               <div className="grid grid-cols-2 gap-2.5">
                 <MarkButton big={!!single} disabled={closed} on={v === true} pass onClick={() => setMarks((m) => ({ ...m, [c.id]: true }))} />
                 <MarkButton big={!!single} disabled={closed} on={v === false} onClick={() => setMarks((m) => ({ ...m, [c.id]: false }))} />
@@ -138,7 +138,7 @@ export function ReviewForm({ task }: { task: Task }) {
       {!closed ? (
         <>
           <div className="mx-5 mt-4 flex flex-col gap-1.5">
-            <label htmlFor="note" className="text-[13px] font-semibold text-muted">
+            <label htmlFor="note" className="text-meta font-semibold text-muted">
               Nhận xét
             </label>
             <textarea
@@ -148,7 +148,7 @@ export function ReviewForm({ task }: { task: Task }) {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Không bắt buộc"
-              className="min-h-[76px] resize-none rounded-[var(--radius-btn)] border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+              className="min-h-[76px] resize-none field px-4 py-3"
             />
           </div>
           {!reported ? <ReportButton assignmentId={task.assignmentId} onReported={() => setReported(true)} /> : null}
@@ -157,12 +157,12 @@ export function ReviewForm({ task }: { task: Task }) {
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[560px] flex-col gap-2 border-t border-border bg-bg px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-3">
         {submit.error ? (
-          <p role="alert" className="text-[14px] text-danger">
+          <p role="alert" className="text-sm text-danger">
             {submit.error.message || "Gửi phiếu không thành công. Thử lại."}
           </p>
         ) : null}
         {closed ? (
-          <p className="flex min-h-[52px] items-center justify-center text-[15px] font-semibold text-muted">
+          <p className="flex min-h-[52px] items-center justify-center text-body font-semibold text-muted">
             {task.myReview ? "Bạn đã chấm video này" : task.state === "expired" ? "Lượt duyệt đã hết hạn" : "Lượt duyệt đã đóng"}
           </p>
         ) : (
@@ -180,7 +180,7 @@ export function ReviewForm({ task }: { task: Task }) {
             }
           >
             {submit.isPending ? (
-              "Đang gửi"
+              "Đang gửi…"
             ) : !allMarked ? (
               single ? (
                 "Chọn kết quả"
@@ -240,8 +240,8 @@ function MarkButton({
       aria-pressed={on}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-[12px] px-3 font-semibold transition-colors disabled:opacity-60 ${
-        big ? "min-h-14 text-[16px]" : "min-h-11 text-[14px]"
+      className={`inline-flex items-center justify-center gap-1.5 rounded-ctl px-3 font-semibold transition-colors disabled:opacity-60 ${
+        big ? "min-h-14 text-lead" : "min-h-11 text-sm"
       } ${
         on
           ? pass
@@ -276,7 +276,7 @@ function ReportButton({ assignmentId, onReported }: { assignmentId: string; onRe
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="mx-5 mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-[10px] px-1 text-[14px] font-semibold text-danger"
+        className="mx-5 mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-ctl px-1 text-sm font-semibold text-danger"
       >
         <Flag size={16} aria-hidden />
         Báo cáo
@@ -285,7 +285,7 @@ function ReportButton({ assignmentId, onReported }: { assignmentId: string; onRe
         <fieldset className="flex flex-col pt-1">
           <legend className="sr-only">Lý do</legend>
           {reportReason.options.map((r) => (
-            <label key={r} className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] text-text">
+            <label key={r} className="flex min-h-12 cursor-pointer items-center gap-3 text-body text-text">
               <input
                 type="radio"
                 name="reason"
@@ -305,7 +305,7 @@ function ReportButton({ assignmentId, onReported }: { assignmentId: string; onRe
           value={details}
           onChange={(e) => setDetails(e.target.value)}
           placeholder={reason === "other" ? "Mô tả ngắn" : "Thêm chi tiết (không bắt buộc)"}
-          className="mt-2 w-full resize-none rounded-[var(--radius-btn)] border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+          className="mt-2 w-full resize-none field px-4 py-3"
         />
         {report.error ? (
           <p role="alert" className="pt-2 text-danger">
@@ -318,7 +318,7 @@ function ReportButton({ assignmentId, onReported }: { assignmentId: string; onRe
           disabled={!reason || (reason === "other" && details.trim().length < 5) || report.isPending}
           onClick={() => reason && report.mutate({ assignmentId, reason, details: details.trim() || undefined })}
         >
-          {report.isPending ? "Đang gửi" : "Gửi báo cáo"}
+          {report.isPending ? "Đang gửi…" : "Gửi báo cáo"}
         </Button>
       </Sheet>
     </>

@@ -14,7 +14,7 @@ export default function KitPage() {
   const cats = ["sinh-ton", "ky-nang-di", "thu-cong", "the-chat"];
   return (
     <main className="mx-auto flex max-w-[560px] flex-col gap-6 px-5 py-6">
-      <h1 className="font-display text-[28px] font-extrabold">Bộ thành phần</h1>
+      <h1 className="font-display text-display font-extrabold">Bộ thành phần</h1>
       {cats.map((c) => (
         <div key={c} className="flex items-center gap-3">
           <LevelPatch categorySlug={c} icon={skillIcon("", c)} size={64} />
@@ -37,7 +37,7 @@ export default function KitPage() {
         <Button variant="secondary">Hướng dẫn</Button>
       </div>
       <EmptyState icon={Flame} title="Chưa có kỹ năng nào. Chọn kỹ năng đầu tiên" action={<Button size="md">Chọn kỹ năng</Button>} />
-      <p className="font-display text-[22px] font-bold">Kiểm tra dấu: ề ặ ữ ỗ ẫ Nguyễn Thị Huyền</p>
+      <p className="font-display text-title font-bold">Kiểm tra dấu: ề ặ ữ ỗ ẫ Nguyễn Thị Huyền</p>
     </main>
   );
 }

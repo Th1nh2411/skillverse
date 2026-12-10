@@ -134,7 +134,7 @@ export function CameraRecorder({
         </button>
         <span
           aria-live="polite"
-          className={`tabular rounded-full px-3 py-1 text-[15px] font-bold ${recording ? "bg-danger text-white" : "bg-black/50 text-white"}`}
+          className={`tabular rounded-full px-3 py-1 text-body font-bold ${recording ? "bg-danger text-white" : "bg-black/50 text-white"}`}
         >
           {recording ? formatDuration(elapsed) : formatDuration(limits.maxSeconds)}
         </span>
@@ -151,7 +151,7 @@ export function CameraRecorder({
 
       <div className="relative mt-auto flex flex-col items-center gap-3 pb-[max(env(safe-area-inset-bottom),28px)]">
         {recording && remaining <= 15 ? (
-          <span className="tabular rounded-full bg-black/60 px-3 py-1 text-[13px] font-semibold text-white">
+          <span className="tabular rounded-full bg-black/60 px-3 py-1 text-meta font-semibold text-white">
             Còn {Math.ceil(remaining)} giây
           </span>
         ) : null}
@@ -163,7 +163,7 @@ export function CameraRecorder({
           className="flex size-[76px] items-center justify-center rounded-full border-4 border-white disabled:opacity-40"
         >
           <span
-            className={`block bg-danger transition-all ${recording ? "size-7 rounded-[6px]" : "size-[58px] rounded-full"}`}
+            className={`block bg-danger transition-colors ${recording ? "size-7 rounded-tag" : "size-[58px] rounded-full"}`}
           />
         </button>
       </div>

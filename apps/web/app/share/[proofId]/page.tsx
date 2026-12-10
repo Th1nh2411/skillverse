@@ -55,7 +55,7 @@ export default async function SharePage({ params }: Params) {
         milestone={milestone}
         verifiedCount={card.verifiedCount}
       />
-      <p className="mt-6 text-[15px] leading-relaxed text-muted">
+      <p className="mt-6 text-body leading-relaxed text-muted">
         Mỗi kỹ năng là vài mốc nhỏ. Vụng cũng được, miễn là bắt đầu.
       </p>
       <div className="mt-auto flex flex-col gap-2.5 pt-8">

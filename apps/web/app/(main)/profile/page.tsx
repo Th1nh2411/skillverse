@@ -36,7 +36,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     <main className="flex flex-col">
       <AppHeader extra={<SettingsButton logout={logout} isEditor={p.isEditor} />} />
 
-      <section className="relative mx-3 mt-2 flex items-center gap-4 overflow-hidden rounded-[20px] border border-border bg-surface bg-dotgrid px-3.5 py-4">
+      <section className="relative mx-3 mt-2 flex items-center gap-4 overflow-hidden rounded-hero border border-border bg-surface bg-dotgrid px-3.5 py-4">
         <CategoryArt
           slug={p.topCategories[0]?.slug ?? "sinh-ton"}
           size={140}
@@ -45,19 +45,19 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div className="relative shrink-0">
           <Avatar name={p.displayName} size={76} ring />
           <span
-            className="tabular absolute -bottom-1 -right-1.5 min-w-8 rounded-[9px] border-2 border-bg bg-accent px-1.5 py-0.5 text-center font-display text-[13px] font-extrabold text-on-accent"
+            className="tabular absolute -bottom-1 -right-1.5 min-w-8 rounded-ctl border-2 border-surface bg-honey px-1.5 py-0.5 text-center font-display text-meta font-extrabold text-on-honey"
             aria-label={`Hạng ${p.xp.level}`}
           >
             {p.xp.level}
           </span>
         </div>
         <div className="relative flex min-w-0 flex-col gap-1">
-          <h1 className="truncate font-display text-[24px] font-extrabold leading-tight">{p.displayName}</h1>
-          <p className="truncate text-[14px] text-muted">@{p.handle}</p>
+          <h1 className="truncate font-display text-title font-extrabold leading-tight">{p.displayName}</h1>
+          <p className="truncate text-sm text-muted">@{p.handle}</p>
           {p.topCategories.length > 0 ? (
             <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Danh mục chính">
               {p.topCategories.map((c) => (
-                <li key={c.slug} className="rounded-[6px] bg-teal-soft px-2 py-0.5 text-[12px] font-semibold text-teal">
+                <li key={c.slug} className="rounded-tag bg-teal-soft px-2 py-0.5 text-caption font-semibold text-teal">
                   {c.name}
                 </li>
               ))}
@@ -67,7 +67,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </section>
 
       <section aria-label="Kinh nghiệm" className="flex flex-col gap-2 px-5 pt-6">
-        <div className="flex items-baseline justify-between text-[14px]">
+        <div className="flex items-baseline justify-between text-sm">
           <span className="font-semibold">Hạng {p.xp.level + 1}</span>
           <span className="tabular text-muted">
             {formatNumber(p.xp.xpIntoLevel)} / {formatNumber(p.xp.xpForNextLevel)} XP
@@ -99,7 +99,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <span aria-hidden />
               <Link
                 href={`/skills/tree/${treeCategory}`}
-                className="-mr-2 inline-flex min-h-11 items-center gap-0.5 px-2 text-[14px] font-semibold text-accent"
+                className="-mr-2 inline-flex min-h-11 items-center gap-0.5 px-2 text-sm font-semibold text-accent"
               >
                 Cây kỹ năng
                 <ChevronRight size={16} aria-hidden />
@@ -135,8 +135,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
   return (
     <div className="flex flex-col-reverse items-center gap-0.5 px-2">
-      <dt className="text-[12px] text-muted">{label}</dt>
-      <dd className={`tabular font-display text-[26px] font-extrabold leading-none ${accent ? "text-accent" : ""}`}>
+      <dt className="text-caption text-muted">{label}</dt>
+      <dd className={`tabular font-display text-display font-extrabold leading-none ${accent ? "text-accent" : ""}`}>
         {formatNumber(value)}
       </dd>
     </div>

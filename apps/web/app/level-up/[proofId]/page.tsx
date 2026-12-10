@@ -27,7 +27,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
     <main className="relative mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-5 pb-[max(env(safe-area-inset-bottom),24px)] pt-[5vh] text-center">
       <SaveButton targetType="proof" targetId={s.proofId} saved={Boolean(s.saved)} className="absolute right-3 top-3" />
       {s.totalVotes > 0 ? (
-        <p className="tabular inline-flex items-center gap-1.5 text-[14px] font-semibold text-teal">
+        <p className="tabular inline-flex items-center gap-1.5 text-sm font-semibold text-teal">
           <ShieldCheck size={17} aria-hidden />
           {s.passVotes}/{s.totalVotes} người công nhận
         </p>
@@ -48,14 +48,14 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
         />
       </div>
 
-      <h1 className="rise-in mt-6 font-display text-[30px] font-extrabold leading-tight [animation-delay:1.9s]">
+      <h1 className="rise-in mt-6 font-display text-hero font-extrabold leading-tight [animation-delay:1.9s]">
         Xong mốc {milestone}
       </h1>
-      <p className="rise-in mt-0.5 text-[16px] font-semibold text-muted [animation-delay:1.95s]">{s.skill.name}</p>
+      <p className="rise-in mt-0.5 text-lead font-semibold text-muted [animation-delay:1.95s]">{s.skill.name}</p>
 
       <div className="rise-in mt-4 flex w-full max-w-[280px] flex-col gap-1.5 [animation-delay:2s]">
         <MilestoneBar value={s.level} max={s.skill.maxLevel} showCount showNext={!s.isMaxLevel} />
-        <p className="text-[14px]">
+        <p className="text-sm">
           {s.isMaxLevel ? (
             <b className="font-semibold text-teal">Xong cả {s.skill.maxLevel} mốc</b>
           ) : (
@@ -69,25 +69,25 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
 
       <dl className={`rise-in mt-6 grid w-full ${badge || s.topPercent <= 50 ? "grid-cols-2" : "grid-cols-1"} divide-x divide-border border-y border-border py-4 [animation-delay:2.1s]`}>
         <div className="flex flex-col-reverse items-center gap-1.5 px-2">
-          <dt className="tabular text-[13px] text-muted">
+          <dt className="tabular text-meta text-muted">
             {rankUp ? `Hạng ${s.accountLevelBefore} → ${s.accountLevelAfter}` : "Kinh nghiệm"}
           </dt>
-          <dd className="tabular inline-flex items-center gap-1 font-display text-[24px] font-extrabold leading-none text-accent">
+          <dd className="tabular inline-flex items-center gap-1 font-display text-title font-extrabold leading-none text-accent">
             <Zap size={19} aria-hidden />+{s.xpAwarded} XP
           </dd>
         </div>
         {badge ? (
           <div className="flex flex-col-reverse items-center gap-1.5 px-2">
-            <dt className="text-[13px] text-muted">Huy hiệu mới</dt>
-            <dd className="inline-flex items-center gap-1.5 text-[16px] font-bold leading-tight">
+            <dt className="text-meta text-muted">Huy hiệu mới</dt>
+            <dd className="inline-flex items-center gap-1.5 text-lead font-bold leading-tight">
               <Award size={18} className="shrink-0 text-accent" aria-hidden />
               {badge.name}
             </dd>
           </div>
         ) : s.topPercent <= 50 ? (
           <div className="flex flex-col-reverse items-center gap-1.5 px-2">
-            <dt className="text-[13px] text-muted">Người luyện</dt>
-            <dd className="tabular font-display text-[24px] font-extrabold leading-none">Top {s.topPercent}%</dd>
+            <dt className="text-meta text-muted">Người luyện</dt>
+            <dd className="tabular font-display text-title font-extrabold leading-none">Top {s.topPercent}%</dd>
           </div>
         ) : null}
       </dl>

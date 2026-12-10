@@ -28,10 +28,10 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       <span className="flex-1 text-left">Giao diện sáng</span>
       <span
         aria-hidden
-        className={`relative h-6 w-10 rounded-full transition-colors ${theme === "light" ? "bg-accent" : "bg-surface-3 outline outline-1 outline-border-strong"}`}
+        className={`relative h-6 w-10 rounded-full transition-colors ${theme === "light" ? "bg-honey shadow-[inset_0_0_0_1px_var(--color-honey-edge)]" : "bg-surface-3 outline outline-1 outline-border-strong"}`}
       >
         <span
-          className={`absolute top-0.5 size-5 rounded-full bg-text transition-transform ${theme === "light" ? "translate-x-[18px] bg-on-accent" : "translate-x-0.5"}`}
+          className={`absolute top-0.5 size-5 rounded-full bg-text transition-transform duration-200 ease-[var(--ease-out)] ${theme === "light" ? "translate-x-[18px] bg-on-honey" : "translate-x-0.5"}`}
         />
       </span>
     </button>
