@@ -6,7 +6,9 @@ name: cron
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Mỗi giờ, phút 17 (lệch khỏi đầu giờ cho đỡ trễ lịch). KHÔNG chạy 10 phút/lần: Neon gói miễn phí chỉ có
+    # 100 CU-giờ/tháng, cron dày giữ database thức suốt ngày (D76). Mọi hạn tính theo thời gian nên chạy thưa vẫn đúng.
+    - cron: "17 * * * *"
   workflow_dispatch: {}
 
 permissions: {}
