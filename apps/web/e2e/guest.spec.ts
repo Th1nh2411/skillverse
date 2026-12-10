@@ -205,7 +205,8 @@ test.describe.serial("Khách đánh dấu mốc đầu → sheet mềm → đăn
     await expect(page.getByRole("button", { name: /^Bỏ đánh dấu mốc/ })).toBeVisible();
 
     // Việc cần tài khoản mở cùng sheet với dòng ngữ cảnh riêng.
-    await page.getByRole("button", { name: "Lưu", exact: true }).click();
+    // Trang kỹ năng giờ có thẻ mẹo, mỗi thẻ cũng có nút "Lưu" → chọn đúng nút lưu kỹ năng ở thanh đầu trang.
+    await page.getByRole("banner").getByRole("button", { name: "Lưu", exact: true }).click();
     await expect(wall).toContainText("Đăng nhập để lưu");
     await wall.getByRole("button", { name: "Để sau" }).click();
     await page.getByRole("button", { name: "Nhờ xác nhận" }).first().click();
@@ -260,7 +261,8 @@ test.describe("Trình duyệt nhúng", () => {
     await gotoScreen(page, `/skills/${SKILL}`, "Chi tiết kỹ năng (Zalo)");
     await expect(page.getByRole("heading", { level: 1, name: "Đan len" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Mở bằng trình duyệt" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Lưu", exact: true }).click();
+    // Trang kỹ năng giờ có thẻ mẹo, mỗi thẻ cũng có nút "Lưu" → chọn đúng nút lưu kỹ năng ở thanh đầu trang.
+    await page.getByRole("banner").getByRole("button", { name: "Lưu", exact: true }).click();
     const wall = page.getByRole("dialog", { name: "Giữ tiến độ của bạn" });
     await expect(wall.getByRole("button", { name: "Mở bằng trình duyệt" })).toBeVisible();
     await expect(wall.getByRole("note")).toContainText("Zalo");

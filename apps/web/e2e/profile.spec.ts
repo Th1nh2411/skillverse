@@ -16,9 +16,15 @@ test.describe("Hồ sơ", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Minh Hoàng/);
     await expect(page.getByText("@minhhoang")).toBeVisible();
     // Thống kê: số kỹ năng (seed: 8), huy hiệu hiếm, thử thách
-    await expect(page.getByText(/^Kỹ năng$/).first()).toBeVisible();
-    await expect(page.getByText(/Huy hiệu hiếm/)).toBeVisible();
-    await expect(page.getByText(/^Thử thách$/).first()).toBeVisible();
+    // Nhãn nằm trong dt (chỉ đọc bằng trình đọc màn hình, cạnh biểu tượng), số nằm trong dd.
+    // Sheet "Cài đặt" cũng có link "Thử thách" (đang ẩn) nên phải tìm trong đúng danh sách thống kê.
+    const stats = page.locator("dl").filter({ has: page.getByRole("term").filter({ hasText: /^Huy hiệu hiếm$/ }) });
+    await expect(stats).toBeVisible();
+    for (const label of [/^Kỹ năng$/, /^Huy hiệu hiếm$/, /^Thử thách$/]) {
+      const stat = stats.locator("div").filter({ has: page.getByRole("term").filter({ hasText: label }) });
+      await expect(stat).toHaveCount(1);
+      await expect(stat.getByRole("definition")).toHaveText(/^\d+$/);
+    }
     // Tiến độ XP dạng phân số / thanh tiến độ, không viết câu
     await expect(page.getByRole("progressbar").first()).toBeVisible();
     // Không email trên màn hình hồ sơ

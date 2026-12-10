@@ -52,19 +52,23 @@ test.describe("Trang chủ (Q3.1)", () => {
     expect(after.likeCount).toBe(after.total);
   });
 
-  test("UI: /home hiện nhiệm vụ hôm nay và thả cheer", async ({ page }) => {
+  test("UI: /home hiện nhịp tuần thay cho nhiệm vụ hôm nay, và thả cheer", async ({ page }) => {
     await loginAs(page, "minhhoang");
     await gotoScreen(page, "/home", "Trang chủ");
+    // Trang chủ không còn danh sách nhiệm vụ hôm nay (API daily_quests vẫn còn, test phía trên): thay bằng "Nhịp tuần".
+    const rhythm = page.getByRole("region", { name: "Nhịp tuần" });
+    await expect(rhythm).toBeVisible();
+    await expect(rhythm.getByRole("button", { name: "Hôm nay có luyện" })).toBeVisible();
     const defs = (await e2eDb().appConfig.findUniqueOrThrow({ where: { key: "daily_quests" } })).value as { title: string }[];
-    const firstQuest = page.getByText(defs[0]!.title).first();
-    test.skip(!(await firstQuest.isVisible().catch(() => false)), "Trang chủ (U3.1) chưa hiện nhiệm vụ — chờ ui");
-    for (const d of defs) await expect(page.getByText(d.title).first()).toBeVisible();
-    await expect(page.getByText(/\d+\s*\/\s*\d+/).first()).toBeVisible();
-    const cheer = page.getByRole("button", { name: /cổ vũ|cheer/i }).first();
+    for (const d of defs) await expect(page.getByText(d.title, { exact: true })).toHaveCount(0);
+    const cheer = page.getByRole("region", { name: "Bảng tin" }).getByRole("button", { name: /^(Cổ vũ|Bỏ cổ vũ)$/ }).first();
     await expect(cheer).toBeVisible();
-    const pressed = await cheer.getAttribute("aria-pressed");
+    const pressed = (await cheer.getAttribute("aria-pressed")) === "true";
     await cheer.click();
-    await expect(cheer).toHaveAttribute("aria-pressed", pressed === "true" ? "false" : "true");
+    await expect(cheer).toHaveAttribute("aria-pressed", pressed ? "false" : "true");
+    // Trả lại trạng thái cũ để các test sau thấy đúng dữ liệu seed.
+    await cheer.click();
+    await expect(cheer).toHaveAttribute("aria-pressed", pressed ? "true" : "false");
   });
 });
 
@@ -139,10 +143,16 @@ test.describe("Theo dõi, nhắn tin, trao đổi (Q3.3)", () => {
       durationDays: 1,
     });
     skipIfNoProcedure(ban, "admin.sanction");
-    expect(ban.status, ban.raw.slice(0, 200)).toBe(200);
-    const t = await devToken(request, "hoangnam");
-    const post = await trpcMutation(request, t, "post.create", { body: "Bài thử khi bị cấm" });
-    expect(post.status).toBe(403);
+    try {
+      expect(ban.status, ban.raw.slice(0, 200)).toBe(200);
+      const t = await devToken(request, "hoangnam");
+      const post = await trpcMutation(request, t, "post.create", { body: "Bài thử khi bị cấm" });
+      expect(post.status).toBe(403);
+    } finally {
+      // Gỡ lệnh cấm vừa tạo: các spec chạy sau (tips.spec: hoangnam đăng mẹo) dùng chung DB seed, để lại là chúng
+      // bị chặn "Bạn đang bị cấm đăng nội dung." và hoangnam biến mất khỏi danh sách Đang học.
+      await e2eDb().sanction.deleteMany({ where: { userId: await userId("hoangnam"), kind: "post_ban", reason: "Spam (e2e)" } });
+    }
     // Người thường không xử phạt được
     const m = await devToken(request, "minhhoang");
     const notEditor = await trpcMutation(request, m, "admin.sanction", { userId: await userId("ngoclan"), kind: "warning", reason: "x" });

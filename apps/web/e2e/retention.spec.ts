@@ -232,7 +232,8 @@ test.describe.serial("Tổng kết tháng", () => {
     // Khách (không cookie) mở được thẻ công khai.
     await gotoScreen(page, `/recap/s/${share}`, "Thẻ tổng kết công khai");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(`tháng ${month}, ${year}`);
-    await expect(page.getByText("Minh Hoàng")).toBeVisible();
+    // exact: <title> của trang cũng chứa tên (Playwright tính cả <title>).
+    await expect(page.getByText("Minh Hoàng", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Bắt đầu" })).toHaveAttribute("href", "/discover");
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`/og/recap/${share}`));
     await expect(page.getByText(/@minhhoang|demo\.skillverse\.local/)).toHaveCount(0);

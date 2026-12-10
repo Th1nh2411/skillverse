@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import path from "node:path";
 import { E2E_BASE_URL, e2eEnv } from "./env";
 import { closeE2eDb, e2eDb } from "./helpers/db";
@@ -11,6 +11,7 @@ import { closeE2eDb, e2eDb } from "./helpers/db";
  * E2E_SKIP_SEED=1 bỏ bước 1; E2E_SKIP_WARMUP=1 bỏ bước 2.
  */
 export default async function globalSetup(): Promise<void> {
+  keepAwake();
   if (process.env.E2E_SKIP_SEED !== "1") {
     const env: NodeJS.ProcessEnv = { ...process.env, ...e2eEnv(), SEED_RESET: "1" };
     const dbDir = path.resolve(import.meta.dirname, "../../../packages/db");
@@ -21,6 +22,22 @@ export default async function globalSetup(): Promise<void> {
     run(["run", "seed"]);
   }
   if (process.env.E2E_SKIP_WARMUP !== "1") await warmUp();
+}
+
+/**
+ * macOS: máy tự ngủ giữa lượt chạy (không ai chạm máy ~15 phút) làm trình duyệt đứng hình vài phút → test đang chạy
+ * hết giờ ở một bước bất kỳ, nhìn như lỗi ngẫu nhiên. Giữ máy thức cho tới khi tiến trình Playwright này thoát.
+ * Không có `caffeinate` (Linux / CI) thì bỏ qua.
+ */
+function keepAwake(): void {
+  if (process.platform !== "darwin") return;
+  try {
+    const child = spawn("caffeinate", ["-i", "-m", "-s", "-w", String(process.pid)], { stdio: "ignore", detached: true });
+    child.on("error", () => undefined);
+    child.unref();
+  } catch {
+    // Không giữ được máy thức: vẫn chạy test như thường.
+  }
 }
 
 /**
