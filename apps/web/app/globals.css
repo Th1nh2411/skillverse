@@ -93,6 +93,36 @@
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.45);
 }
 
+/*
+ * Lớp trò chơi "Sổ tay thám hiểm" (bản đồ đường mòn, áo khoác huy hiệu, bạn đồng hành, thẻ nhân vật).
+ * `static` để biến luôn có mặt cho SVG nội tuyến dù chưa class nào dùng.
+ * Quy ước đầy đủ: docs/THEME-REVIEW.md mục 5.
+ */
+@theme static {
+  /* Vùng đất theo danh mục: `region-*` = màu nền địa hình (nhạt, chữ thường vẫn ≥ 11:1),
+     `region-*-line` = đường đồng mức, viền vùng, nhãn vùng (≥ 4.7:1 trên nền vùng). Cùng tông với vải huy hiệu. */
+  --color-region-sinh-ton: #18291c;
+  --color-region-sinh-ton-line: #7fae78;
+  --color-region-ky-nang-di: #182135;
+  --color-region-ky-nang-di-line: #8ea3d8;
+  --color-region-thu-cong: #2b2118;
+  --color-region-thu-cong-line: #c79a6c;
+  --color-region-the-chat: #2d1d1b;
+  --color-region-the-chat-line: #d68f80;
+
+  /* Phấn (mốc tự đánh dấu, nét phác): tối = phấn trắng ngà, sáng = bút chì. */
+  --color-chalk: #e9e2cc;
+
+  /* Nét minh họa (đơn vị viewBox, hình vẽ ở cỡ 1x ≈ 1px) */
+  --stroke-art: 2; /* nét chính mọi hình minh họa */
+  --stroke-art-fine: 1.6; /* chi tiết, tia sáng, đường đồng mức */
+  --stroke-art-bold: 2.4; /* viền huy hiệu, đường mòn chính */
+  --dash-stitch: 5 4; /* mũi khâu: đều, chắc — đã xác nhận */
+  --dash-stitch-fine: 2 2.6; /* mũi khâu nhỏ trong lòng huy hiệu */
+  --dash-chalk: 7 2.5 3 2.5; /* phấn: dài ngắn không đều — tự đánh dấu */
+  --dash-trail: 1 6; /* chấm bước chân trên đường mòn chưa đi */
+}
+
 html {
   background: var(--color-bg);
   color-scheme: dark;
@@ -141,6 +171,16 @@ html[data-theme="light"] {
   --color-sheet: #f8f6ef;
   --color-trail: #5d6656;
 
+  --color-region-sinh-ton: #d7e2c8;
+  --color-region-sinh-ton-line: #3d6a3a;
+  --color-region-ky-nang-di: #d3dbe8;
+  --color-region-ky-nang-di-line: #3f548c;
+  --color-region-thu-cong: #e8d9c0;
+  --color-region-thu-cong-line: #7a5230;
+  --color-region-the-chat: #ecd5cd;
+  --color-region-the-chat-line: #8f463b;
+  --color-chalk: #5d6656;
+
   --shadow-float: 0 8px 24px rgb(46 42 24 / 0.18);
 }
 body {
@@ -187,6 +227,37 @@ textarea,
 }
 
 @layer components {
+  /*
+   * Hai kiểu nét mang nghĩa (dùng cho SVG lẫn khung hộp):
+   *   stitch = khâu chỉ, đã được cộng đồng xác nhận (bền, đều, có màu chỉ)
+   *   chalk  = phác phấn, tự đánh dấu (nhẹ, không đều, không tô nền)
+   * Màu nét lấy từ `currentColor` (stitch) hoặc --color-chalk (chalk).
+   */
+  .stroke-stitch {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--stroke-art-bold);
+    stroke-dasharray: var(--dash-stitch);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stroke-chalk {
+    fill: none;
+    stroke: var(--color-chalk);
+    stroke-width: var(--stroke-art-fine);
+    stroke-dasharray: var(--dash-chalk);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.8;
+  }
+  .edge-stitch {
+    outline: 1.5px dashed currentColor;
+    outline-offset: -4px;
+  }
+  .edge-chalk {
+    border: 1.5px dashed var(--color-chalk);
+    background: transparent;
+  }
   /*
    * Ô nhập dùng chung (input, textarea, select, hoặc <label> bọc ô nhập trong suốt).
    * Viền `border-strong` (≥ 3:1), focus = viền hổ phách + quầng mềm. Chữ 16px để iOS không tự phóng to khi chạm.
