@@ -18,6 +18,7 @@ import { track } from "@/lib/analytics";
 import { readGuest } from "@/lib/guest-progress";
 import { safeNext } from "@/lib/safe-next";
 import { useTRPC } from "@/lib/trpc";
+import { CompanionChooser } from "@/components/game/companion/chooser";
 
 type SkillOption = RouterOutputs["onboarding"]["options"]["popularSkills"][number];
 type FirstChallenge = NonNullable<RouterOutputs["onboarding"]["complete"]["firstChallenge"]>;
@@ -32,7 +33,7 @@ export function OnboardingFlow() {
   const search = useSearchParams();
   // Bước hỏi năm sinh chỉ hiện khi chưa có nhóm tuổi; giữ cố định trong phiên để không nhảy bước khi dữ liệu làm mới.
   const [ageAsked, setAgeAsked] = useState(viewer.ageBand !== null);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [picked, setPicked] = useState<SkillOption[]>([]);
   const [levels, setLevels] = useState<Record<string, SelfLevel>>({});
   const [challenge, setChallenge] = useState<FirstChallenge | null>(null);
@@ -41,12 +42,9 @@ export function OnboardingFlow() {
     trpc.onboarding.complete.mutationOptions({
       onSuccess: (res) => {
         track("onboarding_complete", { skills: picked.length });
-        if (res.firstChallenge) {
-          setChallenge(res.firstChallenge);
-          setStep(3);
-        } else {
-          finish();
-        }
+        // Bước 3: chọn bạn đồng hành (bỏ qua được); bước 4: mốc đầu tiên nếu có.
+        setChallenge(res.firstChallenge ?? null);
+        setStep(3);
       },
     }),
   );
@@ -74,11 +72,11 @@ export function OnboardingFlow() {
           role="progressbar"
           aria-label="Tiến độ thiết lập"
           aria-valuemin={1}
-          aria-valuemax={3}
+          aria-valuemax={4}
           aria-valuenow={step}
-          className="grid flex-1 grid-cols-3 gap-1.5"
+          className="grid flex-1 grid-cols-4 gap-1.5"
         >
-          {[1, 2, 3].map((i) => (
+          {[1, 2, 3, 4].map((i) => (
             <div key={i} className={`h-1 rounded-full ${i <= step ? "bg-accent" : "bg-surface-3"}`} />
           ))}
         </div>
@@ -211,7 +209,23 @@ export function OnboardingFlow() {
         </>
       ) : null}
 
-      {step === 3 && challenge ? (
+      {step === 3 ? (
+        <>
+          <header className="flex flex-col gap-1.5">
+            <h1 className="font-display text-display font-extrabold leading-tight">Chọn bạn đồng hành</h1>
+            <p className="text-sm text-muted">Bạn ấy lớn lên theo từng mốc của bạn.</p>
+          </header>
+          <CompanionChooser
+            stage={1}
+            submitLabel="Tiếp tục"
+            skipLabel="Để sau"
+            onDone={() => (challenge ? setStep(4) : finish())}
+            onSkip={() => (challenge ? setStep(4) : finish())}
+          />
+        </>
+      ) : null}
+
+      {step === 4 && challenge ? (
         <>
           <header className="flex flex-col gap-1.5">
             <h1 className="font-display text-display font-extrabold leading-tight">Mốc đầu tiên</h1>

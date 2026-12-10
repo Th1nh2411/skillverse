@@ -70,7 +70,7 @@ export function CompanionChooser({
                 mood={on ? "celebrating" : "idle"}
                 still={!on}
                 size={92}
-                className="h-auto w-[86%]"
+                className={`h-auto w-[86%] ${stage <= 2 ? "origin-[50%_88%] scale-[1.3]" : ""}`}
               />
             </button>
           );

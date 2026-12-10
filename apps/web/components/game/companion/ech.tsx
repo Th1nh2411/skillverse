@@ -7,7 +7,7 @@ export const ech: SpeciesArt = {
   head: { cx: 60, cy: 46, r: 31 },
   anchors: {
     crown: { x: 60, y: 33, w: 9 },
-    brow: { x: 60, y: 44, w: 24 },
+    brow: { x: 60, y: 46.5, w: 26 },
     neck: { x: 60, y: 70, w: 14 },
     chest: { x: 60, y: 83 },
     hip: { x: 79, y: 92 },

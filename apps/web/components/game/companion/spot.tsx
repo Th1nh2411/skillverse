@@ -87,7 +87,7 @@ export function CompanionSpot({
   return (
     <div className={`flex items-end gap-1.5 ${bubbleSide === "right" ? "flex-row-reverse" : ""} ${className}`}>
       {companion && bubble ? (
-        <p aria-hidden className="cmp-bubble mb-[38%] px-2.5 py-1 text-sm leading-tight text-text">
+        <p aria-hidden className="cmp-bubble px-2.5 py-1 text-sm leading-tight text-text" style={{ marginBottom: Math.round(size * 0.5) }}>
           {line ?? LINES[mood]}
         </p>
       ) : null}
