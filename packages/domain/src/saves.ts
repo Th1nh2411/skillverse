@@ -3,6 +3,7 @@
  * Đối tượng bị ẩn/xóa (bài bị ẩn, tác giả bị khóa, kỹ năng ngừng, bằng chứng bị gỡ) bị bỏ qua khi liệt kê.
  */
 import type { Prisma } from "@skillverse/db";
+import { recordEvent } from "./analytics";
 import { getRarityThresholds } from "./config";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
@@ -43,7 +44,9 @@ export async function setSaved(
     return { saved: false };
   }
   await assertVisible(db, p.userId, p.targetType, p.targetId);
-  await db.save.createMany({ data: [{ ...key, createdAt: p.now ?? new Date() }], skipDuplicates: true });
+  const now = p.now ?? new Date();
+  const r = await db.save.createMany({ data: [{ ...key, createdAt: now }], skipDuplicates: true });
+  if (r.count > 0) await recordEvent(db, { name: "save", userId: p.userId, props: { targetType: p.targetType }, now });
   return { saved: true };
 }
 

@@ -24,6 +24,31 @@ export type MediaLimits = {
   recorder?: { height: number; video_bits_per_second: number };
 };
 
+/** D77 (migration 0011): quy tắc chốt kết quả duyệt + hết hạn bằng chứng. */
+export type ReviewRules = {
+  /** Số phiếu trùng nhau (cùng đạt hoặc cùng chưa đạt) để chốt. */
+  required_agree: number;
+  /** Một người duyệt tin cậy chấm đạt là đủ. */
+  trusted_single: boolean;
+  /** Uy tín tối thiểu của người duyệt tin cậy (kèm điều kiện đã xác thực mốc cao nhất của kỹ năng). */
+  trusted_min_reputation: number;
+  /** Bằng chứng pending / in_review quá số ngày này → expired. */
+  expire_days: number;
+};
+/** Giới hạn tần suất (migration 0009). */
+export type RateLimits = {
+  analytics_per_minute: number;
+  email_send_per_hour: number;
+  email_code_verify_per_10min: number;
+  one_tap_per_10min: number;
+};
+/** Mã 6 số đăng nhập email (migration 0013). */
+export type EmailCodeConfig = { ttl_minutes: number; max_attempts: number };
+
+export function getReviewRules(db: Db): Promise<ReviewRules> {
+  return getConfig<ReviewRules>(db, "review_rules");
+}
+
 export function getRarityThresholds(db: Db): Promise<RarityThresholds> {
   return getConfig<RarityThresholds>(db, "rarity_thresholds");
 }

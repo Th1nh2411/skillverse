@@ -4,6 +4,7 @@
 import type { SwapMode, SwapStatus } from "@skillverse/db";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
+import { assertCanReceiveContact } from "./age";
 import { activeSanctionKinds, assertCanPost } from "./moderation";
 
 async function activeUser(db: Db, id: string) {
@@ -78,6 +79,7 @@ export async function proposeSwap(
   return withTx(db, async (tx) => {
     await assertCanPost(tx, p.proposerId, now);
     await activeUser(tx, p.receiverId);
+    await assertCanReceiveContact(tx, p.receiverId);
     const teach = await tx.userSkill.findUnique({
       where: { userId_skillId: { userId: p.proposerId, skillId: p.teachSkillId } },
       select: { level: true },
@@ -225,6 +227,8 @@ export async function getOrCreateThread(
   const [a, b] = [p.userId, p.otherUserId].sort() as [string, string];
   return withTx(db, async (tx) => {
     await activeUser(tx, p.otherUserId);
+    // D78: người dưới 16 tuổi không nhận tin nhắn.
+    await assertCanReceiveContact(tx, p.otherUserId);
     // Khóa theo cặp để hai yêu cầu đồng thời không tạo hai thread.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`thread:${a}:${b}`}))`;
     const existing = await tx.messageThread.findFirst({
@@ -254,6 +258,7 @@ export async function sendMessage(
   return withTx(db, async (tx) => {
     const t = await threadForMember(tx, p.threadId, p.senderId);
     await assertCanPost(tx, p.senderId, now);
+    await assertCanReceiveContact(tx, t.otherId);
     const m = await tx.message.create({ data: { threadId: t.id, senderId: p.senderId, body, createdAt: now } });
     await tx.notification.create({ data: { userId: t.otherId, kind: "message", refType: "thread", refId: t.id, createdAt: now } });
     return { messageId: m.id, createdAt: m.createdAt };

@@ -133,7 +133,7 @@ describe("feed", () => {
   it("bài lên cấp có số người duyệt đạt / tổng phiếu", async () => {
     const { submitter, proofId } = await proofThroughLoop(db, { categoryId: catId });
     const feed = await getHomeFeed(db, { userId: submitter.id });
-    expect(feed.items[0]).toMatchObject({ kind: "level_up", levelUp: { proofId, level: 1, passVotes: 3, totalVotes: 3 } });
+    expect(feed.items[0]).toMatchObject({ kind: "level_up", levelUp: { proofId, level: 1, passVotes: 2, totalVotes: 2 } });
     // Huy hiệu trên bài lên cấp: danh mục + độ hiếm
     expect(feed.items[0]!.skill).toMatchObject({ category: { slug: expect.any(String) } });
     expect(feed.items[0]!.skill).toHaveProperty("rarity");
@@ -171,7 +171,7 @@ describe("thử thách + chờ duyệt cộng đồng", () => {
     const viewer = assignments[1]!.reviewerId;
     const r = await getPendingProofsForCommunity(db, { viewerId: viewer, now: NOW });
     const item = r.items.find((i) => i.myAssignmentId === assignments[1]!.id)!;
-    expect(item).toMatchObject({ votes: 1, required: 3, isMine: false });
+    expect(item).toMatchObject({ votes: 1, required: 2, isMine: false });
     const json = JSON.stringify(r);
     expect(json).not.toContain(submitter.id);
     expect(json).not.toContain(submitter.handle);

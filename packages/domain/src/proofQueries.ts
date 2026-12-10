@@ -2,10 +2,12 @@
  * Truy vấn phía người nộp và công khai: trạng thái bằng chứng, tóm tắt lên cấp, thẻ chia sẻ.
  */
 import type { AppealStatus, ProofStatus } from "@skillverse/db";
-import { getAccountLevelCurve, getConfig, getRarityThresholds } from "./config";
+import { getAccountLevelCurve, getConfig, getRarityThresholds, getReviewRules } from "./config";
+import { NOT_UNDER_16 } from "./age";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
 import { rarityOf, type Rarity } from "./rarity";
+import { requiredAgree } from "./proofs";
 import { isSaved } from "./saves";
 import { accountLevelForXp } from "./xp";
 
@@ -25,6 +27,7 @@ export type ProofStatusView = {
   decidedAt: Date | null;
   /** Số phiếu đã có trong vòng hiện tại / số phiếu cần. */
   votes: number;
+  /** Số phiếu trùng nhau cần để chốt (D77: review_rules.required_agree, không vượt min_reviewers của mốc). */
   required: number;
   /** Kết quả từng tiêu chí — chỉ có khi đã chốt (passed/failed). */
   criteria: { id: string; position: number; text: string; metCount: number; notMetCount: number }[] | null;
@@ -87,7 +90,7 @@ export async function getProofStatus(
     submittedAt: proof.createdAt,
     decidedAt: proof.decidedAt,
     votes: proof.reviews.length,
-    required: level?.minReviewers ?? 0,
+    required: requiredAgree(await getReviewRules(db), level?.minReviewers ?? 1),
     criteria: decided
       ? proof.criteriaVersion.criteria.map((c) => ({
           id: c.id,
@@ -126,15 +129,22 @@ export type LevelUpSummary = {
   /** Kỹ năng con vừa mở nhờ đạt cấp này (mọi kỹ năng cha khác cũng đã đạt). */
   unlockedSkills: { slug: string; name: string }[];
   displayName: string;
+  /** Người xem đã lưu bằng chứng này (false khi là khách). */
   saved: boolean;
+  /** Người xem là chủ bằng chứng. */
+  isOwner: boolean;
 };
 
-/** Màn Lên cấp cho người nộp (bằng chứng phải đã đạt). */
-export async function getLevelUpSummary(db: Db, p: { proofId: string; userId: string }): Promise<LevelUpSummary> {
+/**
+ * Màn Lên cấp (bằng chứng phải đã đạt). Công khai (D79): ai cũng xem được thành tích đã đạt của tài khoản còn
+ * hoạt động — mọi trường đều là thông tin vốn công khai trên hồ sơ (cấp tài khoản, huy hiệu, kỹ năng).
+ * Chủ bằng chứng nhận `isOwner = true`; `saved` theo người xem (false khi là khách).
+ */
+export async function getLevelUpSummary(db: Db, p: { proofId: string; userId?: string | null }): Promise<LevelUpSummary> {
   const proof = await db.proof.findFirst({
     where: { id: p.proofId, deletedAt: null },
     include: {
-      user: { select: { displayName: true } },
+      user: { select: { displayName: true, status: true, deletedAt: true, ageBand: true } },
       skill: {
         select: {
           id: true,
@@ -158,7 +168,13 @@ export async function getLevelUpSummary(db: Db, p: { proofId: string; userId: st
     },
   });
   if (!proof) throw new DomainError("NOT_FOUND", "Không tìm thấy bằng chứng.");
-  if (proof.userId !== p.userId) throw new DomainError("FORBIDDEN", "Bạn không xem được bằng chứng này.");
+  const ownerId = proof.userId;
+  const isOwner = !!p.userId && p.userId === ownerId;
+  if (!isOwner) {
+    // Người khác / khách: chỉ thành tích đã đạt của tài khoản còn hoạt động, không thuộc nhóm dưới 16 (D78).
+    const hidden = proof.user.deletedAt !== null || proof.user.status === "banned" || proof.user.ageBand === "u16";
+    if (proof.status !== "passed" || hidden) throw new DomainError("NOT_FOUND", "Không tìm thấy bằng chứng.");
+  }
   if (proof.status !== "passed") throw new DomainError("PRECONDITION_FAILED", "Bằng chứng chưa được xác thực.");
 
   const [level, nextLevel, ledgerRow, curve, thresholds] = await Promise.all([
@@ -170,13 +186,13 @@ export async function getLevelUpSummary(db: Db, p: { proofId: string; userId: st
       where: { skillId_level: { skillId: proof.skillId, level: proof.targetLevel + 1 } },
       select: { title: true },
     }),
-    db.xpLedger.findFirst({ where: { userId: p.userId, refType: "proof", refId: proof.id, reason: "proof_passed" } }),
+    db.xpLedger.findFirst({ where: { userId: ownerId, refType: "proof", refId: proof.id, reason: "proof_passed" } }),
     getAccountLevelCurve(db),
     getRarityThresholds(db),
   ]);
   const xpAwarded = ledgerRow?.amount ?? 0;
   const totalAfter = ledgerRow
-    ? ((await db.xpLedger.aggregate({ where: { userId: p.userId, createdAt: { lte: ledgerRow.createdAt } }, _sum: { amount: true } }))._sum.amount ?? 0)
+    ? ((await db.xpLedger.aggregate({ where: { userId: ownerId, createdAt: { lte: ledgerRow.createdAt } }, _sum: { amount: true } }))._sum.amount ?? 0)
     : 0;
 
   const [atOrAbove, all] = await Promise.all([
@@ -195,7 +211,7 @@ export async function getLevelUpSummary(db: Db, p: { proofId: string; userId: st
   const myLevels = new Map(
     (
       await db.userSkill.findMany({
-        where: { userId: p.userId, skillId: { in: otherParentIds } },
+        where: { userId: ownerId, skillId: { in: otherParentIds } },
         select: { skillId: true, level: true },
       })
     ).map((r) => [r.skillId, r.level]),
@@ -227,6 +243,7 @@ export async function getLevelUpSummary(db: Db, p: { proofId: string; userId: st
     unlockedSkills,
     displayName: proof.user.displayName,
     saved: await isSaved(db, p.userId, "proof", proof.id),
+    isOwner,
   };
 }
 
@@ -249,7 +266,7 @@ export type ShareCard = {
 /** Dữ liệu công khai cho thẻ chia sẻ / trang /share/[proofId]. Chỉ bằng chứng đã đạt của tài khoản còn hoạt động. */
 export async function getShareCard(db: Db, p: { proofId: string; viewerId?: string | null }): Promise<ShareCard> {
   const proof = await db.proof.findFirst({
-    where: { id: p.proofId, status: "passed", deletedAt: null, user: { deletedAt: null, status: { not: "banned" } } },
+    where: { id: p.proofId, status: "passed", deletedAt: null, user: { deletedAt: null, status: { not: "banned" }, ...NOT_UNDER_16 } },
     select: {
       id: true,
       skillId: true,

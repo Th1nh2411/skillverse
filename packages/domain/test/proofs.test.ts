@@ -1,7 +1,19 @@
 import { createHash, randomBytes } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { assignReviewers, expireOverdueAssignments, finalizeProof, submitProof } from "../src";
-import { closeTestDb, fx, getTestDb, resetDb, type FxSkill } from "../src/testing";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
+import {
+  assignReviewers,
+  checkMilestone,
+  expireOverdueAssignments,
+  expireStaleProofs,
+  finalizeProof,
+  getCronDue,
+  getProofStatus,
+  getReviewRules,
+  getSkillDetail,
+  submitProof,
+  topUpReviewers,
+} from "../src";
+import { closeTestDb, fx, getTestDb, resetDb, setConfig, type FxSkill } from "../src/testing";
 
 const db = getTestDb();
 const NOW = new Date("2026-11-11T08:00:00Z");
@@ -225,12 +237,106 @@ describe("finalizeProof", () => {
     expect((await db.proof.findUniqueOrThrow({ where: { id: proofId } })).status).toBe("failed");
   });
 
-  it("chưa đủ phiếu, còn người đang duyệt → waiting", async () => {
+  it("chưa đủ phiếu trùng nhau, còn người đang duyệt → waiting; 2 phiếu đạt là chốt ngay (D77)", async () => {
     const { skill, submitter } = await scenario();
     const { proofId } = await submit(skill, submitter.id, 1);
-    await vote(proofId, ["pass", "pass"]);
-    expect(await finalizeProof(db, { proofId, now: NOW })).toMatchObject({ outcome: "waiting", votes: 2, required: 3 });
+    await vote(proofId, ["pass"]);
+    expect(await finalizeProof(db, { proofId, now: NOW })).toMatchObject({ outcome: "waiting", votes: 1, required: 2 });
     expect(await levelOf(submitter.id, skill.id)).toBe(0);
+    await vote(proofId, ["pass"]);
+    const r = await finalizeProof(db, { proofId, now: NOW });
+    expect(r).toMatchObject({ outcome: "passed", newLevel: 1, passRatio: 1, trustedPass: false });
+    expect(await levelOf(submitter.id, skill.id)).toBe(1);
+    // Lượt thứ ba chưa chấm được nhả, không ảnh hưởng uy tín.
+    const as = await db.reviewAssignment.findMany({ where: { proofId } });
+    expect(as.map((a) => a.state).sort()).toEqual(["done", "done", "recused"]);
+    const idle = as.find((a) => a.state === "recused")!;
+    expect(await db.reputationEvent.count({ where: { userId: idle.reviewerId, refId: proofId } })).toBe(0);
+  });
+
+  it("2 phiếu chưa đạt là chốt trượt (đối xứng), 1–1 thì chờ phiếu thứ ba", async () => {
+    const { skill, submitter } = await scenario();
+    const { proofId } = await submit(skill, submitter.id, 1);
+    await vote(proofId, ["fail", "pass"]);
+    expect(await finalizeProof(db, { proofId, now: NOW })).toMatchObject({ outcome: "waiting", votes: 2, required: 2 });
+    await vote(proofId, ["fail"]);
+    expect(await finalizeProof(db, { proofId, now: NOW })).toMatchObject({ outcome: "failed" });
+    expect(await levelOf(submitter.id, skill.id)).toBe(0);
+    expect(await db.xpLedger.count({ where: { userId: submitter.id } })).toBe(0);
+    expect(await db.notification.count({ where: { userId: submitter.id, kind: "proof_failed", refId: proofId } })).toBe(1);
+
+    const b = await scenario();
+    const p2 = await submit(b.skill, b.submitter.id, 1);
+    await vote(p2.proofId, ["fail", "fail"]);
+    expect(await finalizeProof(db, { proofId: p2.proofId, now: NOW })).toMatchObject({ outcome: "failed", passRatio: 0 });
+  });
+
+  it("người duyệt tin cậy chấm đạt một mình là đủ: biên tập viên, hoặc uy tín ≥ ngưỡng VÀ đã xác thực mốc cao nhất", async () => {
+    const rules = await getReviewRules(db);
+    expect(rules).toMatchObject({ required_agree: 2, trusted_single: true, expire_days: 7 });
+
+    // (a) uy tín cao + mốc cao nhất → tin cậy
+    const a = await scenario({ reviewers: 0 });
+    const trusted = await fx.user(db, { reputation: rules.trusted_min_reputation });
+    await fx.setUserSkillLevel(db, trusted.id, a.skill.id, a.skill.maxLevel);
+    const others = [await fx.user(db, { reputation: 60 }), await fx.user(db, { reputation: 61 })];
+    for (const o of others) await fx.setUserSkillLevel(db, o.id, a.skill.id, 4);
+    const pa = await submit(a.skill, a.submitter.id, 1);
+    const ta = await db.reviewAssignment.findFirstOrThrow({ where: { proofId: pa.proofId, reviewerId: trusted.id } });
+    await fx.review(db, { assignmentId: ta.id, verdict: "pass" });
+    const ra = await finalizeProof(db, { proofId: pa.proofId, now: NOW });
+    expect(ra).toMatchObject({ outcome: "passed", newLevel: 1, trustedPass: true });
+    expect(await levelOf(a.submitter.id, a.skill.id)).toBe(1);
+    expect(await db.reviewAssignment.count({ where: { proofId: pa.proofId, state: "recused" } })).toBe(2);
+
+    // (b) uy tín cao nhưng CHƯA ở mốc cao nhất → không tin cậy; (c) mốc cao nhất nhưng uy tín dưới ngưỡng → không
+    const b = await scenario({ reviewers: 0 });
+    const highRepLowLevel = await fx.user(db, { reputation: 99 });
+    await fx.setUserSkillLevel(db, highRepLowLevel.id, b.skill.id, b.skill.maxLevel - 1);
+    const maxLevelLowRep = await fx.user(db, { reputation: rules.trusted_min_reputation - 1 });
+    await fx.setUserSkillLevel(db, maxLevelLowRep.id, b.skill.id, b.skill.maxLevel);
+    const third = await fx.user(db, { reputation: 60 });
+    await fx.setUserSkillLevel(db, third.id, b.skill.id, 4);
+    const pb = await submit(b.skill, b.submitter.id, 1);
+    for (const u of [highRepLowLevel, maxLevelLowRep]) {
+      const asg = await db.reviewAssignment.findFirstOrThrow({ where: { proofId: pb.proofId, reviewerId: u.id } });
+      await fx.review(db, { assignmentId: asg.id, verdict: "pass" });
+      if (u === highRepLowLevel) {
+        expect(await finalizeProof(db, { proofId: pb.proofId, now: NOW })).toMatchObject({ outcome: "waiting", votes: 1 });
+      }
+    }
+    expect(await finalizeProof(db, { proofId: pb.proofId, now: NOW })).toMatchObject({ outcome: "passed", trustedPass: false });
+
+    // (d) biên tập viên (bất kể cấp kỹ năng) → tin cậy; người tin cậy chấm TRƯỢT thì không chốt một mình
+    const c = await scenario({ reviewers: 0 });
+    const editor = await fx.user(db, { isEditor: true, reputation: 70 });
+    const pc = await submit(c.skill, c.submitter.id, 1); // D68: biên tập viên dự phòng
+    expect(pc.assignedReviewerIds).toContain(editor.id);
+    const ec = await db.reviewAssignment.findFirstOrThrow({ where: { proofId: pc.proofId, reviewerId: editor.id } });
+    await fx.review(db, { assignmentId: ec.id, verdict: "pass" });
+    expect(await finalizeProof(db, { proofId: pc.proofId, now: NOW })).toMatchObject({ outcome: "passed", trustedPass: true });
+
+    const d = await scenario({ reviewers: 2 });
+    const strict = await fx.user(db, { reputation: 100 });
+    await fx.setUserSkillLevel(db, strict.id, d.skill.id, d.skill.maxLevel);
+    const pd = await submit(d.skill, d.submitter.id, 1);
+    const sd = await db.reviewAssignment.findFirstOrThrow({ where: { proofId: pd.proofId, reviewerId: strict.id } });
+    await fx.review(db, { assignmentId: sd.id, verdict: "fail" });
+    expect(await finalizeProof(db, { proofId: pd.proofId, now: NOW })).toMatchObject({ outcome: "waiting", votes: 1 });
+
+    // (e) tắt trusted_single → người tin cậy cũng chỉ là một phiếu
+    await setConfig(db, "review_rules", { ...rules, trusted_single: false });
+    try {
+      const e = await scenario({ reviewers: 2 });
+      const t2 = await fx.user(db, { reputation: 100 });
+      await fx.setUserSkillLevel(db, t2.id, e.skill.id, e.skill.maxLevel);
+      const pe = await submit(e.skill, e.submitter.id, 1);
+      const te = await db.reviewAssignment.findFirstOrThrow({ where: { proofId: pe.proofId, reviewerId: t2.id } });
+      await fx.review(db, { assignmentId: te.id, verdict: "pass" });
+      expect(await finalizeProof(db, { proofId: pe.proofId, now: NOW })).toMatchObject({ outcome: "waiting", votes: 1, required: 2 });
+    } finally {
+      await setConfig(db, "review_rules", rules);
+    }
   });
 
   it("hòa phiếu → thêm một người duyệt uy tín cao, rồi chốt theo phiếu phá hòa", async () => {
@@ -255,21 +361,26 @@ describe("finalizeProof", () => {
   });
 
   it("quá hạn → expired, gán người khác; thiếu người khi chốt → needs_more_reviewers", async () => {
+    // Không dùng biên tập viên dự phòng (D68) để số ứng viên trong test là xác định.
+    await setConfig(db, "editor_fallback_reviewers", false);
+    onTestFinished(() => setConfig(db, "editor_fallback_reviewers", true));
     const { skill, submitter } = await scenario({ reviewers: 4 });
     const { proofId, assignedReviewerIds } = await submit(skill, submitter.id, 1);
     expect(assignedReviewerIds).toHaveLength(3);
-    await vote(proofId, ["pass", "pass"]);
+    await vote(proofId, ["pass"]);
     // Cô lập: phân công của các test khác không quá hạn trong test này.
     await db.reviewAssignment.updateMany({
       where: { proofId: { not: proofId }, state: "assigned" },
       data: { dueAt: new Date("2100-01-01T00:00:00Z") },
     });
 
+    // Quá hạn tính theo THỜI GIAN (due_at), không theo số lần cron chạy: gọi sớm không làm gì, gọi trễ nhiều giờ vẫn đúng.
+    expect(await expireOverdueAssignments(db, { now: new Date(NOW.getTime() + 47 * 3_600_000), rng })).toEqual({ expired: 0, reassigned: 0 });
     const later = new Date(NOW.getTime() + 49 * 3_600_000);
     const res = await expireOverdueAssignments(db, { now: later, rng });
-    expect(res).toEqual({ expired: 1, reassigned: 1 });
+    expect(res).toEqual({ expired: 2, reassigned: 1 });
     const as = await db.reviewAssignment.findMany({ where: { proofId } });
-    expect(as.map((a) => a.state).sort()).toEqual(["assigned", "done", "done", "expired"]);
+    expect(as.map((a) => a.state).sort()).toEqual(["assigned", "done", "expired", "expired"]);
     const fresh = as.find((a) => a.state === "assigned")!;
     expect(fresh.dueAt.getTime()).toBe(later.getTime() + 48 * 3_600_000);
 
@@ -277,16 +388,15 @@ describe("finalizeProof", () => {
     const later2 = new Date(later.getTime() + 49 * 3_600_000);
     expect(await expireOverdueAssignments(db, { now: later2, rng })).toEqual({ expired: 1, reassigned: 0 });
     const r = await finalizeProof(db, { proofId, now: later2 });
-    expect(r).toMatchObject({ outcome: "needs_more_reviewers", assignedReviewerIds: [], shortfall: 1 });
+    expect(r).toMatchObject({ outcome: "needs_more_reviewers", assignedReviewerIds: [], shortfall: 2 });
 
-    // Có người mới đủ điều kiện → finalize gán bù (uy tín cao)
-    const newcomer = await fx.user(db, { reputation: 90 });
+    // Có người mới đủ điều kiện → cron topUpReviewers (qua finalize) gán bù
+    const newcomer = await fx.user(db, { reputation: 70 });
     await fx.setUserSkillLevel(db, newcomer.id, skill.id, 5);
-    expect(await finalizeProof(db, { proofId, now: later2 })).toMatchObject({
-      outcome: "needs_more_reviewers",
-      assignedReviewerIds: [newcomer.id],
-    });
-    await vote(proofId, ["fail"]);
+    const top = await topUpReviewers(db, { now: later2, rng });
+    expect(top.assigned).toBeGreaterThanOrEqual(1);
+    expect(await db.reviewAssignment.count({ where: { proofId, reviewerId: newcomer.id, state: "assigned" } })).toBe(1);
+    await vote(proofId, ["pass"]);
     expect(await finalizeProof(db, { proofId, now: later2 })).toMatchObject({ outcome: "passed" });
   });
 
@@ -332,5 +442,118 @@ describe("submitProof — media_limits + ai_precheck giả lập", () => {
         { key: "size", ok: true, detail: "10.0/20 MB" },
       ],
     });
+  });
+});
+
+describe("expireStaleProofs — bằng chứng chờ quá expire_days (D77)", () => {
+  const DAY = 86_400_000;
+
+  it("pending / in_review quá hạn → expired: nhả phân công, giữ tiến độ tự đánh dấu, thông báo; KHÔNG đổi level / XP / uy tín", async () => {
+    // Cô lập: mọi bằng chứng còn mở của test trước được coi là vừa nộp ở thời điểm xa.
+    await db.proof.updateMany({ where: { status: { in: ["pending", "in_review"] } }, data: { createdAt: new Date("2100-01-01T00:00:00Z") } });
+
+    const { skill, submitter, reviewers } = await scenario({ level: 1 });
+    const { proofId } = await submit(skill, submitter.id, 2);
+    await vote(proofId, ["pass"]); // một phiếu đạt đã có, chưa đủ để chốt
+    const lonely = await scenario({ reviewers: 0 });
+    await setConfig(db, "editor_fallback_reviewers", false);
+    const stuck = await submit(lonely.skill, lonely.submitter.id, 1).finally(() => setConfig(db, "editor_fallback_reviewers", true));
+    expect(stuck.status).toBe("pending");
+
+    const repBefore = await db.user.findMany({ where: { id: { in: reviewers.map((r) => r.id) } }, select: { id: true, reputation: true } });
+    const ledgerBefore = await db.xpLedger.count();
+    const repEventsBefore = await db.reputationEvent.count();
+
+    // Chưa đủ 7 ngày → không làm gì; không phụ thuộc số lần chạy.
+    const early = new Date(NOW.getTime() + 6 * DAY);
+    expect((await getCronDue(db, { now: early })).expireStaleProofs).toBe(false);
+    expect(await expireStaleProofs(db, { now: early })).toEqual({ expired: 0 });
+
+    const late = new Date(NOW.getTime() + 7 * DAY + 3_600_000);
+    expect((await getCronDue(db, { now: late })).expireStaleProofs).toBe(true);
+    expect(await expireStaleProofs(db, { now: late })).toEqual({ expired: 2 });
+    expect(await expireStaleProofs(db, { now: late })).toEqual({ expired: 0 }); // idempotent
+    expect((await getCronDue(db, { now: late })).expireStaleProofs).toBe(false);
+
+    const proof = await db.proof.findUniqueOrThrow({ where: { id: proofId }, include: { reviewAssignments: true } });
+    expect(proof.status).toBe("expired");
+    expect(proof.decidedAt?.getTime()).toBe(late.getTime());
+    expect(proof.reviewAssignments.map((a) => a.state).sort()).toEqual(["done", "recused", "recused"]);
+
+    // Level đã xác thực giữ nguyên; mốc đang chờ trở thành "Tự đánh dấu".
+    expect(await levelOf(submitter.id, skill.id)).toBe(1);
+    expect(
+      await db.milestoneCheck.count({ where: { userId: submitter.id, skillLevelId: skill.levels.get(2)!.levelId } }),
+    ).toBe(1);
+    const detail = await getSkillDetail(db, { slug: skill.slug, userId: submitter.id });
+    expect(detail).toMatchObject({ myLevel: 1, selfLevel: 2, myPendingProof: null });
+    expect(detail.levels[1]).toMatchObject({ checked: true, verified: false });
+    expect(await levelOf(lonely.submitter.id, lonely.skill.id)).toBe(0);
+    expect((await getSkillDetail(db, { slug: lonely.skill.slug, userId: lonely.submitter.id })).selfLevel).toBe(1);
+
+    // Không XP, không uy tín cho bất kỳ ai (kể cả người đã chấm).
+    expect(await db.xpLedger.count()).toBe(ledgerBefore);
+    expect(await db.reputationEvent.count()).toBe(repEventsBefore);
+    const repAfter = await db.user.findMany({ where: { id: { in: reviewers.map((r) => r.id) } }, select: { id: true, reputation: true } });
+    expect(repAfter.sort((a, b) => a.id.localeCompare(b.id))).toEqual(repBefore.sort((a, b) => a.id.localeCompare(b.id)));
+    expect(await db.post.count({ where: { proofId } })).toBe(0);
+
+    // Thông báo nhẹ nhàng đúng một lần cho người nộp.
+    expect(await db.notification.count({ where: { userId: submitter.id, kind: "proof_expired", refId: proofId } })).toBe(1);
+    expect(await getProofStatus(db, { proofId, userId: submitter.id, now: late })).toMatchObject({ status: "expired", canAppeal: false });
+
+    // finalizeProof trên bằng chứng đã hết hạn: không ghi gì.
+    expect(await finalizeProof(db, { proofId, now: late })).toEqual({ outcome: "already_decided", proofId, status: "expired" });
+    expect(await levelOf(submitter.id, skill.id)).toBe(1);
+  });
+
+  it("sau khi hết hạn nộp lại được — kể cả đúng video cũ (không bị coi là trùng hash)", async () => {
+    const { skill, submitter } = await scenario();
+    const h = hash();
+    const first = await submit(skill, submitter.id, 1, { mediaHash: h });
+    const late = new Date(NOW.getTime() + 8 * DAY);
+    await db.proof.updateMany({ where: { id: { not: first.proofId }, status: { in: ["pending", "in_review"] } }, data: { createdAt: late } });
+    expect(await expireStaleProofs(db, { now: late })).toEqual({ expired: 1 });
+    // Mốc 1 đã tự đánh dấu nhờ hết hạn; đánh dấu lại là idempotent.
+    expect(await checkMilestone(db, { userId: submitter.id, skillLevelId: skill.levels.get(1)!.levelId, now: late })).toMatchObject({
+      selfLevel: 1,
+      verifiedLevel: 0,
+    });
+    const again = await submit(skill, submitter.id, 1, { mediaHash: h, now: late });
+    expect(again).toMatchObject({ duplicate: false });
+    // Người KHÁC dùng lại video đó vẫn bị coi là trùng.
+    const other = await scenario();
+    expect(await submit(other.skill, other.submitter.id, 1, { mediaHash: h, now: late })).toMatchObject({ duplicate: true, status: "disputed" });
+  });
+
+  it("bằng chứng mở lại sau kháng nghị tính hạn từ vòng duyệt mới; disputed / đã chốt không bị hết hạn", async () => {
+    const { skill, submitter, reviewers } = await scenario();
+    const old = new Date(NOW.getTime() - 30 * DAY);
+    const reopened = await fx.proof(db, { userId: submitter.id, skill, targetLevel: 1, status: "in_review", createdAt: old });
+    await db.appeal.create({ data: { proofId: reopened.id, userId: submitter.id, reason: "x", status: "overturned" } });
+    await db.reviewAssignment.create({ data: { proofId: reopened.id, reviewerId: reviewers[0]!.id, assignedAt: old, dueAt: old, state: "recused" } });
+    await db.reviewAssignment.create({
+      data: { proofId: reopened.id, reviewerId: reviewers[1]!.id, assignedAt: NOW, dueAt: new Date(NOW.getTime() + 2 * DAY) },
+    });
+    const b = await scenario();
+    const disputed = await fx.proof(db, { userId: b.submitter.id, skill: b.skill, targetLevel: 1, status: "disputed", createdAt: old });
+    const passed = await fx.proof(db, { userId: b.submitter.id, skill: b.skill, targetLevel: 1, status: "passed", createdAt: old });
+    await db.proof.updateMany({
+      where: { id: { notIn: [reopened.id, disputed.id, passed.id] }, status: { in: ["pending", "in_review"] } },
+      data: { createdAt: new Date("2100-01-01T00:00:00Z") },
+    });
+
+    expect(await expireStaleProofs(db, { now: new Date(NOW.getTime() + DAY) })).toEqual({ expired: 0 });
+    const statuses = await db.proof.findMany({ where: { id: { in: [reopened.id, disputed.id, passed.id] } }, select: { id: true, status: true } });
+    expect(new Map(statuses.map((p) => [p.id, p.status]))).toEqual(
+      new Map([
+        [reopened.id, "in_review"],
+        [disputed.id, "disputed"],
+        [passed.id, "passed"],
+      ]),
+    );
+    // Vòng mới cũng quá 7 ngày → hết hạn.
+    expect(await expireStaleProofs(db, { now: new Date(NOW.getTime() + 8 * DAY) })).toEqual({ expired: 1 });
+    expect((await db.proof.findUniqueOrThrow({ where: { id: reopened.id } })).status).toBe("expired");
   });
 });

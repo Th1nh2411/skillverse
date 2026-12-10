@@ -3,6 +3,7 @@
  * KHÔNG ghi `user_skills.level` (level đã xác thực chỉ đổi trong finalizeProof). Không XP, không uy tín (chống cày).
  * Điều kiện người duyệt, XP, huy hiệu, trọng số phiếu vẫn chỉ dựa trên level đã xác thực.
  */
+import { recordEvent } from "./analytics";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { milestoneLabel } from "./milestones";
@@ -90,7 +91,7 @@ async function loadState(tx: Db, userId: string, skillLevelId: string) {
  */
 export async function checkMilestone(
   db: Db,
-  p: { userId: string; skillLevelId: string; now?: Date },
+  p: { userId: string; skillLevelId: string; now?: Date; /** Nguồn ghi vào analytics. */ source?: "app" | "guest_sync" },
 ): Promise<MilestoneCheckResult> {
   const now = p.now ?? new Date();
   return withTx(db, async (tx) => {
@@ -111,6 +112,7 @@ export async function checkMilestone(
         skipDuplicates: true,
       });
       checked.add(sl.level);
+      await recordEvent(tx, { name: "milestone_check", userId: p.userId, props: { level: sl.level, source: p.source ?? "app" }, now });
     }
     return {
       skillId: sl.skillId,
@@ -148,4 +150,33 @@ export async function uncheckMilestone(
       selfLevel: computeSelfLevel(verifiedLevel, checked, sl.skill.maxLevel),
     };
   });
+}
+
+/**
+ * Đồng bộ các mốc khách đã tick trước khi đăng nhập (D79): áp dụng tự đánh dấu theo thứ tự mốc tăng dần trong
+ * từng kỹ năng; mốc không tồn tại / sai thứ tự / kỹ năng đã ngừng bị BỎ QUA lặng lẽ. Mỗi mốc một transaction riêng
+ * nên mốc lỗi không ảnh hưởng mốc khác. Trả số mốc mới được đánh dấu (mốc đã có / đã xác thực không tính).
+ */
+export async function syncGuestMilestones(
+  db: Db,
+  p: { userId: string; skillLevelIds: string[]; now?: Date },
+): Promise<{ applied: number }> {
+  const ids = [...new Set(p.skillLevelIds)];
+  if (ids.length === 0) return { applied: 0 };
+  const levels = await db.skillLevel.findMany({
+    where: { id: { in: ids }, skill: { status: "active" } },
+    select: { id: true, skillId: true, level: true },
+  });
+  levels.sort((a, b) => a.skillId.localeCompare(b.skillId) || a.level - b.level);
+  const mine = { userId: p.userId, skillLevelId: { in: levels.map((l) => l.id) } };
+  const before = await db.milestoneCheck.count({ where: mine });
+  for (const l of levels) {
+    try {
+      await checkMilestone(db, { userId: p.userId, skillLevelId: l.id, now: p.now, source: "guest_sync" });
+    } catch (e) {
+      if (!(e instanceof DomainError)) throw e;
+    }
+  }
+  const after = await db.milestoneCheck.count({ where: mine });
+  return { applied: Math.max(0, after - before) };
 }

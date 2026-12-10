@@ -4,6 +4,9 @@
  */
 export type JobName =
   | "reassignExpiredReviews"
+  | "expireStaleProofs"
+  | "topUpReviewers"
+  | "cleanupTransient"
   | "closeExpiredProposals"
   | "weeklyReputationRecovery"
   | "closeDuels";

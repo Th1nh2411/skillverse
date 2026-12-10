@@ -2,6 +2,7 @@
  * Feed trang chủ, cảm xúc, bình luận, bài viết.
  */
 import type { PostKind, Prisma } from "@skillverse/db";
+import { NOT_UNDER_16 } from "./age";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { getRarityThresholds, type RarityThresholds } from "./config";
@@ -76,7 +77,8 @@ type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 
 const visible: Prisma.PostWhereInput = {
   deletedAt: null,
-  author: { deletedAt: null, status: { not: "banned" } },
+  // D78: bài của người dưới 16 tuổi (đăng trước khi khai tuổi) không hiển thị.
+  author: { deletedAt: null, status: { not: "banned" }, ...NOT_UNDER_16 },
 };
 
 /**
@@ -168,6 +170,59 @@ export async function getHomeFeed(
   return {
     items: rows.map(({ row, followed }) => ({ ...toFeedItem(row, followed, reactions, thresholds, titleOf), saved: saved.has(row.id) })),
     nextCursor: next ? encodeCursor(next) : null,
+  };
+}
+
+/**
+ * Feed công khai cho khách (D79): bài lên mốc + bài viết mới nhất của tài khoản còn hoạt động, mới nhất trước.
+ * Cùng kiểu `FeedItem` với feed trang chủ để UI dùng chung thẻ bài; khác biệt: không có bài kind `proof`,
+ * `mediaUrl` luôn null, `followed` luôn false; `myReactions` / `saved` chỉ có khi truyền viewerId.
+ * Chỉ lộ thông tin vốn công khai trên hồ sơ (handle, tên hiển thị, ảnh, cấp tài khoản) — không email, không id.
+ */
+export async function getPublicFeed(
+  db: Db,
+  p: { viewerId?: string | null; cursor?: string | null; limit?: number } = {},
+): Promise<{ items: FeedItem[]; nextCursor: string | null }> {
+  const limit = p.limit ?? 20;
+  const cursor = decodeCursor(p.cursor);
+  if (cursor && cursor.ph !== "f") throw new DomainError("BAD_REQUEST", "Con trỏ phân trang không hợp lệ.");
+  const base: Prisma.PostWhereInput = {
+    ...visible,
+    OR: [{ kind: "text" }, { kind: "level_up", proof: { status: "passed", deletedAt: null } }],
+  };
+  const found = await db.post.findMany({
+    where: cursor
+      ? {
+          AND: [
+            base,
+            { OR: [{ createdAt: { lt: new Date(cursor.t) } }, { createdAt: new Date(cursor.t), id: { lt: cursor.id } }] },
+          ],
+        }
+      : base,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    select: postSelect,
+  });
+  const page = found.slice(0, limit);
+  const last = page[page.length - 1];
+  const ids = page.map((r) => r.id);
+  const reactions =
+    p.viewerId && ids.length
+      ? await db.reaction.findMany({ where: { userId: p.viewerId, postId: { in: ids } }, select: { postId: true, kind: true } })
+      : [];
+  const thresholds = await getRarityThresholds(db);
+  const titleOf = await loadLevelTitles(
+    db,
+    page.flatMap((row) => (row.kind === "level_up" && row.skillId ? [row.skillId] : [])),
+  );
+  const saved = await savedIds(db, p.viewerId, "post", ids);
+  return {
+    items: page.map((row) => ({
+      ...toFeedItem(row, false, reactions, thresholds, titleOf),
+      mediaUrl: null,
+      saved: saved.has(row.id),
+    })),
+    nextCursor: found.length > limit && last ? encodeCursor({ ph: "f", t: last.createdAt.toISOString(), id: last.id }) : null,
   };
 }
 

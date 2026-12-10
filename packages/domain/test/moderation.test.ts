@@ -62,11 +62,15 @@ describe("báo cáo → thu hồi level qua finalizeProof (D40)", () => {
     expect(u.totalXp).toBe(xpBefore - 500);
     expect(await db.xpLedger.findFirst({ where: { refId: proofId, reason: "revoked" } })).toMatchObject({ amount: -500 });
     expect(await db.sanction.findFirst({ where: { proofId } })).toMatchObject({ kind: "level_revoked", reportId, createdBy: editor.id });
+    // D77: 2 phiếu đạt là chốt — đúng 2 người đã chấm đạt bị −15, người thứ ba (lượt được nhả) không đổi.
+    const approvers = new Set((await db.review.findMany({ where: { proofId, verdict: "pass" } })).map((v) => v.reviewerId));
+    expect(approvers.size).toBe(2);
     for (const [i, r] of reviewers.entries()) {
       const after = await db.user.findUniqueOrThrow({ where: { id: r.id } });
-      // +1 khi chốt đạt, −15 khi thu hồi
-      expect(after.reputation).toBe(repBefore[i]!.reputation - 15);
-      expect(await db.reputationEvent.count({ where: { userId: r.id, reason: "approved_fraud", refId: proofId } })).toBe(1);
+      const hit = approvers.has(r.id);
+      // +1 khi chốt đạt (đã tính trong repBefore), −15 khi thu hồi
+      expect(after.reputation).toBe(repBefore[i]!.reputation - (hit ? 15 : 0));
+      expect(await db.reputationEvent.count({ where: { userId: r.id, reason: "approved_fraud", refId: proofId } })).toBe(hit ? 1 : 0);
     }
     expect((await db.proof.findUniqueOrThrow({ where: { id: proofId } })).status).toBe("removed");
     expect(await db.post.count({ where: { proofId, deletedAt: null } })).toBe(0);
@@ -190,6 +194,6 @@ describe("hàng đợi biên tập: trùng hash + kháng nghị", () => {
     const { submitter, proofId } = await proofThroughLoop(db, { categoryId: catId, verdicts: ["fail", "fail", "pass"] });
     await fileAppeal(db, { proofId, userId: submitter.id, reason: "Góc quay khác rõ hơn", now: NOW });
     const list = await listAppeals(db, { editorId: editor.id });
-    expect(list.find((a) => a.proof.proofId === proofId)).toMatchObject({ status: "open", proof: { passVotes: 1, totalVotes: 3 } });
+    expect(list.find((a) => a.proof.proofId === proofId)).toMatchObject({ status: "open", proof: { passVotes: 0, totalVotes: 2 } });
   });
 });

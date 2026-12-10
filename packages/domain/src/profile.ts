@@ -1,4 +1,5 @@
 import { getAccountLevelCurve, getRarityThresholds } from "./config";
+import { toAgeBand, type AgeBand } from "./age";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
 import { loadLevelIndex, userSkillProgressFields, type UserSkillProgressFields } from "./milestones";
@@ -24,7 +25,10 @@ export type FeaturedSkill = UserSkillProgressFields & {
   rarity: Rarity;
   /** Số người duyệt khác nhau đã chấm đạt các bằng chứng đã đạt của người này ở kỹ năng này. */
   verifiedByCount: number;
-  /** Bằng chứng đang chờ duyệt (pending / in_review / disputed), nếu có. */
+  /**
+   * Bằng chứng đang chờ duyệt (pending / in_review / disputed), nếu có. CHỈ có giá trị khi xem hồ sơ của chính mình
+   * hoặc người xem là biên tập viên — người khác luôn nhận null (giữ ẩn danh người nộp với người duyệt).
+   */
   pendingTargetLevel: number | null;
   /** Tên mốc của pendingTargetLevel. */
   pendingLevelTitle: string | null;
@@ -56,6 +60,8 @@ export type Profile = {
   /** Người xem đang theo dõi người này (false nếu là chính mình / chưa đăng nhập). */
   viewerFollows: boolean;
   onboarded: boolean;
+  /** Nhóm tuổi (D78) — chỉ có khi xem hồ sơ của chính mình; người khác luôn null. */
+  ageBand: AgeBand | null;
 };
 
 export async function getProfile(
@@ -74,9 +80,18 @@ export async function getProfile(
       reputation: true,
       totalXp: true,
       onboardedAt: true,
+      ageBand: true,
     },
   });
   if (!user) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
+  const isMe = !!input.viewerId && input.viewerId === user.id;
+  let viewerIsEditor = false;
+  if (input.viewerId && !isMe) {
+    viewerIsEditor = (await db.user.findUnique({ where: { id: input.viewerId }, select: { isEditor: true } }))?.isEditor ?? false;
+  }
+  // D78: hồ sơ người dưới 16 tuổi không công khai — chỉ chính họ và biên tập viên xem được.
+  if (user.ageBand === "u16" && !isMe && !viewerIsEditor) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
+  const canSeePending = isMe || viewerIsEditor;
 
   const [curve, thresholds] = await Promise.all([getAccountLevelCurve(db), getRarityThresholds(db)]);
 
@@ -97,10 +112,12 @@ export async function getProfile(
         },
       },
     }),
-    db.proof.findMany({
-      where: { userId: user.id, status: { in: ["pending", "in_review", "disputed"] }, deletedAt: null },
-      select: { skillId: true, targetLevel: true },
-    }),
+    canSeePending
+      ? db.proof.findMany({
+          where: { userId: user.id, status: { in: ["pending", "in_review", "disputed"] }, deletedAt: null },
+          select: { skillId: true, targetLevel: true },
+        })
+      : Promise.resolve([] as { skillId: string; targetLevel: number }[]),
     db.challengeEntry.count({ where: { userId: user.id } }),
     db.follow.count({ where: { followeeId: user.id } }),
     db.follow.count({ where: { followerId: user.id } }),
@@ -169,7 +186,7 @@ export async function getProfile(
     handle: user.handle,
     displayName: user.displayName,
     avatarUrl: user.avatarUrl,
-    isMe: !!input.viewerId && input.viewerId === user.id,
+    isMe,
     isEditor: user.isEditor,
     reputation: user.reputation,
     xp: xpProgress(user.totalXp, curve.step),
@@ -187,6 +204,7 @@ export async function getProfile(
     featuredSkills: featured.slice(0, input.featuredLimit ?? 6),
     viewerFollows: viewerFollow > 0,
     onboarded: user.onboardedAt !== null,
+    ageBand: isMe ? toAgeBand(user.ageBand) : null,
   };
 }
 
@@ -210,13 +228,16 @@ export type UserSkillItem = UserSkillProgressFields & {
  * Toàn bộ kỹ năng đã đạt cấp ≥ 1 của một người (không cắt như featuredSkills) — dùng cho đề nghị trao đổi
  * ("Bạn dạy / Họ dạy"). Sắp theo cấp giảm dần rồi tên.
  */
-export async function listUserSkills(db: Db, input: { handle?: string; userId?: string }): Promise<UserSkillItem[]> {
+export async function listUserSkills(
+  db: Db,
+  input: { handle?: string; userId?: string; viewerId?: string | null },
+): Promise<UserSkillItem[]> {
   if (!input.handle && !input.userId) throw new DomainError("BAD_REQUEST", "Thiếu người dùng cần xem.");
   const user = await db.user.findFirst({
     where: { ...(input.userId ? { id: input.userId } : { handle: input.handle }), deletedAt: null, status: { not: "banned" } },
-    select: { id: true },
+    select: { id: true, ageBand: true },
   });
-  if (!user) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
+  if (!user || (user.ageBand === "u16" && input.viewerId !== user.id)) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
   const [rows, thresholds] = await Promise.all([
     db.userSkill.findMany({
       where: { userId: user.id, level: { gte: 1 }, skill: { status: "active" } },

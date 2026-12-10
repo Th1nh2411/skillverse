@@ -81,6 +81,8 @@ export const fx = {
       shareLocation: boolean;
       onboarded: boolean;
       status: "active" | "restricted" | "banned";
+      /** Mặc định "18p" để người dùng test đăng nội dung được; truyền null / "u16" để thử giới hạn tuổi (D78). */
+      ageBand: "u16" | "16_17" | "18p" | null;
     }> = {},
   ) {
     const h = o.handle ?? `u_${uid()}`;
@@ -96,6 +98,7 @@ export const fx = {
         shareLocation: o.shareLocation ?? false,
         onboardedAt: o.onboarded === false ? null : new Date(),
         status: o.status ?? "active",
+        ageBand: o.ageBand === undefined ? "18p" : o.ageBand,
       },
     });
   },
@@ -185,7 +188,7 @@ export const fx = {
       userId: string;
       skill: FxSkill;
       targetLevel: number;
-      status?: "pending" | "in_review" | "passed" | "failed" | "disputed" | "removed";
+      status?: "pending" | "in_review" | "passed" | "failed" | "disputed" | "removed" | "expired";
       mediaHash?: string;
       createdAt?: Date;
     },

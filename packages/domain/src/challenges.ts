@@ -1,7 +1,8 @@
 /**
  * Thử thách tuần, bằng chứng chờ duyệt (ẩn danh) cho cộng đồng, đấu 1v1.
  */
-import { getConfig, getRarityThresholds } from "./config";
+import { getConfig, getRarityThresholds, getReviewRules } from "./config";
+import { requiredAgree } from "./proofs";
 import { rarityOf, type Rarity } from "./rarity";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
@@ -128,6 +129,7 @@ export async function getPendingProofsForCommunity(
       },
     }),
   ]);
+  const rules = await getReviewRules(db);
   const levels = rows.length
     ? await db.skillLevel.findMany({
         where: { OR: rows.map((r) => ({ skillId: r.skillId, level: r.targetLevel })) },
@@ -151,7 +153,7 @@ export async function getPendingProofsForCommunity(
         caption: r.caption,
         submittedAt: r.createdAt,
         votes: r.reviewAssignments.filter((a) => a.state === "done").length,
-        required: lv?.minReviewers ?? 0,
+        required: requiredAgree(rules, lv?.minReviewers ?? 1),
         myAssignmentId: mine?.id ?? null,
         isMine: !!p.viewerId && r.userId === p.viewerId,
       };

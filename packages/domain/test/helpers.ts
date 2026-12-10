@@ -11,7 +11,7 @@ type U = { id: string; handle: string; displayName: string };
 
 /**
  * Kỹ năng mới + người nộp ở cấp `fromLevel` + 3 người duyệt (cấp 5, uy tín 60..62),
- * nộp cấp fromLevel+1 rồi chấm theo `verdicts` qua luồng domain thật.
+ * nộp cấp fromLevel+1 rồi chấm theo `verdicts` qua luồng domain thật (dừng khi đã chốt — mặc định sau 2 phiếu đạt).
  */
 export async function proofThroughLoop(
   db: PrismaClient,
@@ -43,7 +43,7 @@ export async function proofThroughLoop(
     const v = verdicts[i];
     if (!v) break;
     const task = await getReviewTask(db, { assignmentId: a.id, reviewerId: a.reviewerId, now: NOW });
-    await submitReview(db, {
+    const res = await submitReview(db, {
       assignmentId: a.id,
       reviewerId: a.reviewerId,
       verdict: v,
@@ -51,6 +51,8 @@ export async function proofThroughLoop(
       now: NOW,
       rng,
     });
+    // D77: chốt ngay khi đủ `required_agree` phiếu trùng nhau — các lượt còn lại đã được nhả (recused).
+    if (res.finalize.outcome === "passed" || res.finalize.outcome === "failed") break;
   }
   return { skill, submitter, reviewers, proofId, assignments };
 }

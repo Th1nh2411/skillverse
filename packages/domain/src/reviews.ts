@@ -4,12 +4,12 @@
  */
 import { createHash } from "node:crypto";
 import type { CriterionKind, ReportReason, ReviewVerdict, RiskLevel } from "@skillverse/db";
-import { getConfig, getRarityThresholds, type RarityThresholds } from "./config";
+import { getConfig, getRarityThresholds, getReviewRules, type RarityThresholds } from "./config";
 import { rarityOf, type Rarity } from "./rarity";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { awardXp, bumpDailyQuest } from "./ledger";
-import { finalizeProof, type FinalizeProofResult } from "./proofs";
+import { finalizeProof, requiredAgree, type FinalizeProofResult } from "./proofs";
 
 /** Mã ẩn danh ổn định theo bằng chứng, không suy ngược được người nộp (vd. "#A7F2"). */
 export function anonymousCode(proofId: string): string {
@@ -180,6 +180,7 @@ export type ReviewQueueItem = {
   assignedAt: Date;
   dueAt: Date;
   votes: number;
+  /** Số phiếu trùng nhau cần để chốt (D77). */
   required: number;
   criteriaCount: number;
 };
@@ -221,6 +222,7 @@ export async function getReviewQueue(db: Db, p: { reviewerId: string; now?: Date
   const minRev = (skillId: string, level: number) =>
     levels.find((l) => l.skillId === skillId && l.level === level)?.minReviewers ?? 0;
   const thresholds = await getRarityThresholds(db);
+  const rules = await getReviewRules(db);
   return {
     reputation: me.reputation,
     items: rows.map((r) => ({
@@ -233,7 +235,7 @@ export async function getReviewQueue(db: Db, p: { reviewerId: string; now?: Date
       assignedAt: r.assignedAt,
       dueAt: r.dueAt,
       votes: r.proof.reviewAssignments.length,
-      required: minRev(r.proof.skillId, r.proof.targetLevel),
+      required: requiredAgree(rules, minRev(r.proof.skillId, r.proof.targetLevel)),
       criteriaCount: r.proof.criteriaVersion._count.criteria,
     })),
   };
@@ -320,7 +322,7 @@ export async function getReviewTask(
     targetLevel: a.proof.targetLevel,
     levelTitle: level?.title ?? null,
     votes: a.proof.reviewAssignments.length,
-    required: level?.minReviewers ?? 0,
+    required: requiredAgree(await getReviewRules(db), level?.minReviewers ?? 1),
     mediaKey: a.proof.mediaUrl,
     durationS: a.proof.durationS,
     capturedAt: a.proof.capturedAt,

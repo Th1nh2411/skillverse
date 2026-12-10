@@ -70,7 +70,8 @@ describe("getProfile", () => {
   });
 
   it("kỹ năng nổi bật: huyền thoại → hiếm → thường, số người xác thực, chờ duyệt", async () => {
-    const p = await getProfile(db, { handle: "minh_test" });
+    // Bằng chứng đang chờ chỉ chủ hồ sơ (và biên tập viên) thấy — xem ở vai chính mình.
+    const p = await getProfile(db, { handle: "minh_test", viewerId: me.id });
     expect(p.featuredSkills.map((f) => [f.name, f.level, f.rarity])).toEqual([
       ["Mở khóa", 2, "legendary"],
       ["Nhóm lửa", 4, "rare"],
@@ -81,6 +82,19 @@ describe("getProfile", () => {
     expect(fire.verifiedByCount).toBe(2);
     expect(fire.pendingTargetLevel).toBeNull();
     expect(p.featuredSkills.find((f) => f.name === "Tung hứng")!.pendingTargetLevel).toBe(1);
+  });
+
+  it("khách / người khác không thấy bằng chứng đang chờ của người khác (giữ ẩn danh người nộp)", async () => {
+    for (const viewerId of [null, viewer.id]) {
+      const p = await getProfile(db, { handle: "minh_test", viewerId });
+      expect(p.featuredSkills.map((f) => f.name)).toEqual(["Mở khóa", "Nhóm lửa", "Sơ cứu"]);
+      expect(p.featuredSkills.every((f) => f.pendingTargetLevel === null && f.pendingLevelTitle === null)).toBe(true);
+      expect(p.ageBand).toBeNull();
+      expect(p).not.toHaveProperty("email");
+    }
+    const editor = await fx.user(db, { isEditor: true });
+    const asEditor = await getProfile(db, { handle: "minh_test", viewerId: editor.id });
+    expect(asEditor.featuredSkills.find((f) => f.name === "Tung hứng")!.pendingTargetLevel).toBe(1);
   });
 
   it("không tìm thấy → NOT_FOUND; thiếu tham số → BAD_REQUEST", async () => {

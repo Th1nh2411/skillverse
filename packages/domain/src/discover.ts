@@ -1,6 +1,8 @@
 import type { Prisma, RiskLevel } from "@skillverse/db";
 import { getRarityThresholds, type RarityThresholds } from "./config";
+import { NOT_UNDER_16 } from "./age";
 import type { Db } from "./db";
+import { DomainError } from "./errors";
 import { loadLevelTitles } from "./milestones";
 import { rarityOf, type Rarity } from "./rarity";
 
@@ -72,6 +74,36 @@ export async function searchSkills(
   });
   const t = await getRarityThresholds(db);
   return rows.map((r) => toSummary(r, t));
+}
+
+/**
+ * Danh sách kỹ năng đang hoạt động (công khai, cho khách duyệt): nhiều người đạt trước, rồi theo tên.
+ * Con trỏ mờ (offset) trả trong `nextCursor`.
+ */
+export async function listSkills(
+  db: Db,
+  input: { categorySlug?: string; cursor?: string | null; limit?: number } = {},
+): Promise<{ items: SkillSummary[]; nextCursor: string | null }> {
+  const limit = input.limit ?? 30;
+  let offset = 0;
+  if (input.cursor) {
+    offset = Number.parseInt(Buffer.from(input.cursor, "base64url").toString(), 10);
+    if (!Number.isInteger(offset) || offset < 0 || offset > 100_000) {
+      throw new DomainError("BAD_REQUEST", "Con trỏ phân trang không hợp lệ.");
+    }
+  }
+  const rows = await db.skill.findMany({
+    where: { status: "active", ...(input.categorySlug ? { category: { slug: input.categorySlug } } : {}) },
+    orderBy: [{ holderCount: "desc" }, { name: "asc" }, { id: "asc" }],
+    skip: offset,
+    take: limit + 1,
+    select: summarySelect,
+  });
+  const t = await getRarityThresholds(db);
+  return {
+    items: rows.slice(0, limit).map((r) => toSummary(r, t)),
+    nextCursor: rows.length > limit ? Buffer.from(String(offset + limit)).toString("base64url") : null,
+  };
 }
 
 /** Kỹ năng hiếm nhất: holder_count nhỏ nhất (> 0, vì 0 nghĩa là chưa ai đạt). */
@@ -177,13 +209,18 @@ export type NearbyPeople = {
  * Người gần bạn: cùng ô lưới home_cell, cả hai đều share_location = true.
  * KHÔNG trả về home_cell hay bất kỳ dữ liệu vị trí nào.
  * `skillSlug`: chỉ người đã đạt cấp ≥ 1 kỹ năng đó.
+ * Khách (userId null) và người dưới 16 tuổi: không có danh sách; người dưới 16 tuổi không bao giờ bị liệt kê (D78).
  */
 export async function nearbyPeople(
   db: Db,
-  input: { userId: string; skillSlug?: string; limit?: number },
+  input: { userId?: string | null; skillSlug?: string; limit?: number },
 ): Promise<NearbyPeople> {
-  const me = await db.user.findUnique({ where: { id: input.userId }, select: { homeCell: true, shareLocation: true } });
-  if (!me || !me.shareLocation || !me.homeCell) return { enabled: false, total: 0, people: [] };
+  if (!input.userId) return { enabled: false, total: 0, people: [] };
+  const me = await db.user.findUnique({
+    where: { id: input.userId },
+    select: { homeCell: true, shareLocation: true, ageBand: true },
+  });
+  if (!me || !me.shareLocation || !me.homeCell || me.ageBand === "u16") return { enabled: false, total: 0, people: [] };
 
   const where: Prisma.UserWhereInput = {
     id: { not: input.userId },
@@ -191,6 +228,7 @@ export async function nearbyPeople(
     shareLocation: true,
     status: "active",
     deletedAt: null,
+    AND: [NOT_UNDER_16],
     ...(input.skillSlug ? { userSkills: { some: { level: { gte: 1 }, skill: { slug: input.skillSlug } } } } : {}),
   };
   const [total, users] = await Promise.all([

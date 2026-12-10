@@ -128,7 +128,7 @@ describe("view có tên mốc", () => {
     await fx.setUserSkillLevel(db, u.id, fire.id, 5);
     await fx.setUserSkillLevel(db, u.id, base.id, 1);
     await fx.proof(db, { userId: u.id, skill: base, targetLevel: 2, status: "in_review" });
-    const p = await getProfile(db, { userId: u.id });
+    const p = await getProfile(db, { userId: u.id, viewerId: u.id });
     expect(p.featuredSkills.find((f) => f.slug === fire.slug)).toMatchObject({
       level: 5,
       levelTitle: "Không dụng cụ",

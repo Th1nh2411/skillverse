@@ -5,19 +5,20 @@
  * và luôn chạy trong MỘT transaction.
  */
 import type { Prisma, ProofStatus, Tx } from "@skillverse/db";
-import { getConfig, getRarityThresholds, type MediaLimits, type ReputationDeltas } from "./config";
+import { assertAgeAllowsPublic } from "./age";
+import { recordEvent } from "./analytics";
+import { getConfig, getRarityThresholds, getReviewRules, type MediaLimits, type ReputationDeltas, type ReviewRules } from "./config";
 import { withTx, type Db } from "./db";
 import { DomainError } from "./errors";
 import { applyReputation, awardXp } from "./ledger";
 import { levelUpPostBody, loadLevelTitles, milestoneLabel } from "./milestones";
 import { rarityOf } from "./rarity";
+import { ensurePracticing } from "./selfChecks";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 /** Trạng thái bằng chứng còn "mở" — mỗi người chỉ có một bằng chứng mở cho mỗi kỹ năng. */
 const OPEN_STATUSES: ProofStatus[] = ["pending", "in_review", "disputed"];
-/** Sai số khi so tỉ lệ phiếu với review_pass_ratio (0.667 trong app_config biểu diễn 2/3). */
-const RATIO_EPSILON = 0.0005;
 
 // ---------------------------------------------------------------------------
 // submitProof
@@ -98,9 +99,14 @@ export type SubmitProofResult = {
 export async function submitProof(db: Db, p: SubmitProofParams): Promise<SubmitProofResult> {
   const now = p.now ?? new Date();
   return withTx(db, async (tx) => {
-    const user = await tx.user.findFirst({ where: { id: p.userId, deletedAt: null }, select: { id: true, status: true } });
+    const user = await tx.user.findFirst({
+      where: { id: p.userId, deletedAt: null },
+      select: { id: true, status: true, ageBand: true },
+    });
     if (!user) throw new DomainError("NOT_FOUND", "Không tìm thấy người dùng.");
     if (user.status === "banned") throw new DomainError("FORBIDDEN", "Tài khoản đã bị khóa.");
+    // D78: video bằng chứng là nội dung công khai → cần đủ 16 tuổi (chưa khai tuổi → AGE_REQUIRED).
+    assertAgeAllowsPublic(user.ageBand);
 
     const skill = await tx.skill.findFirst({
       where: { id: p.skillId, status: "active" },
@@ -158,7 +164,10 @@ export async function submitProof(db: Db, p: SubmitProofParams): Promise<SubmitP
     });
     if (open > 0) throw new DomainError("CONFLICT", "Bạn đang có bằng chứng chờ duyệt cho kỹ năng này.");
 
-    const dupCount = await tx.proof.count({ where: { mediaHash: p.mediaHash } });
+    // Bằng chứng đã hết hạn của CHÍNH người này không tính là trùng: họ được nộp lại đúng video đó (D77).
+    const dupCount = await tx.proof.count({
+      where: { mediaHash: p.mediaHash, NOT: { userId: p.userId, status: "expired" } },
+    });
     const duplicate = dupCount > 0;
 
     const proof = await tx.proof.create({
@@ -178,6 +187,8 @@ export async function submitProof(db: Db, p: SubmitProofParams): Promise<SubmitP
         createdAt: now,
       },
     });
+
+    await recordEvent(tx, { name: "proof_submit", userId: p.userId, props: { targetLevel: p.targetLevel, duplicate }, now });
 
     if (duplicate) {
       await tx.fraudSignal.create({
@@ -357,7 +368,7 @@ export async function expireOverdueAssignments(
 // ---------------------------------------------------------------------------
 
 export type FinalizeProofResult =
-  | { outcome: "already_decided"; proofId: string; status: "passed" | "failed" }
+  | { outcome: "already_decided"; proofId: string; status: "passed" | "failed" | "expired" }
   | {
       outcome: "revoked";
       proofId: string;
@@ -389,20 +400,33 @@ export type FinalizeProofResult =
       xpAwarded: number;
       badges: string[];
       passRatio: number;
+      /** true khi chốt nhờ một người duyệt tin cậy chấm đạt (D77). */
+      trustedPass: boolean;
       accountLevelBefore: number;
       accountLevel: number;
     }
   | { outcome: "failed"; proofId: string; passRatio: number };
 
 /**
+ * Số phiếu trùng nhau cần để chốt một mốc: `review_rules.required_agree`, nhưng không vượt quá số người duyệt
+ * của mốc (mốc chỉ cần 1 người duyệt thì 1 phiếu là đủ).
+ */
+export function requiredAgree(rules: ReviewRules, minReviewers: number): number {
+  return Math.max(1, Math.min(rules.required_agree, Math.max(1, minReviewers)));
+}
+
+/**
  * Chốt kết quả duyệt trong MỘT transaction (khóa hàng proofs FOR NO KEY UPDATE).
  * Idempotent: bằng chứng đã chốt → `already_decided`, không ghi gì thêm.
  * Chỉ tính phiếu của phân công `done` (vòng cũ trước kháng nghị đã chuyển `recused`, D41).
- * - Thiếu phiếu: còn phân công đang chờ → `waiting`; không còn ai → thêm người uy tín cao (`needs_more_reviewers`).
- * - Hòa: thêm một người duyệt uy tín cao (`tie`).
- * - Đạt khi tỉ lệ phiếu đạt ≥ review_pass_ratio: level = target_level, xp_ledger, total_xp/account_level,
- *   holder_count (khi đạt cấp cao nhất), huy hiệu, bài level_up, thông báo.
- * - Trượt: status failed, thông báo (nhận xét theo tiêu chí đã nằm trong review_marks).
+ * Quy tắc (D77, `app_config.review_rules`) — chốt NGAY khi một điều kiện thỏa, không đợi đủ min_reviewers:
+ * - Đạt: có `required_agree` phiếu đạt, HOẶC (trusted_single) một người duyệt tin cậy chấm đạt
+ *   (biên tập viên, hoặc uy tín ≥ trusted_min_reputation VÀ đã xác thực mốc cao nhất của kỹ năng).
+ * - Trượt: có `required_agree` phiếu chưa đạt (đối xứng).
+ * - Chưa đủ: còn phân công đang chờ → `waiting`; không còn ai → hòa thì thêm một người phá hòa uy tín cao (`tie`),
+ *   thiếu phiếu thì thêm đủ số còn thiếu (`needs_more_reviewers`).
+ * - Đạt: level = target_level, xp_ledger, total_xp/account_level, holder_count (khi đạt cấp cao nhất),
+ *   huy hiệu, bài level_up, thông báo. Trượt: status failed, thông báo.
  * - Sau khi chốt: uy tín người duyệt (+vote_matched / vote_mismatched), sổ cái reputation_events.
  */
 export async function finalizeProof(
@@ -422,7 +446,7 @@ export async function finalizeProof(
     });
     if (!proof) throw new DomainError("NOT_FOUND", "Không tìm thấy bằng chứng.");
     if (p.revoke) return revokeInTx(tx, proof, p.revoke, now);
-    if (proof.status === "passed" || proof.status === "failed") {
+    if (proof.status === "passed" || proof.status === "failed" || proof.status === "expired") {
       return { outcome: "already_decided", proofId: proof.id, status: proof.status };
     }
     if (proof.status !== "in_review") {
@@ -435,28 +459,40 @@ export async function finalizeProof(
     const reviews = proof.reviews.filter((r) => r.assignment.state === "done");
     const total = reviews.length;
     const passes = reviews.filter((r) => r.verdict === "pass").length;
+    const fails = total - passes;
     const outstanding = proof.reviewAssignments.filter((a) => a.state === "assigned").length;
 
-    if (total < level.minReviewers) {
-      if (outstanding > 0) return { outcome: "waiting", proofId: proof.id, votes: total, required: level.minReviewers };
+    const rules = await getReviewRules(tx);
+    const need = requiredAgree(rules, level.minReviewers);
+    const trustedPass =
+      rules.trusted_single &&
+      (await hasTrustedPass(tx, {
+        reviewerIds: reviews.filter((r) => r.verdict === "pass").map((r) => r.reviewerId),
+        skillId: proof.skillId,
+        maxLevel: proof.skill.maxLevel,
+        minReputation: rules.trusted_min_reputation,
+      }));
+
+    let passed: boolean;
+    if (trustedPass || passes >= need) passed = true;
+    else if (fails >= need) passed = false;
+    else {
+      if (outstanding > 0) return { outcome: "waiting", proofId: proof.id, votes: total, required: need };
+      if (total > 0 && passes === fails) {
+        const r = await assignReviewers(tx, { proofId: proof.id, count: 1, preferHighReputation: true, now, rng: p.rng });
+        return { outcome: "tie", proofId: proof.id, ...r };
+      }
       const r = await assignReviewers(tx, {
         proofId: proof.id,
-        count: level.minReviewers - total,
+        // Vẫn gán cho đủ min_reviewers của mốc (ít nhất đủ để có `need` phiếu trùng nhau).
+        count: Math.max(need - Math.max(passes, fails), level.minReviewers - total),
         preferHighReputation: true,
         now,
         rng: p.rng,
       });
       return { outcome: "needs_more_reviewers", proofId: proof.id, ...r };
     }
-    if (passes * 2 === total) {
-      if (outstanding > 0) return { outcome: "waiting", proofId: proof.id, votes: total, required: total + 1 };
-      const r = await assignReviewers(tx, { proofId: proof.id, count: 1, preferHighReputation: true, now, rng: p.rng });
-      return { outcome: "tie", proofId: proof.id, ...r };
-    }
-
-    const ratio = await getConfig<number>(tx, "review_pass_ratio");
-    const passRatio = passes / total;
-    const passed = passRatio >= ratio - RATIO_EPSILON;
+    const passRatio = total > 0 ? passes / total : 0;
 
     await tx.proof.update({ where: { id: proof.id }, data: { status: passed ? "passed" : "failed", decidedAt: now } });
     // Phân công còn treo (người phá hòa chưa kịp chấm...) không cần nữa.
@@ -550,12 +586,134 @@ export async function finalizeProof(
       xpAwarded: level.xpReward,
       badges: awarded,
       passRatio,
+      trustedPass: trustedPass && passes < need,
       accountLevelBefore: xp.accountLevelBefore,
       accountLevel: xp.accountLevel,
     };
   });
 }
 
+/**
+ * Có người duyệt "tin cậy" trong số người đã chấm đạt không (D77): biên tập viên, hoặc uy tín ≥ ngưỡng
+ * VÀ đã xác thực mốc cao nhất của chính kỹ năng này. Tài khoản bị khóa / đã xóa không tính.
+ */
+async function hasTrustedPass(
+  tx: Tx,
+  o: { reviewerIds: string[]; skillId: string; maxLevel: number; minReputation: number },
+): Promise<boolean> {
+  if (o.reviewerIds.length === 0) return false;
+  const n = await tx.user.count({
+    where: {
+      id: { in: o.reviewerIds },
+      status: "active",
+      deletedAt: null,
+      OR: [
+        { isEditor: true },
+        { reputation: { gte: o.minReputation }, userSkills: { some: { skillId: o.skillId, level: { gte: o.maxLevel } } } },
+      ],
+    },
+  });
+  return n > 0;
+}
+
+// ---------------------------------------------------------------------------
+// expireStaleProofs — bằng chứng chờ quá lâu (D77)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bằng chứng `pending` / `in_review` quá `review_rules.expire_days` ngày → `expired`:
+ * nhả mọi phân công còn treo (recused), đảm bảo có milestone_checks cho mốc đó để người dùng giữ tiến độ
+ * "Tự đánh dấu", thông báo nhẹ nhàng (`proof_expired`). KHÔNG đổi level, XP hay uy tín của bất kỳ ai.
+ * Mốc thời gian tính từ lúc nộp; với bằng chứng được mở lại sau kháng nghị (overturned) tính từ lượt phân công
+ * đầu tiên của vòng mới. Idempotent, an toàn khi chạy song song (khóa hàng proofs).
+ */
+export async function expireStaleProofs(db: Db, p: { now?: Date; limit?: number } = {}): Promise<{ expired: number }> {
+  const now = p.now ?? new Date();
+  const rules = await getReviewRules(db);
+  const cutoff = new Date(now.getTime() - rules.expire_days * DAY_MS);
+  const stale = await db.proof.findMany({
+    where: { status: { in: ["pending", "in_review"] }, createdAt: { lt: cutoff }, deletedAt: null },
+    orderBy: { createdAt: "asc" },
+    take: p.limit ?? 200,
+    select: { id: true },
+  });
+  let expired = 0;
+  for (const { id } of stale) {
+    expired += await withTx(db, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
+      const proof = await tx.proof.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          userId: true,
+          skillId: true,
+          targetLevel: true,
+          status: true,
+          appeal: { select: { status: true } },
+          reviewAssignments: { where: { state: { not: "recused" } }, orderBy: { assignedAt: "asc" }, take: 1, select: { assignedAt: true } },
+        },
+      });
+      if (!proof || (proof.status !== "pending" && proof.status !== "in_review")) return 0;
+      if (proof.appeal?.status === "overturned") {
+        const roundStart = proof.reviewAssignments[0]?.assignedAt;
+        if (roundStart && roundStart.getTime() >= cutoff.getTime()) return 0;
+      }
+      await tx.proof.update({ where: { id }, data: { status: "expired", decidedAt: now } });
+      await tx.reviewAssignment.updateMany({ where: { proofId: id, state: "assigned" }, data: { state: "recused" } });
+      const sl = await tx.skillLevel.findUnique({
+        where: { skillId_level: { skillId: proof.skillId, level: proof.targetLevel } },
+        select: { id: true },
+      });
+      if (sl) {
+        // user_skills tạo với level mặc định của cột (KHÔNG ghi level) — giống tự đánh dấu mốc (D73).
+        await ensurePracticing(tx, proof.userId, [proof.skillId]);
+        await tx.milestoneCheck.createMany({
+          data: [{ userId: proof.userId, skillLevelId: sl.id, createdAt: now }],
+          skipDuplicates: true,
+        });
+      }
+      await tx.notification.create({
+        data: { userId: proof.userId, kind: "proof_expired", refType: "proof", refId: id, createdAt: now },
+      });
+      return 1;
+    });
+  }
+  return { expired };
+}
+
+/**
+ * Cron: bằng chứng còn mở mà KHÔNG còn ai đang được phân công (thiếu người lúc nộp, hoặc gán lại bị hụt) —
+ * thử phân công lại. `pending` → assignReviewers; `in_review` → finalizeProof (tự bù người / phá hòa).
+ */
+export async function topUpReviewers(
+  db: Db,
+  p: { now?: Date; rng?: () => number; limit?: number } = {},
+): Promise<{ checked: number; assigned: number }> {
+  const now = p.now ?? new Date();
+  const stuck = await db.proof.findMany({
+    where: { status: { in: ["pending", "in_review"] }, deletedAt: null, reviewAssignments: { none: { state: "assigned" } } },
+    orderBy: { createdAt: "asc" },
+    take: p.limit ?? 100,
+    select: { id: true, status: true },
+  });
+  let assigned = 0;
+  for (const s of stuck) {
+    if (s.status === "pending") {
+      const r = await assignReviewers(db, { proofId: s.id, now, rng: p.rng }).catch((e) => {
+        if (e instanceof DomainError) return { assignedReviewerIds: [] as string[] };
+        throw e;
+      });
+      assigned += r.assignedReviewerIds.length;
+    } else {
+      const r = await finalizeProof(db, { proofId: s.id, now, rng: p.rng }).catch((e) => {
+        if (e instanceof DomainError) return null;
+        throw e;
+      });
+      if (r && (r.outcome === "needs_more_reviewers" || r.outcome === "tie")) assigned += r.assignedReviewerIds.length;
+    }
+  }
+  return { checked: stuck.length, assigned };
+}
 
 // ---------------------------------------------------------------------------
 // Nhánh thu hồi (DECISIONS D40) — chỉ gọi qua finalizeProof({ revoke })

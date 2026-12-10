@@ -5,6 +5,8 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  getConfig,
+  type ReviewRules,
   closeCriteriaProposal,
   decideNewSkill,
   finalizeProof,
@@ -52,16 +54,17 @@ async function voteAll(proofId: string, verdicts: ("pass" | "fail")[]) {
     const v = verdicts[i];
     if (!v) break;
     const t = await getReviewTask(db, { assignmentId: a.id, reviewerId: a.reviewerId, now: NOW });
-    results.push(
-      await submitReview(db, {
-        assignmentId: a.id,
-        reviewerId: a.reviewerId,
-        verdict: v,
-        marks: t.criteria.map((c, j) => ({ criterionId: c.id, met: v === "pass" || j > 0 })),
-        now: NOW,
-        rng,
-      }),
-    );
+    const res = await submitReview(db, {
+      assignmentId: a.id,
+      reviewerId: a.reviewerId,
+      verdict: v,
+      marks: t.criteria.map((c, j) => ({ criterionId: c.id, met: v === "pass" || j > 0 })),
+      now: NOW,
+      rng,
+    });
+    results.push(res);
+    // D77: đã chốt (2 phiếu trùng nhau / người duyệt tin cậy) → các lượt còn lại đã được nhả.
+    if (res.finalize.outcome === "passed" || res.finalize.outcome === "failed") break;
   }
   return results;
 }
@@ -126,6 +129,9 @@ describe("D68 — biên tập viên dự phòng", () => {
 describe("uy tín + thu hồi (biên)", () => {
   it("uy tín kẹp [0,100]; sổ cái ghi delta thực áp dụng", async () => {
     await setConfig(db, "editor_fallback_reviewers", false);
+    // Tắt "người duyệt tin cậy" để cả ba phiếu đều được tính (hai người uy tín 100 ở mốc cao nhất là tin cậy).
+    const rules = await getConfig<ReviewRules>(db, "review_rules");
+    await setConfig(db, "review_rules", { ...rules, trusted_single: false });
     try {
       const skill = await fx.skill(db, { categoryId: catId });
       const top = [await fx.user(db, { reputation: 100 }), await fx.user(db, { reputation: 100 })];
@@ -133,6 +139,8 @@ describe("uy tín + thu hồi (biên)", () => {
       for (const u of [...top, low]) await fx.setUserSkillLevel(db, u.id, skill.id, 5);
       const { proofId } = await submit(skill, (await fx.user(db)).id);
       const as = await db.reviewAssignment.findMany({ where: { proofId } });
+      // Người uy tín thấp chấm trượt trước, rồi hai phiếu đạt chốt kết quả.
+      as.sort((x, y) => Number(y.reviewerId === low.id) - Number(x.reviewerId === low.id));
       for (const a of as) {
         const v = a.reviewerId === low.id ? "fail" : "pass";
         const t = await getReviewTask(db, { assignmentId: a.id, reviewerId: a.reviewerId, now: NOW });
@@ -154,6 +162,7 @@ describe("uy tín + thu hồi (biên)", () => {
       const { assignedReviewerIds } = await submit(skill, (await fx.user(db)).id);
       expect(assignedReviewerIds).not.toContain(low.id);
     } finally {
+      await setConfig(db, "review_rules", rules);
       await setConfig(db, "editor_fallback_reviewers", true);
     }
   });

@@ -83,21 +83,23 @@ const levelOf = async (userId: string, skillId: string) =>
   (await db.userSkill.findUnique({ where: { userId_skillId: { userId, skillId } } }))?.level ?? 0;
 
 describe("submitReview", () => {
-  it("3 phiếu đạt → XP review_done mỗi phiếu, phiếu cuối chốt đạt", async () => {
+  it("2 phiếu đạt là chốt (D77) → XP review_done mỗi phiếu; lượt thứ ba được nhả", async () => {
     const { skill, submitter, reviewers, proofId, byReviewer } = await setup();
     const [r1, r2, r3] = reviewers as [U, U, U];
     const a = await review(byReviewer.get(r1.id)!, r1.id, "pass");
     expect(a.xpAwarded).toBe(25);
     expect(a.quest).toMatchObject({ progress: 1, target: 2, completed: false });
-    expect(a.finalize).toMatchObject({ outcome: "waiting", votes: 1, required: 3 });
-    await review(byReviewer.get(r2.id)!, r2.id, "pass");
-    const c = await review(byReviewer.get(r3.id)!, r3.id, "pass");
-    expect(c.finalize).toMatchObject({ outcome: "passed", newLevel: 2 });
+    expect(a.finalize).toMatchObject({ outcome: "waiting", votes: 1, required: 2 });
+    const c = await review(byReviewer.get(r2.id)!, r2.id, "pass");
+    expect(c.finalize).toMatchObject({ outcome: "passed", newLevel: 2, trustedPass: false });
+    await expect(review(byReviewer.get(r3.id)!, r3.id, "pass")).rejects.toMatchObject({ code: "CONFLICT" });
+    expect((await db.reviewAssignment.findUniqueOrThrow({ where: { id: byReviewer.get(r3.id)! } })).state).toBe("recused");
+    expect(await db.xpLedger.count({ where: { userId: r3.id } })).toBe(0);
     expect(await levelOf(submitter.id, skill.id)).toBe(2);
     const ledger = await db.xpLedger.findMany({ where: { userId: r1.id } });
     expect(ledger).toEqual([expect.objectContaining({ amount: 25, reason: "review_done", refType: "review" })]);
     expect((await db.user.findUniqueOrThrow({ where: { id: r1.id } })).totalXp).toBe(25);
-    expect(await db.reviewMark.count({ where: { review: { proofId } } })).toBe(6);
+    expect(await db.reviewMark.count({ where: { review: { proofId } } })).toBe(4);
   });
 
   it("nhiệm vụ ngày review_2: phiếu thứ 2 trong ngày → hoàn thành + XP quest_done", async () => {
@@ -170,8 +172,13 @@ describe("submitReview", () => {
         now: NOW,
       })),
     );
-    const res = await Promise.all(inputs.map((i) => submitReview(db, i)));
-    expect(res.map((r) => r.finalize.outcome).sort()).toEqual(["passed", "waiting", "waiting"]);
+    const res = await Promise.allSettled(inputs.map((i) => submitReview(db, i)));
+    // Phiếu 1 chờ, phiếu 2 chốt đạt, phiếu 3 tới sau khi đã chốt → lượt đã đóng (CONFLICT).
+    expect(res.map((r) => (r.status === "fulfilled" ? r.value.finalize.outcome : (r.reason as { code?: string }).code)).sort()).toEqual([
+      "CONFLICT",
+      "passed",
+      "waiting",
+    ]);
     expect(await levelOf(submitter.id, skill.id)).toBe(2);
     expect(await db.xpLedger.count({ where: { refId: proofId, reason: "proof_passed" } })).toBe(1);
   });
@@ -184,7 +191,7 @@ describe("hàng đợi + màn duyệt ẩn danh", () => {
     const queue = await getReviewQueue(db, { reviewerId: r1.id, now: NOW });
     expect(queue.reputation).toBe(60);
     const item = queue.items.find((i) => i.assignmentId === byReviewer.get(r1.id))!;
-    expect(item).toMatchObject({ targetLevel: 2, votes: 0, required: 3, criteriaCount: 2 });
+    expect(item).toMatchObject({ targetLevel: 2, votes: 0, required: 2, criteriaCount: 2 });
     expect(item.anonymousCode).toMatch(/^#[0-9A-F]{4}$/);
     expect(item.skill).toMatchObject({ category: { slug: expect.any(String) }, rarity: "legendary" });
     const task = await getReviewTask(db, { assignmentId: item.assignmentId, reviewerId: r1.id, now: NOW });
@@ -228,19 +235,19 @@ describe("trạng thái, kháng nghị, vòng duyệt mới", () => {
     const [r1, r2, r3] = reviewers as [U, U, U];
 
     const pending = await getProofStatus(db, { proofId, userId: submitter.id, now: NOW });
-    expect(pending).toMatchObject({ status: "in_review", votes: 0, required: 3, criteria: null, comments: null, canAppeal: false });
+    expect(pending).toMatchObject({ status: "in_review", votes: 0, required: 2, criteria: null, comments: null, canAppeal: false });
     await expect(getProofStatus(db, { proofId, userId: r1.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     await review(byReviewer.get(r1.id)!, r1.id, "fail", "Không thấy rõ tay");
-    await review(byReviewer.get(r2.id)!, r2.id, "fail");
-    const last = await review(byReviewer.get(r3.id)!, r3.id, "pass");
+    const last = await review(byReviewer.get(r2.id)!, r2.id, "fail");
     expect(last.finalize.outcome).toBe("failed");
+    await expect(review(byReviewer.get(r3.id)!, r3.id, "pass")).rejects.toMatchObject({ code: "CONFLICT" });
 
     const st = await getProofStatus(db, { proofId, userId: submitter.id, now: NOW });
     expect(st.status).toBe("failed");
     expect(st.criteria?.map((c) => [c.metCount, c.notMetCount])).toEqual([
-      [1, 2],
-      [3, 0],
+      [0, 2],
+      [2, 0],
     ]);
     expect(st.comments).toEqual(["Không thấy rõ tay"]);
     expect(st.canAppeal).toBe(true);
@@ -266,9 +273,10 @@ describe("trạng thái, kháng nghị, vòng duyệt mới", () => {
     expect(reopened).toMatchObject({ status: "in_review", votes: 0, appeal: { status: "overturned" } });
 
     const fresh = await db.reviewAssignment.findMany({ where: { proofId, state: "assigned" } });
-    const outcomes = [];
-    for (const a of fresh) outcomes.push((await review(a.id, a.reviewerId, "pass")).finalize.outcome);
-    expect(outcomes).toEqual(["waiting", "waiting", "passed"]);
+    // Người duyệt vòng mới đều uy tín ≥ 80 ở mốc cao nhất → "tin cậy": một phiếu đạt là chốt (D77),
+    // phiếu trượt của vòng cũ không được tính.
+    const first = await review(fresh[0]!.id, fresh[0]!.reviewerId, "pass");
+    expect(first.finalize).toMatchObject({ outcome: "passed", trustedPass: true, passRatio: 1 });
     expect(await levelOf(submitter.id, skill.id)).toBe(2);
     expect(await db.notification.count({ where: { userId: submitter.id, kind: "appeal_overturned" } })).toBe(1);
   });
@@ -307,7 +315,7 @@ describe("lên cấp + thẻ chia sẻ", () => {
     await fx.edge(db, p2.id, other.id, 1);
 
     await expect(getShareCard(db, { proofId })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    for (const r of reviewers) await review(byReviewer.get(r.id)!, r.id, "pass");
+    for (const r of reviewers.slice(0, 2)) await review(byReviewer.get(r.id)!, r.id, "pass");
 
     const s = await getLevelUpSummary(db, { proofId, userId: submitter.id });
     expect(s).toMatchObject({
@@ -316,17 +324,23 @@ describe("lên cấp + thẻ chia sẻ", () => {
       xpAwarded: 200,
       accountLevelBefore: 1,
       accountLevelAfter: 2,
-      passVotes: 3,
-      totalVotes: 3,
+      passVotes: 2,
+      totalVotes: 2,
       badges: [expect.objectContaining({ slug: "first-proof" })],
       unlockedSkills: [{ slug: child.slug, name: "Kỹ năng con" }],
       displayName: "Nguyễn Bí Mật",
     });
     expect(s.topPercent).toBeGreaterThanOrEqual(1);
-    await expect(getLevelUpSummary(db, { proofId, userId: reviewers[0]!.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(s.isOwner).toBe(true);
+    // D79: thành tích đã đạt là công khai — người khác / khách xem được, không phải chủ.
+    expect(await getLevelUpSummary(db, { proofId, userId: reviewers[0]!.id })).toMatchObject({ isOwner: false, level: 2, saved: false });
+    const guestView = await getLevelUpSummary(db, { proofId });
+    expect(guestView).toMatchObject({ isOwner: false, displayName: "Nguyễn Bí Mật" });
+    expect(JSON.stringify(guestView)).not.toContain(submitter.id);
+    expect(JSON.stringify(guestView)).not.toContain(submitter.handle);
 
     const card = await getShareCard(db, { proofId });
-    expect(card).toMatchObject({ displayName: "Nguyễn Bí Mật", level: 2, levelTitle: "Cấp 2", maxLevel: 5, verifiedCount: 3 });
+    expect(card).toMatchObject({ displayName: "Nguyễn Bí Mật", level: 2, levelTitle: "Cấp 2", maxLevel: 5, verifiedCount: 2 });
     expect(JSON.stringify(card)).not.toContain(submitter.handle);
     expect(JSON.stringify(card)).not.toContain(submitter.id);
   });

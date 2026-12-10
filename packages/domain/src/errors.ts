@@ -4,12 +4,29 @@ export type DomainErrorCode =
   | "FORBIDDEN"
   | "CONFLICT"
   | "PRECONDITION_FAILED"
-  | "BAD_REQUEST";
+  | "BAD_REQUEST"
+  | "TOO_MANY_REQUESTS";
+
+/**
+ * Mã máy ổn định (tùy chọn) để UI rẽ nhánh mà không so chuỗi thông điệp. api đưa ra ở `error.data.reason`.
+ * - AGE_REQUIRED: chưa khai năm sinh → UI hỏi năm sinh rồi thử lại.
+ * - AGE_RESTRICTED: dưới 16 tuổi → không đăng nội dung công khai.
+ * - AGE_ALREADY_SET: đã khai nhóm tuổi, không đổi được.
+ * - RECIPIENT_UNAVAILABLE: người nhận không nhận tin nhắn / đề nghị (vd. dưới 16 tuổi).
+ * - RATE_LIMITED: vượt giới hạn tần suất.
+ */
+export type DomainErrorReason =
+  | "AGE_REQUIRED"
+  | "AGE_RESTRICTED"
+  | "AGE_ALREADY_SET"
+  | "RECIPIENT_UNAVAILABLE"
+  | "RATE_LIMITED";
 
 export class DomainError extends Error {
   constructor(
     public readonly code: DomainErrorCode,
     message: string,
+    public readonly reason: DomainErrorReason | null = null,
   ) {
     super(message);
     this.name = "DomainError";

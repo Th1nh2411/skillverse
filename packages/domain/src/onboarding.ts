@@ -3,6 +3,7 @@ import { ONBOARDING_MIN_SKILLS } from "@skillverse/validation";
 import type { Db } from "./db";
 import { withTx } from "./db";
 import { listCategories, rarestSkills, type SkillSummary } from "./discover";
+import { recordEvent } from "./analytics";
 import { DomainError } from "./errors";
 import { getRarityThresholds } from "./config";
 import { rarityOf } from "./rarity";
@@ -97,7 +98,9 @@ export async function completeOnboarding(
     // Không đặt `level` — dùng mặc định 0 của cột; level chỉ đổi trong finalizeProof().
     await ensurePracticing(tx, user.id, skillIds);
     if (!user.onboardedAt) {
-      await tx.user.update({ where: { id: user.id }, data: { onboardedAt: new Date() } });
+      const at = new Date();
+      await tx.user.update({ where: { id: user.id }, data: { onboardedAt: at } });
+      await recordEvent(tx, { name: "onboarding_complete", userId: user.id, props: { skills: skillIds.length }, now: at });
     }
 
     // Chọn thử thách đầu tiên.
