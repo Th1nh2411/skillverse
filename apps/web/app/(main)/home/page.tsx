@@ -1,24 +1,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Flame, ShieldCheck } from "lucide-react";
-import { getServerCaller } from "@/lib/server/trpc";
+import { getServerCaller, getViewer } from "@/lib/server/trpc";
 import { AppHeader } from "@/components/app-header";
 import { InfoSheet } from "@/components/ui/sheet";
 import { NextMilestoneCard } from "@/components/next-milestone";
 import { pickNextSkill } from "@/lib/next-skill";
 import { QuestList } from "./quest-list";
 import { Feed } from "./feed";
+import { GuestHome } from "./guest-home";
 
-export const metadata: Metadata = { title: "Trang chủ" };
+export const metadata: Metadata = {
+  title: "SkillVerse: học cái mới, khoe từng mốc",
+  description: "Chọn một kỹ năng vui, làm từng mốc nhỏ, khoe với bạn bè. Vụng cũng được, miễn là bắt đầu.",
+  alternates: { canonical: "/home" },
+  openGraph: {
+    title: "SkillVerse: học cái mới, khoe từng mốc",
+    description: "Chọn một kỹ năng vui, làm từng mốc nhỏ, khoe với bạn bè.",
+    url: "/home",
+  },
+};
 
 export default async function HomePage() {
   const api = await getServerCaller();
+  const viewer = await getViewer();
+  if (!viewer) {
+    const discover = await api.discover.home({}).catch(() => null);
+    return <GuestHome categories={(discover?.categories ?? []).map((c) => ({ slug: c.slug, name: c.name }))} />;
+  }
   const [q, queue, me] = await Promise.all([
     api.home.quests(),
     api.review.queue().catch(() => null),
     api.profile.me().catch(() => null),
   ]);
-  const toReview = queue?.items.length ?? 0;
+  const under16 = viewer.ageBand === "u16";
+  const toReview = under16 ? 0 : (queue?.items.length ?? 0);
   const nextSkill = me ? pickNextSkill(me.featuredSkills) : null;
 
   return (

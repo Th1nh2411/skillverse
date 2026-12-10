@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/ui/toast";
+import { useGate } from "@/components/gate";
+import { track } from "@/lib/analytics";
 import { useTRPC } from "@/lib/trpc";
 
 type Target = "post" | "skill" | "proof";
@@ -25,10 +27,12 @@ export function SaveButton({
   const qc = useQueryClient();
   const toast = useToast();
   const [saved, setSaved] = useState(initial);
+  const { requireAccount } = useGate();
   const toggle = useMutation(
     trpc.save.toggle.mutationOptions({
       onSuccess: (r) => {
         setSaved(r.saved);
+        if (r.saved) track("save", { target: targetType });
         toast(r.saved ? "Đã lưu" : "Đã bỏ lưu");
         void qc.invalidateQueries({ queryKey: trpc.save.list.pathKey() });
       },
@@ -46,6 +50,7 @@ export function SaveButton({
       aria-label={saved ? "Bỏ lưu" : "Lưu"}
       disabled={toggle.isPending}
       onClick={() => {
+        if (!requireAccount("save")) return;
         setSaved((s) => !s);
         toggle.mutate({ targetType, targetId });
       }}

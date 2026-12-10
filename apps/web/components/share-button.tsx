@@ -2,6 +2,7 @@
 import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 
 /** Web Share API; không hỗ trợ (hoặc lỗi) thì sao chép link. */
 export function ShareButton({ path, title, text }: { path: string; title: string; text: string }) {
@@ -9,6 +10,7 @@ export function ShareButton({ path, title, text }: { path: string; title: string
 
   async function share() {
     const url = new URL(path, window.location.origin).toString();
+    track("share", { via: typeof navigator.share === "function" ? "native" : "copy" });
     if (navigator.share) {
       try {
         await navigator.share({ title, text, url });

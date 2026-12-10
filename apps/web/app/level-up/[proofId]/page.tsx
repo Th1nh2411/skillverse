@@ -11,7 +11,7 @@ import { MilestoneBar, MilestonePatch } from "@/components/ui/milestone";
 import { milestoneName } from "@/lib/milestone";
 import { skillIcon } from "@/lib/skill-visual";
 
-export const metadata: Metadata = { title: "Xong mốc" };
+export const metadata: Metadata = { title: "Xong mốc", robots: { index: false, follow: true } };
 
 export default async function LevelUpPage({ params }: { params: Promise<{ proofId: string }> }) {
   const { proofId } = await params;
@@ -21,10 +21,11 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
   const unlocked = s.unlockedSkills[0];
   const milestone = milestoneName(s.levelTitle, s.level);
   const rankUp = s.accountLevelAfter > s.accountLevelBefore;
+  // Trang công khai: người không phải chủ thành tích (khách đến từ liên kết chia sẻ) thấy lời mời bắt đầu.
 
   return (
     <main className="relative mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-5 pb-[max(env(safe-area-inset-bottom),24px)] pt-[5vh] text-center">
-      <SaveButton targetType="proof" targetId={s.proofId} saved={s.saved} className="absolute right-3 top-3" />
+      <SaveButton targetType="proof" targetId={s.proofId} saved={Boolean(s.saved)} className="absolute right-3 top-3" />
       {s.totalVotes > 0 ? (
         <p className="tabular inline-flex items-center gap-1.5 text-[14px] font-semibold text-teal">
           <ShieldCheck size={17} aria-hidden />
@@ -103,6 +104,13 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
         />
       </div>
 
+      {!s.isOwner ? (
+        <div className="mt-auto flex w-full flex-col gap-2.5 pt-6">
+          <ButtonLink href={`/skills/${s.skill.slug}`} className="w-full">
+            Bắt đầu kỹ năng này
+          </ButtonLink>
+        </div>
+      ) : (
       <div className="mt-auto flex w-full flex-col gap-2.5 pt-6">
         <ShareButton
           path={`/share/${s.proofId}`}
@@ -123,6 +131,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
           </ButtonLink>
         )}
       </div>
+      )}
     </main>
   );
 }

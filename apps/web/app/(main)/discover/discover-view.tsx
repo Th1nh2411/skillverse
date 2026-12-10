@@ -10,6 +10,7 @@ import { Avatar, EmptyState, Skeleton } from "@/components/ui/misc";
 import { milestoneName } from "@/lib/milestone";
 import { CategoryArt, SearchArt } from "@/components/illustrations";
 import { categoryIcon, formatNumber, skillIcon } from "@/lib/skill-visual";
+import { useGate } from "@/components/gate";
 import { useTRPC } from "@/lib/trpc";
 
 type Home = RouterOutputs["discover"]["home"];
@@ -17,6 +18,7 @@ type Summary = Home["rarest"][number];
 
 export function DiscoverView() {
   const trpc = useTRPC();
+  const { viewer, under16 } = useGate();
   const [category, setCategory] = useState<string | undefined>(undefined);
   const [q, setQ] = useState("");
   const query = useDeferredValue(q.trim());
@@ -35,13 +37,15 @@ export function DiscoverView() {
       <header className="flex flex-col gap-4 px-5 pt-5">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-display text-[28px] font-extrabold leading-tight">Khám phá</h1>
-          <Link
-            href="/skills/propose"
-            className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-[12px] px-2 text-[14px] font-semibold text-accent hover:bg-surface-2"
-          >
-            <Plus size={18} aria-hidden />
-            Đề xuất
-          </Link>
+          {viewer.signedIn && !under16 ? (
+            <Link
+              href="/skills/propose"
+              className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-[12px] px-2 text-[14px] font-semibold text-accent hover:bg-surface-2"
+            >
+              <Plus size={18} aria-hidden />
+              Đề xuất
+            </Link>
+          ) : null}
         </div>
         <label className="flex min-h-[52px] items-center gap-2.5 rounded-[var(--radius-btn)] border border-border bg-surface px-4 focus-within:border-accent">
           <Search size={18} className="shrink-0 text-muted" aria-hidden />

@@ -5,6 +5,7 @@ import type { RouterOutputs } from "@skillverse/api";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { useMilestoneFlow } from "@/components/milestone-tick";
+import { useGate } from "@/components/gate";
 import { IconLink } from "@/components/ui/icon-button";
 import { LevelPatch } from "@/components/ui/level-patch";
 import { MilestoneBar } from "@/components/ui/milestone";
@@ -98,6 +99,7 @@ export function SkillTreeView({ tree }: { tree: Tree }) {
     return () => ro.disconnect();
   }, []);
 
+  const { viewer } = useGate();
   const depthOf = new Map(placed.map((p) => [p.node.skillId, p.depth]));
   const levelOf = new Map(tree.nodes.map((n) => [n.skillId, Math.max(n.level, n.selfLevel)]));
   const height = rows * ROW_H - (ROW_H - PATCH - LABEL_H) + TOP;
@@ -105,7 +107,11 @@ export function SkillTreeView({ tree }: { tree: Tree }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col">
       <ArtHeader art={<CategoryArt slug={tree.category.slug} size={118} />} className="mb-1 gap-2">
-        <IconLink href="/profile" label="Quay lại hồ sơ" icon={ArrowLeft} />
+        {viewer.signedIn ? (
+          <IconLink href="/profile" label="Quay lại hồ sơ" icon={ArrowLeft} />
+        ) : (
+          <IconLink href="/discover" label="Quay lại khám phá" icon={ArrowLeft} />
+        )}
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="truncate font-display text-[22px] font-extrabold leading-tight">{tree.category.name}</h1>
           <p className="tabular inline-flex items-center gap-1 text-[13px] text-muted">
@@ -293,6 +299,7 @@ function NodeSheet({ node }: { node: Node }) {
   const next = node.next;
   const flow = useMilestoneFlow();
   const { pending } = flow;
+  const { viewer, under16 } = useGate();
   const done = node.selfLevel >= node.maxLevel;
   return (
     <section
@@ -340,19 +347,30 @@ function NodeSheet({ node }: { node: Node }) {
         </p>
       )}
 
-      {node.state !== "locked" && next ? (
+      {!viewer.signedIn ? (
+        // Khách: đánh dấu mốc ở trang kỹ năng (nơi thấy đủ 5 mốc và tiến độ lưu tạm).
+        <ButtonLink href={`/skills/${node.slug}`} className="mt-3 w-full">
+          Bắt đầu
+        </ButtonLink>
+      ) : node.state !== "locked" && next ? (
         <div className="mt-3 flex gap-2.5">
           <Button
             className="flex-1"
             disabled={pending}
             onClick={() =>
-              flow.askCheck({ skillLevelId: next.skillLevelId, level: next.level, name: milestoneName(next.title, next.level), task: next.task })
+              flow.askCheck({
+                skillLevelId: next.skillLevelId,
+                level: next.level,
+                name: milestoneName(next.title, next.level),
+                task: next.task,
+                slug: node.slug,
+              })
             }
           >
             <Check size={18} strokeWidth={3} className={flow.celebrate === next.level ? "tick-pop" : ""} aria-hidden />
             Xong rồi
           </Button>
-          {node.pendingProof ? (
+          {under16 ? null : node.pendingProof ? (
             <ButtonLink href={`/proofs/${node.pendingProof.proofId}`} variant="secondary">
               <Hourglass size={16} aria-hidden />
               Chờ duyệt

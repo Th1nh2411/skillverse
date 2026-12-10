@@ -10,7 +10,8 @@ import {
   Users,
 } from "lucide-react";
 import type { RouterOutputs } from "@skillverse/api";
-import { getServerCaller } from "@/lib/server/trpc";
+import { cache } from "react";
+import { getServerCaller, getViewer } from "@/lib/server/trpc";
 import { orNotFound } from "@/lib/server-errors";
 import { BackButton } from "@/components/ui/back-button";
 import { LevelPatch } from "@/components/ui/level-patch";
@@ -26,23 +27,56 @@ type Detail = RouterOutputs["skill"]["detail"];
 type Level = Detail["levels"][number];
 type Proposal = Detail["openProposals"][number];
 
+/** Trang công khai (khách và công cụ tìm kiếm đọc được): tải một lần cho cả metadata và nội dung. */
+const loadDetail = cache(async (slug: string) => {
+  const api = await getServerCaller();
+  return api.skill.detail({ slug });
+});
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const api = await getServerCaller();
-  const d = await api.skill.detail({ slug }).catch(() => null);
-  return { title: d?.name ?? "Kỹ năng" };
+  const d = await loadDetail(slug).catch(() => null);
+  if (!d) return { title: "Kỹ năng" };
+  const title = `${d.name}: ${d.levels.length} mốc từ dễ tới khó`;
+  const description = (d.description ?? `Học ${d.name} qua ${d.levels.length} mốc nhỏ, có hướng dẫn từng mốc.`).slice(0, 160);
+  return {
+    title: d.name,
+    description,
+    alternates: { canonical: `/skills/${d.slug}` },
+    openGraph: { title, description, type: "article", url: `/skills/${d.slug}` },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** Dữ liệu có cấu trúc HowTo: mỗi mốc là một bước (tên mốc + việc cần làm + cách làm). */
+function howToJsonLd(d: Detail): string {
+  const json = {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: d.name,
+    description: d.description ?? undefined,
+    inLanguage: "vi",
+    step: d.levels.map((l) => ({
+      "@type": "HowToStep",
+      position: l.level,
+      name: titleAt(d.levels, l.level),
+      text: [l.task, l.description].filter(Boolean).join(" ") || titleAt(d.levels, l.level),
+    })),
+  };
+  // Chặn "</script>" trong nội dung do người dùng góp.
+  return JSON.stringify(json).replace(/</g, "\\u003c");
 }
 
 export default async function SkillDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const api = await getServerCaller();
-  const d = await orNotFound(api.skill.detail({ slug }));
+  const [d, viewer] = await Promise.all([orNotFound(loadDetail(slug)), getViewer()]);
   const myLevel = d.myLevel ?? 0;
   const verifyRef = d.levels.find((l) => l.level === myLevel + 1) ?? d.levels[d.levels.length - 1];
   const icon = skillIcon(d.slug, d.category.slug);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-12">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: howToJsonLd(d) }} />
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/discover" />
         <Link
@@ -51,7 +85,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
         >
           {d.category.name}
         </Link>
-        <SaveButton targetType="skill" targetId={d.id} saved={d.saved} />
+        <SaveButton targetType="skill" targetId={d.id} saved={Boolean(d.saved)} />
       </header>
 
       <section className="relative mx-3 mt-1 flex items-center gap-4 overflow-hidden rounded-[20px] border border-border bg-surface bg-dotgrid px-3.5 py-4">
@@ -124,11 +158,11 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
         verifiedLevel={myLevel}
         pendingProofId={d.myPendingProof?.proofId ?? null}
         prerequisitesMet={d.myPrerequisitesMet}
-        reviewers={verifyRef?.minReviewers ?? 3}
+        reviewers={verifyRef?.minReviewers ?? 2}
         reviewerTitle={verifyRef ? titleAt(d.levels, verifyRef.minReviewerLevel) : null}
       />
 
-      {d.openProposals.length > 0 || d.levels.length > 0 ? (
+      {viewer && viewer.onboarded && viewer.ageBand !== "u16" && (d.openProposals.length > 0 || d.levels.length > 0) ? (
         <Proposals slug={d.slug} proposals={d.openProposals} levels={d.levels} />
       ) : null}
     </div>

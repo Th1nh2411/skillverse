@@ -2,10 +2,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Check, Lock, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
+import { useGate } from "@/components/gate";
+import { LevelPatch } from "@/components/ui/level-patch";
+import { track } from "@/lib/analytics";
+import { guestTick, guestUntick } from "@/lib/guest-progress";
+import { skillIcon } from "@/lib/skill-visual";
 import { useTRPC } from "@/lib/trpc";
 
 export type TickState = "verified" | "checked" | "next" | "locked";
@@ -21,17 +26,39 @@ export function useMilestoneToggle() {
   const toast = useToast();
   const check = useMutation(trpc.milestone.check.mutationOptions());
   const uncheck = useMutation(trpc.milestone.uncheck.mutationOptions());
+  const { viewer } = useGate();
 
   return {
     pending: check.isPending || uncheck.isPending,
-    async toggle(skillLevelId: string, on: boolean, name: string, opts: { undo?: () => void; undone?: boolean } = {}) {
-      try {
-        const r = await (on ? check : uncheck).mutateAsync({ skillLevelId });
+    /** Kết quả có `first: true` khi đây là mốc đầu tiên của khách trên máy này (ăn mừng rồi mời giữ tiến độ). */
+    async toggle(
+      skillLevelId: string,
+      on: boolean,
+      name: string,
+      opts: { undo?: () => void; undone?: boolean; slug?: string; level?: number } = {},
+    ): Promise<{ first: boolean; guest: boolean } | null> {
+      const okToast = () => {
         if (on) toast(`Xong mốc ${name}!`, "ok", opts.undo ? { label: "Hoàn tác", onClick: opts.undo } : undefined);
         else toast(opts.undone ? "Đã hoàn tác" : `Đã bỏ đánh dấu ${name}`);
+      };
+      // Khách: lưu tạm trên máy, đồng bộ sau khi đăng nhập (milestone.syncGuest).
+      if (!viewer.signedIn) {
+        let first = false;
+        if (on) {
+          first = guestTick({ id: skillLevelId, slug: opts.slug ?? "", level: opts.level ?? 1 });
+          track("guest_tick", { skill: opts.slug ?? "", level: opts.level ?? 1 });
+        } else guestUntick(skillLevelId);
+        okToast();
+        return { first, guest: true };
+      }
+      try {
+        await (on ? check : uncheck).mutateAsync({ skillLevelId });
+        if (on) track("milestone_check", { skill: opts.slug ?? "", level: opts.level ?? 0 });
+        okToast();
         router.refresh();
         void qc.invalidateQueries();
-        return r;
+        // Tài khoản: không chặn bằng sheet (nút "Hoàn tác" phải bấm được ngay); dấu ✓ nảy nhẹ là đủ.
+        return { first: false, guest: false };
       } catch (e) {
         toast(e instanceof Error && e.message ? e.message : "Chưa lưu được. Thử lại nhé.", "error");
         return null;
@@ -40,8 +67,17 @@ export function useMilestoneToggle() {
   };
 }
 
-export type MilestoneTarget = { skillLevelId: string; level: number; name: string; task: string | null };
+export type MilestoneTarget = {
+  skillLevelId: string;
+  level: number;
+  name: string;
+  task: string | null;
+  /** Kỹ năng của mốc: cần cho tiến độ của khách và miếng huy hiệu lúc ăn mừng. */
+  slug?: string;
+  categorySlug?: string;
+};
 type Ask = { mode: "check" | "uncheck" | "verified"; t: MilestoneTarget };
+type First = { t: MilestoneTarget; guest: boolean };
 
 /**
  * Luồng đánh dấu có xác nhận: hỏi trước khi đánh dấu ("Xong mốc Trời gió?"), toast "Hoàn tác" sau khi đánh dấu,
@@ -50,26 +86,47 @@ type Ask = { mode: "check" | "uncheck" | "verified"; t: MilestoneTarget };
  */
 export function useMilestoneFlow(onLocal?: (level: number, checked: boolean) => void) {
   const { toggle, pending } = useMilestoneToggle();
+  const { requireAccount } = useGate();
   const [ask, setAsk] = useState<Ask | null>(null);
+  // Ăn mừng mốc đầu tiên nằm ở sheet riêng: sự kiện "close" của sheet hỏi lại đến trễ không được đóng nhầm nó.
+  const [first, setFirst] = useState<First | null>(null);
+  const firstRef = useRef<First | null>(null);
   const [celebrate, setCelebrate] = useState<number | null>(null);
 
   async function doUncheck(t: MilestoneTarget, undone = false) {
     onLocal?.(t.level, false);
     setCelebrate(null);
-    const r = await toggle(t.skillLevelId, false, t.name, { undone });
+    firstRef.current = null;
+    setFirst(null);
+    const r = await toggle(t.skillLevelId, false, t.name, { undone, slug: t.slug, level: t.level });
     if (!r) onLocal?.(t.level, true);
   }
   async function doCheck(t: MilestoneTarget) {
     onLocal?.(t.level, true);
     setCelebrate(t.level);
-    const r = await toggle(t.skillLevelId, true, t.name, { undo: () => void doUncheck(t, true) });
+    const r = await toggle(t.skillLevelId, true, t.name, { undo: () => void doUncheck(t, true), slug: t.slug, level: t.level });
     if (!r) {
       onLocal?.(t.level, false);
       setCelebrate(null);
+    } else if (r.first) {
+      // Mốc đầu tiên: ăn mừng. Khách đóng lại thì được mời giữ tiến độ (sheet mềm, "Để sau").
+      firstRef.current = { t, guest: r.guest };
+      setFirst(firstRef.current);
     }
   }
 
   const close = () => setAsk(null);
+  const closeFirst = () => {
+    const was = firstRef.current;
+    if (!was) return;
+    firstRef.current = null;
+    setFirst(null);
+    if (was.guest) requireAccount("progress");
+  };
+  // Giữ nội dung cuối trong lúc sheet ăn mừng trượt xuống.
+  const lastFirst = useRef<First | null>(null);
+  if (first) lastFirst.current = first;
+  const shownFirst = first ?? lastFirst.current;
   let body: ReactNode = null;
   let title = "";
   if (ask?.mode === "check") {
@@ -146,9 +203,32 @@ export function useMilestoneFlow(onLocal?: (level: number, checked: boolean) => 
     askUncheck: (t: MilestoneTarget) => setAsk({ mode: "uncheck", t }),
     showVerified: (t: MilestoneTarget) => setAsk({ mode: "verified", t }),
     sheet: (
-      <Sheet open={ask !== null} onClose={close} title={title || "Mốc"}>
-        {body}
-      </Sheet>
+      <>
+        <Sheet open={ask !== null} onClose={close} title={title || "Mốc"}>
+          {body}
+        </Sheet>
+        <Sheet open={first !== null} onClose={closeFirst} title="Mốc đầu tiên!">
+          {shownFirst ? (
+            <div className="flex flex-col items-center pt-2 text-center">
+              <LevelPatch
+                key={first ? "on" : "off"}
+                categorySlug={shownFirst.t.categorySlug ?? ""}
+                rarity={null}
+                state="practicing"
+                icon={skillIcon(shownFirst.t.slug ?? "", shownFirst.t.categorySlug)}
+                size={104}
+                stitch={first !== null}
+                label={shownFirst.t.name}
+              />
+              <p className="pt-4 font-display text-[22px] font-extrabold leading-tight text-text">{shownFirst.t.name}</p>
+              <p className="pt-1 text-[14px]">Vụng cũng được, miễn là đã bắt đầu.</p>
+              <Button className="mt-5 w-full" onClick={closeFirst}>
+                {shownFirst.guest ? "Giữ tiến độ" : "Tiếp tục"}
+              </Button>
+            </div>
+          ) : null}
+        </Sheet>
+      </>
     ),
   };
 }

@@ -1,11 +1,14 @@
 "use client";
-import { Check, ChevronRight, Hourglass, Lightbulb, Lock, Video } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronRight, CloudOff, Hourglass, Lightbulb, Lock, Video } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { MilestoneBar } from "@/components/ui/milestone";
 import { MilestoneRulesInfo } from "@/components/milestone-rules";
 import { MarkLabel, TickNode, useMilestoneFlow, type MilestoneTarget, type TickState } from "@/components/milestone-tick";
 import { SummitArt } from "@/components/illustrations";
+import { useGate } from "@/components/gate";
+import { trackOnce } from "@/lib/analytics";
+import { useGuestState } from "@/lib/guest-progress";
 import { milestoneName } from "@/lib/milestone";
 
 export type TrailLevel = {
@@ -52,7 +55,25 @@ export function MilestoneTrail({
   reviewers: number;
   reviewerTitle: string | null;
 }) {
-  const [checked, setChecked] = useState(() => new Set(levels.filter((l) => l.checked).map((l) => l.level)));
+  const { viewer, requireAccount, under16 } = useGate();
+  const guest = useGuestState();
+  const serverSig = levels.map((l) => (l.checked ? "1" : "0")).join("");
+  const [serverChecked, setChecked] = useState(() => new Set(levels.filter((l) => l.checked).map((l) => l.level)));
+  // Dữ liệu máy chủ đổi (vd. vừa đồng bộ mốc của khách sau đăng nhập) → lấy lại trạng thái đánh dấu.
+  const [seenSig, setSeenSig] = useState(serverSig);
+  if (seenSig !== serverSig) {
+    setSeenSig(serverSig);
+    setChecked(new Set(levels.filter((l) => l.checked).map((l) => l.level)));
+  }
+  // Khách: mốc đánh dấu nằm trên máy (localStorage), ghép vào để hiển thị như người đã đăng nhập.
+  const guestLevels = useMemo(
+    () => (viewer.signedIn ? [] : guest.ticks.filter((t) => levels.some((l) => l.skillLevelId === t.id)).map((t) => t.level)),
+    [viewer.signedIn, guest.ticks, levels],
+  );
+  const checked = useMemo(() => new Set([...serverChecked, ...guestLevels]), [serverChecked, guestLevels]);
+  useEffect(() => {
+    trackOnce("skill_view", { skill: slug, guest: !viewer.signedIn }, slug);
+  }, [slug, viewer.signedIn]);
   const flow = useMilestoneFlow((level, on) =>
     setChecked((prev) => {
       const next = new Set(prev);
@@ -72,10 +93,23 @@ export function MilestoneTrail({
     level: lv.level,
     name: milestoneName(lv.title, lv.level),
     task: lv.task,
+    slug,
+    categorySlug,
   });
 
   const verifyAction = (compact: boolean) =>
-    pendingProofId ? (
+    under16 ? null : !viewer.signedIn ? (
+      <Button
+        variant={compact ? "ghost" : "secondary"}
+        size={compact ? "sm" : "md"}
+        className={compact ? "-ml-3 self-start text-accent" : "flex-1"}
+        aria-haspopup="dialog"
+        onClick={() => requireAccount("verify")}
+      >
+        <Video size={17} aria-hidden />
+        Nhờ xác nhận
+      </Button>
+    ) : pendingProofId ? (
       <ButtonLink href={`/proofs/${pendingProofId}`} variant="ghost" size="sm" className={compact ? "-ml-3 self-start" : ""}>
         <Hourglass size={16} aria-hidden />
         Chờ duyệt
@@ -100,6 +134,19 @@ export function MilestoneTrail({
         </h2>
         <MilestoneBar value={self} max={max} verified={verifiedLevel} showCount className="flex-1" />
       </div>
+      {guestLevels.length > 0 ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => requireAccount("progress")}
+          className="ml-5 mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full text-[13px] font-semibold text-accent"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-accent-line bg-accent-soft px-3 py-1">
+            <CloudOff size={14} aria-hidden />
+            Chưa lưu tiến độ
+          </span>
+        </button>
+      ) : null}
 
       <ol className="mt-2 flex flex-col px-3">
         {levels.map((lv, i) => {
@@ -176,7 +223,7 @@ export function MilestoneTrail({
                         <Check size={18} strokeWidth={3} aria-hidden />
                         Xong rồi
                       </Button>
-                      {verifyLevel === lv.level ? (
+                      {verifyLevel === lv.level && !under16 ? (
                         <div className="flex items-center gap-1">
                           {verifyAction(false)}
                           <span className="tabular shrink-0 px-1 text-[13px] font-bold text-accent">+{lv.xpReward} XP</span>
@@ -206,7 +253,7 @@ export function MilestoneTrail({
                   ) : (
                     <div className="flex min-h-14 px-1 py-2">{head}</div>
                   )}
-                  {verifyLevel === lv.level && state === "checked" ? (
+                  {verifyLevel === lv.level && state === "checked" && !under16 ? (
                     <div className="flex items-center px-1 pb-1">
                       {verifyAction(true)}
                       <MilestoneRulesInfo reviewers={reviewers} reviewerTitle={reviewerTitle} />

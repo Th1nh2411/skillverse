@@ -18,7 +18,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { handle } = await params;
   const api = await getServerCaller();
   const p = await api.profile.byHandle({ handle }).catch(() => null);
-  return { title: p?.displayName ?? "Hồ sơ" };
+  if (!p) return { title: "Hồ sơ" };
+  const description = `${p.displayName} đang luyện ${p.stats.skillCount} kỹ năng trên SkillVerse.`;
+  return {
+    title: p.displayName,
+    description,
+    alternates: { canonical: `/u/${p.handle}` },
+    openGraph: { title: p.displayName, description, type: "profile", url: `/u/${p.handle}` },
+    // Hồ sơ cá nhân xem được qua liên kết nhưng không đưa vào công cụ tìm kiếm.
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function PeerProfilePage({ params }: Params) {
@@ -27,11 +36,15 @@ export default async function PeerProfilePage({ params }: Params) {
   const p = await orNotFound(api.profile.byHandle({ handle }));
   if (p.isMe) redirect("/profile");
   const viewer = await getViewer();
-  const [mine, theirs, swaps] = await Promise.all([
-    viewer ? api.profile.skills({ handle: viewer.handle }) : Promise.resolve([]),
-    api.profile.skills({ handle: p.handle }),
-    api.swap.list(),
-  ]);
+  // Trao đổi kỹ năng chỉ dành cho người đã đăng nhập và đủ 16 tuổi; khách chỉ xem hồ sơ.
+  const canSwap = Boolean(viewer?.onboarded) && viewer?.ageBand !== "u16";
+  const [mine, theirs, swaps] = canSwap
+    ? await Promise.all([
+        api.profile.skills({ handle: viewer!.handle }),
+        api.profile.skills({ handle: p.handle }),
+        api.swap.list(),
+      ])
+    : [[], [], []];
   const swap = swaps.find((s) => s.other.handle === p.handle && (s.status === "proposed" || s.status === "accepted")) ?? null;
 
   // profile.skills: toàn bộ kỹ năng cấp ≥ 1 (không bị cắt như featuredSkills).
@@ -42,7 +55,7 @@ export default async function PeerProfilePage({ params }: Params) {
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-10">
       <header className="flex items-center justify-between px-3 pt-3">
         <BackButton fallback="/discover" />
-        <ReportSheet targetType="user" targetId={p.id} title={`Báo cáo ${p.displayName}`} />
+        {viewer ? <ReportSheet targetType="user" targetId={p.id} title={`Báo cáo ${p.displayName}`} /> : null}
       </header>
 
       <section className="flex items-center gap-4 px-5 pt-2">
@@ -74,9 +87,9 @@ export default async function PeerProfilePage({ params }: Params) {
         </div>
       </dl>
 
-      <div className="mx-5 mt-4 grid grid-cols-2 gap-2.5">
-        <FollowButton handle={p.handle} initial={p.viewerFollows} />
-        <MessageButton handle={p.handle} />
+      <div className={`mx-5 mt-4 grid gap-2.5 ${canSwap || !viewer ? "grid-cols-2" : "grid-cols-1"}`}>
+        <FollowButton handle={p.handle} initial={Boolean(p.viewerFollows)} />
+        {canSwap || !viewer ? <MessageButton handle={p.handle} /> : null}
       </div>
 
       <section aria-labelledby="featured" className="mt-6 flex flex-col">
@@ -96,6 +109,7 @@ export default async function PeerProfilePage({ params }: Params) {
         )}
       </section>
 
+      {canSwap ? (
       <SwapPanel
         handle={p.handle}
         name={p.displayName}
@@ -114,6 +128,7 @@ export default async function PeerProfilePage({ params }: Params) {
             : null
         }
       />
+      ) : null}
     </main>
   );
 }

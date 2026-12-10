@@ -13,18 +13,44 @@ import { TrailArt } from "@/components/illustrations";
 import { milestoneName } from "@/lib/milestone";
 import { formatNumber, skillIcon } from "@/lib/skill-visual";
 import { timeAgo } from "@/lib/time";
+import { useGate } from "@/components/gate";
 import { useTRPC } from "@/lib/trpc";
 
 type Item = RouterOutputs["home"]["feed"]["items"][number];
 
+type FeedQuery = {
+  isPending: boolean;
+  error: unknown;
+  refetch: () => unknown;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => unknown;
+};
+
+/** Bảng tin cá nhân (người đang theo dõi trước, rồi phổ biến trong cộng đồng). */
 export function Feed() {
   const trpc = useTRPC();
   const feed = useInfiniteQuery(
     trpc.home.feed.infiniteQueryOptions({ limit: 10 }, { getNextPageParam: (p) => p.nextCursor ?? undefined }),
   );
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
-  const firstPopular = items.findIndex((i) => !i.followed);
+  return <FeedList feed={feed} items={items} firstPopular={items.findIndex((i) => !i.followed)} />;
+}
 
+/** Bảng tin công khai cho khách: cùng bố cục, các thao tác cần tài khoản mở sheet "Giữ tiến độ của bạn". */
+export function PublicFeed() {
+  const trpc = useTRPC();
+  const feed = useInfiniteQuery(
+    trpc.feed.public.infiniteQueryOptions({ limit: 10 }, { getNextPageParam: (p) => p.nextCursor ?? undefined }),
+  );
+  const items: Item[] =
+    feed.data?.pages.flatMap((p) =>
+      p.items.map((it) => ({ ...it, followed: false, saved: false, myReactions: [] }) as unknown as Item),
+    ) ?? [];
+  return <FeedList feed={feed} items={items} firstPopular={-1} />;
+}
+
+function FeedList({ feed, items, firstPopular }: { feed: FeedQuery; items: Item[]; firstPopular: number }) {
   return (
     <section aria-labelledby="feed" className="mt-6 flex flex-col border-t border-border">
       <h2 id="feed" className="sr-only">
@@ -79,7 +105,11 @@ export function Feed() {
 
 function Author({ it }: { it: Item }) {
   return (
-    <Link href={`/u/${it.author.handle}`} className="shrink-0" aria-label={it.author.displayName}>
+    <Link
+      href={`/u/${it.author.handle}`}
+      className="-m-0.5 flex size-11 shrink-0 items-center justify-center self-start"
+      aria-label={it.author.displayName}
+    >
       <Avatar name={it.author.displayName} size={40} />
     </Link>
   );
@@ -109,7 +139,7 @@ function LevelUpItem({ it }: { it: Item }) {
           {lu.totalVotes > 0 ? (
             <span className="inline-flex items-center gap-1 text-teal">
               <ShieldCheck size={14} aria-hidden />
-              {lu.passVotes}/{lu.totalVotes} người duyệt
+              {lu.passVotes}/{lu.totalVotes} người đồng ý
             </span>
           ) : null}
           <time dateTime={it.createdAt.toISOString()}>{timeAgo(it.createdAt)}</time>
@@ -161,6 +191,7 @@ function PostItem({ it }: { it: Item }) {
 
 function Actions({ it, report }: { it: Item; report?: boolean }) {
   const trpc = useTRPC();
+  const { viewer, requireAccount } = useGate();
   const [state, setState] = useState({ count: it.likeCount, on: it.myReactions.includes("cheer") });
   const react = useMutation(
     trpc.post.react.mutationOptions({
@@ -177,6 +208,7 @@ function Actions({ it, report }: { it: Item; report?: boolean }) {
         aria-label={state.on ? "Bỏ cổ vũ" : "Cổ vũ"}
         disabled={react.isPending}
         onClick={() => {
+          if (!requireAccount("cheer")) return;
           const on = !state.on;
           setState((s) => ({ on, count: s.count + (on ? 1 : -1) }));
           react.mutate({ postId: it.id, kind: "cheer", on });
@@ -197,7 +229,7 @@ function Actions({ it, report }: { it: Item; report?: boolean }) {
       ) : null}
       <span className="ml-auto flex items-center">
         <SaveButton targetType="post" targetId={it.id} saved={it.saved} size={18} />
-        {report ? <ReportSheet targetType="post" targetId={it.id} title="Báo cáo bài viết" compact label="Báo cáo bài viết" /> : null}
+        {report && viewer.signedIn ? <ReportSheet targetType="post" targetId={it.id} title="Báo cáo bài viết" compact label="Báo cáo bài viết" /> : null}
       </span>
     </div>
   );
