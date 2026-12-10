@@ -12,6 +12,7 @@ import { NextMilestoneCard } from "@/components/next-milestone";
 import { pickNextSkill } from "@/lib/next-skill";
 import { SkillProgressRow } from "@/components/skill-progress";
 import { formatNumber } from "@/lib/skill-visual";
+import { ProfileRetention } from "@/components/retention/profile-retention";
 import { SettingsButton } from "./settings-button";
 import { ProfileTabs } from "./profile-tabs";
 
@@ -81,6 +82,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <NextMilestoneCard s={nextSkill} />
         </div>
       ) : null}
+
+      <ProfileRetention className="mx-5 mt-4" />
 
       <dl className="mx-5 mt-6 grid grid-cols-3 divide-x divide-border border-y border-border py-4">
         <Stat value={p.stats.skillCount} label="Kỹ năng" />

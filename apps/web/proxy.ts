@@ -14,7 +14,7 @@ import { loginHref, safeNext } from "@/lib/safe-next";
 /** Chỉ dành cho người CHƯA đăng nhập (đã đăng nhập thì về trang chính). */
 const AUTH_PREFIXES = ["/login"];
 /** Mở cho mọi người, kể cả tài khoản chưa onboarding (liên kết chia sẻ phải luôn mở được). */
-const OPEN_PREFIXES = ["/share", "/level-up"];
+const OPEN_PREFIXES = ["/share", "/level-up", "/recap/s"];
 /** Khách xem được. Mọi đường dẫn KHÔNG nằm trong danh sách này đều cần đăng nhập. */
 const GUEST_PREFIXES = ["/home", "/discover", "/skills", "/u"];
 /** Ngoại lệ bên trong vùng công khai: tạo nội dung thì cần tài khoản. */

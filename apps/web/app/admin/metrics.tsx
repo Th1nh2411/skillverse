@@ -31,10 +31,24 @@ const SIDE: [EventName, string][] = [
 const METHOD: Record<string, string> = {
   google: "Google",
   one_tap: "Google One Tap",
-  email: "Email (link)",
-  email_code: "Email (mã 6 số)",
+  email: "Email",
   dev: "Dev",
 };
+
+type LoginRow = Week["logins"][number];
+/**
+ * Một lần đăng nhập bằng email ghi `login_start` là `email_code` (màn nhập mã) nhưng `login_complete` có thể là `email`
+ * (bấm link trong thư) → gộp hai phương thức thành một họ "Email" để tỉ lệ không bị lệch.
+ */
+function mergeLogins(rows: LoginRow[]): LoginRow[] {
+  const out = new Map<string, LoginRow>();
+  for (const r of rows) {
+    const method = r.method === "email_code" ? "email" : r.method;
+    const cur = out.get(method) ?? { method, starts: 0, completes: 0 };
+    out.set(method, { method, starts: cur.starts + r.starts, completes: cur.completes + r.completes });
+  }
+  return [...out.values()].sort((a, b) => a.method.localeCompare(b.method));
+}
 
 const pct = (r: number | null) => (r === null ? "–" : `${Math.round(r * 100)}%`);
 /** "2026-12-07" → "07/12" */
@@ -60,6 +74,8 @@ export function MetricsPanel() {
   const weeks = [...q.data.weeks].reverse();
   const week = weeks.find((w) => w.weekStart === picked) ?? weeks[0];
   if (!week) return <p className="text-sm text-muted">Chưa có số liệu.</p>;
+  const logins = mergeLogins(week.logins);
+  const d = week.delivery;
 
   return (
     <div className="flex flex-col gap-7 pb-8">
@@ -88,11 +104,32 @@ export function MetricsPanel() {
         <Bars rows={SIDE.map(([k, label]) => ({ label, value: week.events[k] ?? 0 }))} tone="muted" />
       </section>
 
+      <section aria-labelledby="m-return" className="flex flex-col gap-1">
+        <h2 id="m-return" className="text-lead font-bold">
+          Vòng quay lại
+        </h2>
+        <dl className="tabular flex flex-col text-sm">
+          <Fact
+            label="Người hoạt động tuần trước quay lại"
+            value={`${week.currentUserRetention.returned}/${week.currentUserRetention.activeLastWeek}`}
+            rate={week.currentUserRetention.rate}
+          />
+          <Fact label="Người mới nhận cảm xúc trong 7 ngày đầu" value={String(week.firstWeekReaction.count)} rate={week.firstWeekReaction.rate} />
+          <Fact label="Email đã gửi" value={String(d.emailSent.total)} note={`hoạt động ${d.emailSent.activity}, bản tin ${d.emailSent.digest}`} />
+          <Fact
+            label="Hủy nhận email"
+            value={String(d.emailUnsubscribes.total)}
+            note={`hoạt động ${d.emailUnsubscribes.activity}, bản tin ${d.emailUnsubscribes.digest}`}
+          />
+          <Fact label="Thông báo đẩy đã gửi" value={String(d.pushSent)} />
+        </dl>
+      </section>
+
       <section aria-labelledby="m-login" className="flex flex-col gap-2">
         <h2 id="m-login" className="text-lead font-bold">
           Đăng nhập theo cách
         </h2>
-        {week.logins.length === 0 ? (
+        {logins.length === 0 ? (
           <p className="text-sm text-muted">Tuần này chưa ai đăng nhập.</p>
         ) : (
           <table className="tabular w-full text-sm">
@@ -113,7 +150,7 @@ export function MetricsPanel() {
               </tr>
             </thead>
             <tbody>
-              {week.logins.map((l) => (
+              {logins.map((l) => (
                 <tr key={l.method} className="border-t border-border">
                   <th scope="row" className="py-2 text-left font-medium">
                     {METHOD[l.method] ?? l.method}
@@ -175,6 +212,22 @@ export function MetricsPanel() {
           tuần đăng ký.
         </p>
       </section>
+    </div>
+  );
+}
+
+/** Một dòng số liệu gọn: nhãn (kèm ghi chú nhỏ) bên trái, con số và tỉ lệ bên phải. */
+function Fact({ label, value, rate, note }: { label: string; value: string; rate?: number | null; note?: string }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-1.5 first:border-0">
+      <dt className="flex min-w-0 flex-col">
+        <span className="text-meta text-muted">{label}</span>
+        {note ? <span className="text-caption text-faint">{note}</span> : null}
+      </dt>
+      <dd className="flex shrink-0 items-center gap-2.5 text-body font-bold">
+        {value}
+        {rate !== undefined ? <RateCell rate={rate} /> : null}
+      </dd>
     </div>
   );
 }

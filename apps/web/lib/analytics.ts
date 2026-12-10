@@ -20,7 +20,13 @@ export type AnalyticsEvent =
   | "share"
   | "inapp_browser_detected"
   | "inapp_escape_click"
-  | "install_prompt";
+  | "install_prompt"
+  // Vòng quay lại (D94, D99): lời mời bật thông báo và lượt xem thẻ tổng kết công khai. Các sự kiện practice_checkin,
+  // recap_view (của chính chủ), recap_share do máy chủ ghi — client KHÔNG gửi lại.
+  | "push_prompt_shown"
+  | "push_granted"
+  | "push_denied"
+  | "recap_view";
 
 type Props = Record<string, string | number | boolean>;
 

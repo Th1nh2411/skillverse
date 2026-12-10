@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { MilestoneBar, MilestonePatch } from "@/components/ui/milestone";
 import { milestoneName } from "@/lib/milestone";
 import { skillIcon } from "@/lib/skill-visual";
+import { ValueMomentMark } from "@/components/retention/push-prompt";
 
 export const metadata: Metadata = { title: "Xong mốc", robots: { index: false, follow: true } };
 
@@ -105,6 +106,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
         />
       </div>
 
+      {s.isOwner ? <ValueMomentMark kind="verified" /> : null}
       {!s.isOwner ? (
         <div className="mt-auto flex w-full flex-col gap-2.5 pt-6">
           <ButtonLink href={`/skills/${s.skill.slug}`} className="w-full">

@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { useGate } from "@/components/gate";
 import { LevelPatch } from "@/components/ui/level-patch";
 import { track } from "@/lib/analytics";
+import { valueMoment } from "@/components/retention/push-client";
 import { guestTick, guestUntick } from "@/lib/guest-progress";
 import { skillIcon } from "@/lib/skill-visual";
 import { useTRPC } from "@/lib/trpc";
@@ -53,7 +54,10 @@ export function useMilestoneToggle() {
       }
       try {
         await (on ? check : uncheck).mutateAsync({ skillLevelId });
-        if (on) track("milestone_check", { skill: opts.slug ?? "", level: opts.level ?? 0 });
+        if (on) {
+          track("milestone_check", { skill: opts.slug ?? "", level: opts.level ?? 0 });
+          valueMoment("milestone");
+        }
         okToast();
         router.refresh();
         void qc.invalidateQueries();

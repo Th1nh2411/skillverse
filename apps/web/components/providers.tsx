@@ -7,6 +7,7 @@ import type { AppRouter } from "@skillverse/api";
 import { TRPCProvider } from "@/lib/trpc";
 import { ToastProvider } from "@/components/ui/toast";
 import { GateProvider, reportAgeError, type Viewer } from "@/components/gate";
+import { RetentionHost } from "@/components/retention/host";
 
 export function Providers({ children, viewer }: { children: React.ReactNode; viewer: Viewer }) {
   const [queryClient] = useState(
@@ -26,7 +27,10 @@ export function Providers({ children, viewer }: { children: React.ReactNode; vie
     <QueryClientProvider client={queryClient}>
       <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
         <ToastProvider>
-          <GateProvider viewer={viewer}>{children}</GateProvider>
+          <GateProvider viewer={viewer}>
+            {children}
+            <RetentionHost />
+          </GateProvider>
         </ToastProvider>
       </TRPCProvider>
     </QueryClientProvider>

@@ -19,7 +19,7 @@ export type LevelUpCard = {
 };
 
 // Token màu (đồng bộ app/globals.css; ImageResponse không đọc được CSS variable).
-const C = {
+export const C = {
   bg: "#0e1611",
   surface: "#16211a",
   border: "#33463a",
@@ -75,7 +75,7 @@ ${legendary}
 }
 
 let fontsPromise: Promise<{ name: string; data: Buffer; weight: 500 | 700; style: "normal" }[]> | undefined;
-function loadFonts() {
+export function loadFonts() {
   const dir = path.join(process.cwd(), "app/og/fonts");
   fontsPromise ??= Promise.all([
     readFile(path.join(dir, "BeVietnamPro-Medium.ttf")).then((data) => ({ name: "Be Vietnam Pro", data, weight: 500 as const, style: "normal" as const })),

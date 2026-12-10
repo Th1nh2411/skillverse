@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Flame, ShieldCheck } from "lucide-react";
+import { ChevronRight, ShieldCheck } from "lucide-react";
 import { getServerCaller, getViewer } from "@/lib/server/trpc";
 import { AppHeader } from "@/components/app-header";
-import { InfoSheet } from "@/components/ui/sheet";
 import { NextMilestoneCard } from "@/components/next-milestone";
 import { pickNextSkill } from "@/lib/next-skill";
-import { QuestList } from "./quest-list";
+import { RhythmCard } from "@/components/retention/rhythm-card";
+import { CompanionSpot } from "@/components/game/companion/spot";
 import { Feed } from "./feed";
 import { GuestHome } from "./guest-home";
 
@@ -28,33 +28,19 @@ export default async function HomePage() {
     const discover = await api.discover.home({}).catch(() => null);
     return <GuestHome categories={(discover?.categories ?? []).map((c) => ({ slug: c.slug, name: c.name }))} />;
   }
-  const [q, queue, me] = await Promise.all([
-    api.home.quests(),
+  const [rhythm, queue, me] = await Promise.all([
+    api.rhythm.me().catch(() => null),
     api.review.queue().catch(() => null),
     api.profile.me().catch(() => null),
   ]);
   const under16 = viewer.ageBand === "u16";
   const toReview = under16 ? 0 : (queue?.items.length ?? 0);
   const nextSkill = me ? pickNextSkill(me.featuredSkills) : null;
+  const skills = (me?.featuredSkills ?? []).map((s) => ({ id: s.skillId, slug: s.slug, name: s.name, categorySlug: s.category.slug }));
 
   return (
     <main className="flex flex-col">
       <AppHeader />
-
-      {q.streak > 0 ? (
-        <div className="flex items-center gap-1 px-5 pt-1">
-          <p
-            className={`tabular inline-flex items-center gap-1.5 text-sm font-semibold ${q.activeToday ? "text-accent" : "text-muted"}`}
-          >
-            <Flame size={18} aria-hidden />
-            {q.streak} ngày liên tiếp
-          </p>
-          <InfoSheet title="Chuỗi ngày" label="Cách tính chuỗi ngày">
-            Mỗi ngày hoàn thành ít nhất một nhiệm vụ để giữ chuỗi.
-            {q.activeToday ? " Hôm nay bạn đã giữ chuỗi." : " Hôm nay bạn chưa giữ chuỗi."}
-          </InfoSheet>
-        </div>
-      ) : null}
 
       {toReview > 0 ? (
         <Link
@@ -67,23 +53,23 @@ export default async function HomePage() {
         </Link>
       ) : null}
 
+      {/* Bạn đồng hành đứng trên mép thẻ "mốc tiếp" và chào (D103); chưa chọn → quả trứng mời chọn. */}
+      {me ? (
+        <CompanionSpot
+          companion={me.companion}
+          size={76}
+          bubble
+          className={`relative z-10 mr-7 justify-end ${nextSkill ? "-mb-[22px] mt-1" : "mt-2"}`}
+        />
+      ) : null}
       {nextSkill ? (
         <div className="mx-5 mt-4">
           <NextMilestoneCard s={nextSkill} />
         </div>
       ) : null}
 
-      <section aria-labelledby="quests" className="mx-5 mt-5 flex flex-col">
-        <div className="flex items-baseline justify-between">
-          <h2 id="quests" className="text-lead font-bold">
-            Nhiệm vụ hôm nay
-          </h2>
-          <span className="tabular text-sm font-semibold text-muted">
-            {q.completedCount}/{q.total}
-          </span>
-        </div>
-        <QuestList quests={q.quests} />
-      </section>
+      {/* Nhịp tuần thay khối "Nhiệm vụ hôm nay" (không còn chuỗi ngày, không +XP theo ngày). */}
+      {rhythm ? <RhythmCard rhythm={rhythm} skills={skills} className="mx-5 mt-4" /> : null}
 
       <Feed />
     </main>

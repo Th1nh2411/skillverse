@@ -8,6 +8,7 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import {
   appRouter,
+  clientIpFromHeaders,
   createCallerFactory,
   createContext,
   getSessionUser,
@@ -32,6 +33,7 @@ export const getViewer = cache(async (): Promise<SessionUser | null> => {
 
 /** tRPC caller phía server, cache theo request. */
 export const getServerCaller = cache(async () => {
-  const ctx = await createContext({ user: await getViewer() });
+  // IP người gọi (đã băm ở tầng api) chỉ để giới hạn tần suất các truy vấn đọc công khai (D87) khi trang render ở server.
+  const ctx = await createContext({ user: await getViewer(), ip: clientIpFromHeaders(await headers()) });
   return createCaller(ctx);
 });

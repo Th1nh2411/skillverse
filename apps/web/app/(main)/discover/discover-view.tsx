@@ -11,6 +11,7 @@ import { milestoneName } from "@/lib/milestone";
 import { CategoryArt, SearchArt } from "@/components/illustrations";
 import { categoryIcon, formatNumber, skillIcon } from "@/lib/skill-visual";
 import { useGate } from "@/components/gate";
+import { DiscoverMore } from "@/components/retention/discover-more";
 import { useTRPC } from "@/lib/trpc";
 
 type Home = RouterOutputs["discover"]["home"];
@@ -208,6 +209,7 @@ function HomeSections({ data, showCategories }: { data: Home; showCategories: bo
       ) : null}
 
       <Nearby nearby={data.nearby} />
+      <DiscoverMore />
     </>
   );
 }

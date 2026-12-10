@@ -9,6 +9,7 @@ import { SkillProgressRow } from "@/components/skill-progress";
 import { Avatar } from "@/components/ui/misc";
 import { InfoSheet } from "@/components/ui/sheet";
 import { formatNumber } from "@/lib/skill-visual";
+import { RhythmChip } from "@/components/retention/profile-retention";
 import { FollowButton, MessageButton } from "./actions";
 import { SwapPanel } from "./swap-panel";
 
@@ -76,7 +77,7 @@ export default async function PeerProfilePage({ params }: Params) {
         </div>
       </section>
 
-      <dl className="tabular mx-5 mt-4 flex gap-5 text-sm">
+      <dl className="tabular mx-5 mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <div className="flex gap-1">
           <dd className="font-bold">{formatNumber(p.stats.skillCount)}</dd>
           <dt className="text-muted">kỹ năng</dt>
@@ -85,6 +86,7 @@ export default async function PeerProfilePage({ params }: Params) {
           <dd className="font-bold">{formatNumber(p.stats.followerCount)}</dd>
           <dt className="text-muted">người theo dõi</dt>
         </div>
+        <RhythmChip weeks={p.rhythm.currentWeeks} />
       </dl>
 
       <div className={`mx-5 mt-4 grid gap-2.5 ${canSwap || !viewer ? "grid-cols-2" : "grid-cols-1"}`}>
