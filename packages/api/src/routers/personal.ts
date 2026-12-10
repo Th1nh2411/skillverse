@@ -1,6 +1,6 @@
 /** Tiến độ cá nhân: tự đánh dấu mốc (D73) và mục đã lưu (D74). Chỉ thao tác trên dữ liệu của chính người dùng. */
-import { checkMilestone, listSaved, toggleSave, uncheckMilestone } from "@skillverse/domain";
-import { milestoneCheckInput, savedListInput, saveToggleInput } from "@skillverse/validation";
+import { checkMilestone, listSaved, syncGuestMilestones, toggleSave, uncheckMilestone } from "@skillverse/domain";
+import { milestoneCheckInput, milestoneSyncGuestInput, savedListInput, saveToggleInput } from "@skillverse/validation";
 import { protectedProcedure, router } from "../trpc";
 
 export const milestoneRouter = router({
@@ -13,6 +13,14 @@ export const milestoneRouter = router({
   uncheck: protectedProcedure
     .input(milestoneCheckInput)
     .mutation(({ ctx, input }) => uncheckMilestone(ctx.db, { userId: ctx.user.id, skillLevelId: input.skillLevelId })),
+
+  /**
+   * Sau khi đăng nhập: áp dụng các mốc khách đã tick (tối đa 20) theo thứ tự mốc; mốc không hợp lệ / sai thứ tự
+   * bị bỏ qua lặng lẽ. Trả { applied } = số mốc mới được đánh dấu.
+   */
+  syncGuest: protectedProcedure
+    .input(milestoneSyncGuestInput)
+    .mutation(({ ctx, input }) => syncGuestMilestones(ctx.db, { userId: ctx.user.id, skillLevelIds: input.skillLevelIds })),
 });
 
 export const saveRouter = router({

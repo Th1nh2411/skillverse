@@ -4,6 +4,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@skillverse/db";
+import { toAgeBand } from "@skillverse/domain";
 import type { SessionUser } from "../context";
 
 /** Tên cookie phiên Auth.js v5 (bản __Secure- khi chạy https). */
@@ -63,6 +64,7 @@ export async function getSessionUser(db: PrismaClient, token: string | null | un
           status: true,
           deletedAt: true,
           onboardedAt: true,
+          ageBand: true,
         },
       },
     },
@@ -78,6 +80,7 @@ export async function getSessionUser(db: PrismaClient, token: string | null | un
     isEditor: u.isEditor,
     status: u.status,
     onboarded: u.onboardedAt !== null,
+    ageBand: toAgeBand(u.ageBand),
   };
 }
 

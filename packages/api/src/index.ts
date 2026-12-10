@@ -18,6 +18,29 @@ export {
   sessionTokenFromHeaders,
 } from "./auth/session";
 
+export { recordLoginComplete, signInWithVerifiedEmail, startSession, type LoginMethod, type LoginSuccess } from "./auth/login";
+export {
+  EMAIL_CODE_LENGTH,
+  allowLoginEmail,
+  generateEmailCode,
+  hashEmailCode,
+  issueEmailCode,
+  normalizeEmail,
+  verifyEmailCode,
+  type EmailCodeError,
+  type VerifyEmailCodeResult,
+} from "./auth/emailCode";
+export {
+  GOOGLE_ISSUERS,
+  GoogleTokenError,
+  allowOneTap,
+  googleOneTapClientId,
+  signInWithGoogleIdentity,
+  verifyGoogleIdToken,
+  type GoogleIdentity,
+  type GoogleSignInResult,
+} from "./auth/googleOneTap";
+
 /** Kiểu input/output của mọi procedure — UI dùng: `RouterOutputs["profile"]["me"]`. */
 export type RouterInputs = inferRouterInputs<AppRouter>;
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -31,4 +54,4 @@ export {
   type S3Env,
 } from "./storage";
 export { canViewProofMedia, createProofUpload, verifyUploadedProofMedia, proofMediaUrl, UPLOAD_URL_TTL_S, VIEW_URL_TTL_S } from "./media";
-export { runCron, verifyCronSecret, CRON_JOBS, type CronReport } from "./cron";
+export { runCron, cronIdle, verifyCronSecret, CRON_JOBS, type CronReport, type RunCronOptions } from "./cron";

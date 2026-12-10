@@ -68,10 +68,13 @@ export const proofRouter = router({
 });
 
 export const levelUpRouter = router({
-  /** Màn Lên cấp (chỉ chủ bằng chứng đã đạt). */
-  summary: protectedProcedure
+  /**
+   * Màn Lên cấp của một bằng chứng ĐÃ ĐẠT. Công khai (D79): chủ bằng chứng nhận `isOwner = true`;
+   * người khác / khách chỉ xem được thành tích đã đạt của tài khoản còn hoạt động (ngược lại NOT_FOUND).
+   */
+  summary: publicProcedure
     .input(proofIdInput)
-    .query(({ ctx, input }) => getLevelUpSummary(ctx.db, { proofId: input.proofId, userId: ctx.user.id })),
+    .query(({ ctx, input }) => getLevelUpSummary(ctx.db, { proofId: input.proofId, userId: ctx.user?.id ?? null })),
 });
 
 export const shareRouter = router({

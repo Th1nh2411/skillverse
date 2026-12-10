@@ -19,10 +19,11 @@ import {
 } from "./routers/social";
 import { skillRouter } from "./routers/skill";
 import { milestoneRouter, saveRouter } from "./routers/personal";
+import { analyticsRouter, feedRouter, userRouter } from "./routers/growth";
 
 export const appRouter = router({
   health: publicProcedure.query(() => ({ ok: true as const })),
-  /** Người dùng hiện tại (null nếu chưa đăng nhập). Không trả email. */
+  /** Người dùng hiện tại (null nếu chưa đăng nhập), gồm `ageBand` (D78). Không trả email. */
   me: publicProcedure.query(({ ctx }) => ctx.user),
   skill: skillRouter,
   discover: discoverRouter,
@@ -45,6 +46,9 @@ export const appRouter = router({
   admin: adminRouter,
   milestone: milestoneRouter,
   save: saveRouter,
+  analytics: analyticsRouter,
+  user: userRouter,
+  feed: feedRouter,
 });
 
 export type AppRouter = typeof appRouter;

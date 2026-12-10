@@ -54,14 +54,9 @@ describe("quyền: chưa đăng nhập bị chặn", () => {
     expect(await c.health()).toEqual({ ok: true });
   });
 
-  it("mọi procedure giai đoạn 1 trả UNAUTHORIZED", async () => {
+  it("procedure cá nhân giai đoạn 1 trả UNAUTHORIZED; phần đọc công khai mở cho khách (D79)", async () => {
     const c = await caller(null);
-    await expectCode(c.skill.tree({ categorySlug: catSlug }), "UNAUTHORIZED");
-    await expectCode(c.skill.detail({ slug: "ky-nang-0" }), "UNAUTHORIZED");
-    await expectCode(c.skill.search({ query: "nut" }), "UNAUTHORIZED");
-    await expectCode(c.discover.home(), "UNAUTHORIZED");
     await expectCode(c.profile.me(), "UNAUTHORIZED");
-    await expectCode(c.profile.byHandle({ handle: "minhhoang" }), "UNAUTHORIZED");
     await expectCode(c.onboarding.options(), "UNAUTHORIZED");
     await expectCode(c.onboarding.complete({ skillIds: skills.slice(0, 3).map((s) => s.id) }), "UNAUTHORIZED");
   });

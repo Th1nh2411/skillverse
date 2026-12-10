@@ -1,4 +1,5 @@
 import { getPrisma, type PrismaClient, type UserStatus } from "@skillverse/db";
+import type { AgeBand } from "@skillverse/validation";
 import { getSessionUser, sessionTokenFromHeaders } from "./auth/session";
 import { getStorage, type Storage } from "./storage";
 
@@ -10,6 +11,8 @@ export type SessionUser = {
   isEditor: boolean;
   status: UserStatus;
   onboarded: boolean;
+  /** Nhóm tuổi (D78): null = chưa khai → UI hỏi năm sinh trước khi đăng nội dung công khai. */
+  ageBand: AgeBand | null;
 };
 
 export type Context = {

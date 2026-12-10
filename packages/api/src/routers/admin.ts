@@ -5,6 +5,7 @@
 import {
   createDuel,
   decideNewSkill,
+  getMetrics,
   listProposals,
   listAppeals,
   listDisputedProofs,
@@ -17,6 +18,7 @@ import {
   updateMilestone,
 } from "@skillverse/domain";
 import {
+  adminMetricsInput,
   createDuelInput,
   decideNewSkillInput,
   listReportsInput,
@@ -32,6 +34,13 @@ import { editorProcedure, router } from "../trpc";
 const userSanctionsInput = sanctionUserInput.pick({ userId: true });
 
 export const adminRouter = router({
+  /**
+   * Phễu tăng trưởng theo tuần ISO (giờ Việt Nam), `weeks` tuần gần nhất (mặc định 8, tối đa 26): số người khác nhau
+   * mỗi sự kiện, đăng ký, kích hoạt trong 24h, quay lại tuần +1 / +4 theo nhóm đăng ký, đăng nhập bắt đầu → xong
+   * theo phương thức. Chỉ số đếm, không có dữ liệu cá nhân.
+   */
+  metrics: editorProcedure.input(adminMetricsInput).query(({ ctx, input }) => getMetrics(ctx.db, { weeks: input.weeks })),
+
   reports: editorProcedure
     .input(listReportsInput)
     .query(({ ctx, input }) => listReports(ctx.db, { editorId: ctx.user.id, status: input.status, cursor: input.cursor })),

@@ -8,6 +8,8 @@ import {
   createContext,
   createSessionFor,
   getSessionUser,
+  CRON_JOBS,
+  cronIdle,
   isProofMediaKeyOwnedBy,
   runCron,
   verifyCronSecret,
@@ -64,7 +66,8 @@ describe("quyền: chưa đăng nhập", () => {
     await expectCode(c.proof.videoUrl({ proofId: id }), "UNAUTHORIZED");
     await expectCode(c.review.queue(), "UNAUTHORIZED");
     await expectCode(c.review.task({ assignmentId: id }), "UNAUTHORIZED");
-    await expectCode(c.levelUp.summary({ proofId: id }), "UNAUTHORIZED");
+    // levelUp.summary + share.card công khai (D79): bằng chứng không tồn tại → NOT_FOUND, không phải UNAUTHORIZED
+    await expectCode(c.levelUp.summary({ proofId: id }), "NOT_FOUND");
     await expectCode(c.share.card({ proofId: id }), "NOT_FOUND");
   });
 });
@@ -167,9 +170,12 @@ describe("duyệt + quyền xem video", () => {
     expect((await (await caller(reviewers[0]!)).proof.videoUrl({ proofId })).url).toContain("storage.test");
   });
 
-  it("3 người chấm Đạt → lên cấp; levelUp.summary + share.card công khai", async () => {
+  it("2 người chấm Đạt là lên cấp (D77); levelUp.summary + share.card công khai", async () => {
+    // Bằng chứng đang duyệt: khách / người ngoài không biết nó tồn tại qua levelUp.summary.
+    await expectCode((await caller(null)).levelUp.summary({ proofId }), "NOT_FOUND");
+    await expectCode((await caller(outsider)).levelUp.summary({ proofId }), "NOT_FOUND");
     let outcome = "";
-    for (const r of reviewers) {
+    for (const r of reviewers.slice(0, 2)) {
       const c = await caller(r);
       const q = await c.review.queue();
       const assignmentId = q.items[0]!.assignmentId;
@@ -182,12 +188,19 @@ describe("duyệt + quyền xem video", () => {
       outcome = res.outcome;
     }
     expect(outcome).toBe("passed");
+    // Người thứ ba: lượt đã được nhả, không còn trong hàng đợi.
+    expect((await (await caller(reviewers[2]!)).review.queue()).items).toEqual([]);
     const us = await db.userSkill.findFirstOrThrow({ where: { userId: submitter.id, skillId: skill.id } });
     expect(us.level).toBe(1);
 
     const sum = await (await caller(submitter)).levelUp.summary({ proofId });
-    expect(sum.level).toBe(1);
-    await expect((await caller(outsider)).levelUp.summary({ proofId })).rejects.toBeInstanceOf(TRPCError);
+    expect(sum).toMatchObject({ level: 1, isOwner: true, passVotes: 2, totalVotes: 2 });
+    for (const who of [outsider, null]) {
+      const pub = await (await caller(who)).levelUp.summary({ proofId });
+      expect(pub).toMatchObject({ level: 1, isOwner: false, saved: false, displayName: "Người Nộp" });
+      expect(JSON.stringify(pub)).not.toContain(submitter.id);
+      expect(JSON.stringify(pub)).not.toContain(submitter.handle);
+    }
 
     const card = await (await caller(null)).share.card({ proofId });
     expect(card).toMatchObject({ proofId, displayName: "Người Nộp", level: 1 });
@@ -206,18 +219,61 @@ describe("cron", () => {
     expect(verifyCronSecret(new Headers({ "x-cron-secret": "s3cret" }), "s3cret")).toBe(true);
   });
 
-  it("runCron chạy đủ 3 tác vụ, idempotent, lỗi một tác vụ không chặn tác vụ khác", async () => {
-    const r1 = await runCron(db);
-    expect(Object.keys(r1).sort()).toEqual(["closeDuels", "closeExpiredProposals", "reassignExpiredReviews", "weeklyReputationRecovery"]);
-    expect(Object.values(r1).every((j) => j?.ok)).toBe(true);
+  it("runCron: một truy vấn 'có gì đến hạn' rồi chỉ chạy tác vụ có việc; không có việc → bỏ qua hết (D76)", async () => {
+    const all = [...CRON_JOBS].sort();
+    expect(all).toEqual([
+      "cleanupTransient",
+      "closeDuels",
+      "closeExpiredProposals",
+      "expireStaleProofs",
+      "reassignExpiredReviews",
+      "topUpReviewers",
+      "weeklyReputationRecovery",
+    ]);
+    // Trạng thái sạch: không có việc → mọi tác vụ skipped, không handler nào chạy.
+    await db.rateLimit.deleteMany();
+    const ran: string[] = [];
+    const spy = Object.fromEntries(CRON_JOBS.map((n) => [n, async () => void ran.push(n)]));
+    const idle = await runCron(db, { handlers: spy });
+    expect(Object.keys(idle).sort()).toEqual(all);
+    expect(cronIdle(idle)).toBe(true);
+    expect(ran).toEqual([]);
+
+    // Có lượt duyệt quá hạn + bằng chứng chờ quá expire_days → đúng các tác vụ đó chạy, theo thứ tự hết hạn trước.
+    const u = await fx.user(db);
+    const stale = await fx.proof(db, { userId: u.id, skill, targetLevel: 1, status: "in_review", createdAt: new Date(Date.now() - 8 * 86_400_000) });
+    const a = await db.reviewAssignment.create({
+      data: { proofId: stale.id, reviewerId: outsider.id, dueAt: new Date(Date.now() - 3_600_000) },
+    });
+    const busy = await runCron(db, { handlers: spy });
+    expect(ran).toEqual(["expireStaleProofs", "reassignExpiredReviews"]);
+    expect(cronIdle(busy)).toBe(false);
+    expect(busy.closeDuels).toEqual({ ok: true, skipped: true });
+
+    // Chạy thật (handler domain): hết hạn bằng chứng, nhả lượt duyệt; chạy lại là idempotent và trở về rảnh.
+    const real = await runCron(db);
+    expect(real.expireStaleProofs).toMatchObject({ ok: true, result: { expired: 1 } });
+    expect(Object.values(real).every((j) => j?.ok)).toBe(true);
+    expect((await db.proof.findUniqueOrThrow({ where: { id: stale.id } })).status).toBe("expired");
+    expect((await db.reviewAssignment.findUniqueOrThrow({ where: { id: a.id } })).state).toBe("recused");
+    expect(await db.notification.count({ where: { userId: u.id, kind: "proof_expired", refId: stale.id } })).toBe(1);
+    expect(cronIdle(await runCron(db))).toBe(true);
+    expect(await db.notification.count({ where: { userId: u.id, kind: "proof_expired", refId: stale.id } })).toBe(1);
+  });
+
+  it("lỗi một tác vụ không chặn tác vụ khác; due = null chạy tất cả", async () => {
     const r2 = await runCron(db, {
-      reassignExpiredReviews: async () => {
-        throw new Error("hỏng");
+      due: null,
+      handlers: {
+        reassignExpiredReviews: async () => {
+          throw new Error("hỏng");
+        },
+        closeExpiredProposals: async () => ({ closed: 0 }),
+        weeklyReputationRecovery: async () => ({ recovered: 0 }),
       },
-      closeExpiredProposals: async () => ({ closed: 0 }),
-      weeklyReputationRecovery: async () => ({ recovered: 0 }),
     });
     expect(r2.reassignExpiredReviews).toMatchObject({ ok: false, error: "hỏng" });
     expect(r2.weeklyReputationRecovery).toMatchObject({ ok: true });
+    expect(r2.closeExpiredProposals).toMatchObject({ ok: true, result: { closed: 0 } });
   });
 });

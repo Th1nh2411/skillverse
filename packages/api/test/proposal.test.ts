@@ -145,7 +145,9 @@ describe("luồng kỹ năng mới: đề xuất → ủng hộ → biên tập 
   });
 
   it("cron chạy closeExpiredProposals thật", async () => {
-    const r = await runCron(db);
+    // Không có đề xuất đến hạn → cron bỏ qua tác vụ (D76); ép chạy (due = null) thì handler domain chạy thật.
+    expect((await runCron(db)).closeExpiredProposals).toEqual({ ok: true, skipped: true });
+    const r = await runCron(db, { due: null });
     expect(r.closeExpiredProposals).toMatchObject({ ok: true });
     expect(r.closeExpiredProposals?.result).toHaveProperty("criteriaClosed");
   });
