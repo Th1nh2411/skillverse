@@ -171,7 +171,8 @@ Cùng một hình (huy hiệu, chặng đường, vòng mốc) vẽ bằng hai k
 - Vùng đất theo danh mục: nền `region-<danh mục>` (nhạt, chữ thường ≥ 11:1), nét và nhãn `region-<danh mục>-line` (≥ 4.7:1 trên nền vùng, ≥ 5.2:1 trên `bg`). Bốn vùng: `sinh-ton` rừng xanh, `ky-nang-di` đêm chàm, `thu-cong` gỗ nâu, `the-chat` đất nung; cùng tông với vải huy hiệu trong `lib/skill-visual.ts`. Biểu đồ radar của thẻ nhân vật dùng bốn màu `-line` này cho bốn trục.
 - Mỗi hình tối đa: mực (currentColor) + giấy (`surface-2`) + **một** điểm màu (màu vùng, hoặc `teal`).
 - **Mật ong (`honey`) chỉ dành cho huy hiệu đã khâu và nút chính.** Bạn đồng hành, bản đồ, thẻ nhân vật không tô mật ong; chỗ duy nhất sáng nhất trên màn vẫn là miếng huy hiệu.
-- Bạn đồng hành: nét mực, thân màu giấy, một điểm `teal` (khăn, ba lô). Luôn vui hoặc tò mò; không có trạng thái buồn, đói, giận.
+- Bạn đồng hành (đã dựng, `components/game/companion`): là **vật thể** như miếng huy hiệu nên giữ màu ở cả hai giao diện (nhãn dán trên giấy / trên rừng đêm): nét `--cmp-ink`, bụng `--cmp-paper`, MỘT màu riêng của loài (thân = pha 36% với giấy, mảng đậm = 76%), phụ kiện dùng `--cmp-pop` (teal). Luôn vui hoặc tò mò; không có trạng thái buồn, đói, giận. Hợp đồng thay tranh: `components/game/companion/README.md`.
+- Áo khoác huy hiệu cũng là vật thể: vải ô-liu cố định, mốc tự đánh dấu là nét phấn thợ may trên vải.
 
 ### Giấy, bóng, chiều sâu
 
@@ -184,7 +185,7 @@ Cùng một hình (huy hiệu, chặng đường, vòng mốc) vẽ bằng hai k
 
 - Chỉ ba khoảnh khắc được "diễn": đánh dấu xong mốc (≤ 400ms), huy hiệu được khâu lên (chuỗi lên cấp hiện có, ≤ 2.5s, bỏ qua được bằng một chạm), bạn đồng hành lớn lên một bậc (≤ 900ms).
 - Vào: `--ease-pop` cho vật thể nảy (huy hiệu, bạn đồng hành), `--ease-out` cho phần còn lại. Chỉ đổi `transform` và `opacity`; đường khâu chạy bằng `stroke-dashoffset`.
-- Mỗi lần một thứ chuyển động; không pháo giấy phủ màn, không rung lắc lặp lại, không vòng lặp chờ. Bạn đồng hành đứng yên khi không có gì xảy ra.
+- Mỗi lần một thứ chuyển động; không pháo giấy phủ màn, không rung lắc lặp lại. Ngoại lệ duy nhất cho vòng lặp: bạn đồng hành thở rất nhẹ (co giãn 1–2%, 4,6s) và chớp mắt (mỗi ~5s) để trông đang sống; khi ăn mừng nhún ba nhịp rồi đứng yên. Tắt hết khi `prefers-reduced-motion`.
 - `prefers-reduced-motion`: hiện ngay trạng thái cuối (đã có chốt chặn chung trong `globals.css`).
 - Không dùng chuyển động để giục: không đếm ngược, không nhấp nháy đòi quay lại.
 
@@ -232,3 +233,16 @@ Chỗ còn nhiều chữ, cần hình mới cắt được (dành cho lớp trò
 3. **Trang chủ**: ba nhiệm vụ viết thành câu (~20 từ) → icon + số ("10 phút", "0/2").
 4. **Hồ sơ**: nhãn "Kỹ năng / Huy hiệu hiếm / Thử thách" dưới ba con số → áo khoác huy hiệu tự nói.
 5. **Cây kỹ năng**: chú giải ba trạng thái (6 từ) nên giữ cho tới khi kiểu khâu/phấn quen mắt.
+
+### Sau khi có bản đồ, áo khoác và thẻ nhân vật
+
+Đếm lại bằng cùng cách (chữ nhìn thấy, bỏ `sr-only`, 390px, giao diện sáng, tài khoản mẫu minhhoang, cả trang). Lưu ý các màn này cũng vừa nhận thêm khối của nhóm khác (nhịp tuần, tab Mẹo) nên con số không so thẳng 1–1 với bảng trên.
+
+| Màn | Trước | Sau | Đã cắt gì |
+|---|---|---|---|
+| Bản đồ vùng Sinh tồn (mở một địa điểm) | 79 | 55 | chú giải ba trạng thái vào ⓘ (còn `sr-only`); "đã mở" → ghim + số; gợi ý khóa dưới từng nút bỏ (còn trong bảng dưới); "Chi tiết" → mũi tên |
+| Bản đồ vùng Kỹ năng dị | (chưa đo) | 39 | như trên |
+| Hồ sơ | 83 | 90 (có thêm nhịp tuần + ba tab của nhóm khác) | nhãn "Kỹ năng / Huy hiệu hiếm / Thử thách" → icon + số; chip danh mục → hoa la bàn; "Cây kỹ năng" → icon bản đồ; hành trình trên thẻ nhân vật chỉ icon + số |
+| Khám phá | 110 | 113 (có thêm khối của nhóm khác) | tên bốn danh mục lần hai + "Cây kỹ năng" (11 từ) → "Bản đồ" + bốn mảnh vùng không chữ |
+
+Chưa cắt: năm dòng "việc cần làm" ở chi tiết kỹ năng (e2e ghim cả năm dòng phải hiển thị; cần đổi test trước). Ba nhiệm vụ ở trang chủ đã được thay bằng thẻ nhịp tuần của nhóm khác.

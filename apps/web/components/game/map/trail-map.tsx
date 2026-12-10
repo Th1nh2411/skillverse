@@ -107,19 +107,35 @@ export function TrailMap({
   const slug = tree.category.slug;
   const { places, height, trails } = useMemo(() => {
     const hint = new Map((region?.skills ?? []).map((s) => [s.slug, s]));
-    const rows = Math.max(1, ...[...hint.values()].map((s) => s.depth + 1));
-    const height = PAD_TOP + rows * ROW_H + PAD_BOTTOM - 60;
-    // Cùng một chặng: địa điểm so le lên xuống (theo thứ tự ngang) để tên không đè nhau và đường mòn bớt giống sơ đồ.
-    const rank = new Map<string, number>();
+    // Mỗi chặng (depth) là một hàng; chặng có hơn 3 địa điểm thì tách thành nhiều hàng 3 để tên không đè nhau ở 360px.
+    // Trong một hàng, địa điểm so le lên xuống (theo thứ tự ngang) cho đường mòn bớt giống sơ đồ.
     const byDepth = new Map<number, { slug: string; x: number }[]>();
-    for (const h of hint.values()) byDepth.set(h.depth, [...(byDepth.get(h.depth) ?? []), { slug: h.slug, x: h.x }]);
-    for (const row of byDepth.values()) row.sort((a, b) => a.x - b.x).forEach((h, i) => rank.set(h.slug, i));
-    const places: Place[] = tree.nodes.map((node, i) => {
-      const h = hint.get(node.slug);
-      const fx = h?.x ?? ((i % 3) + 0.5) / 3;
-      const depth = h?.depth ?? rows - 1;
-      const stagger = ((rank.get(node.slug) ?? i) % 2) * 44 + (seededUnit(`${node.slug}:dy`) - 0.5) * 10;
-      return { node, x: SIDE + fx * (W - SIDE * 2), y: PAD_TOP + depth * ROW_H + PATCH / 2 + stagger };
+    tree.nodes.forEach((n, i) => {
+      const h = hint.get(n.slug);
+      const d = h?.depth ?? 999;
+      byDepth.set(d, [...(byDepth.get(d) ?? []), { slug: n.slug, x: h?.x ?? (i % 3) / 3 }]);
+    });
+    const spot = new Map<string, { row: number; fx: number; i: number }>();
+    let rows = 0;
+    for (const d of [...byDepth.keys()].sort((a, b) => a - b)) {
+      const line = byDepth.get(d)!.sort((a, b) => a.x - b.x || a.slug.localeCompare(b.slug));
+      for (let start = 0; start < line.length; start += 3) {
+        const chunk = line.slice(start, start + 3);
+        const even = line.length > 3;
+        chunk.forEach((h, i) => {
+          const jitter = (seededUnit(`${h.slug}:dx`) - 0.5) * 0.08;
+          const shift = even && chunk.length < 3 ? 0.08 * (rows % 2 ? 1 : -1) : 0;
+          spot.set(h.slug, { row: rows, fx: even ? (i + 0.5) / chunk.length + jitter + shift : h.x, i });
+        });
+        rows += 1;
+      }
+    }
+    rows = Math.max(1, rows);
+    const height = PAD_TOP + rows * ROW_H + PAD_BOTTOM - 60;
+    const places: Place[] = tree.nodes.map((node) => {
+      const sp = spot.get(node.slug)!;
+      const stagger = (sp.i % 2) * 44 + (seededUnit(`${node.slug}:dy`) - 0.5) * 10;
+      return { node, x: SIDE + sp.fx * (W - SIDE * 2), y: PAD_TOP + sp.row * ROW_H + PATCH / 2 + stagger };
     });
     const at = new Map(places.map((p) => [p.node.slug, p]));
     const trails = (region?.trails ?? []).flatMap((t) => {
