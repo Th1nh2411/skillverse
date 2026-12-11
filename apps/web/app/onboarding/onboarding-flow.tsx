@@ -85,7 +85,7 @@ export function OnboardingFlow() {
       {!ageAsked ? (
         <>
           <header className="flex items-center gap-3">
-            <h1 className="font-display text-display font-extrabold leading-tight">Bạn sinh năm nào?</h1>
+            <h1 className="font-display text-display font-extrabold">Bạn sinh năm nào?</h1>
           </header>
           <BirthYearForm submitLabel="Tiếp tục" onDone={() => setAgeAsked(true)} />
         </>
@@ -95,7 +95,7 @@ export function OnboardingFlow() {
         <>
           <header className="flex items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <h1 className="font-display text-display font-extrabold leading-tight">Bạn muốn giỏi điều gì?</h1>
+              <h1 className="font-display text-display font-extrabold">Bạn muốn giỏi điều gì?</h1>
               <p className="tabular text-sm text-muted">Chọn ít nhất {minSkills} kỹ năng.</p>
             </div>
             <BackpackArt size={96} className="shrink-0 text-muted" />
@@ -141,7 +141,7 @@ export function OnboardingFlow() {
         <>
           <header className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-display font-extrabold leading-tight">Bạn đang ở đâu?</h1>
+              <h1 className="font-display text-display font-extrabold">Bạn đang ở đâu?</h1>
               <InfoSheet title="Trình độ tự chọn">
                 Lựa chọn này chỉ giúp gợi ý mốc vừa sức. Mỗi mốc chỉ được công nhận khi có video được cộng đồng duyệt.
               </InfoSheet>
@@ -212,7 +212,7 @@ export function OnboardingFlow() {
       {step === 3 ? (
         <>
           <header className="flex flex-col gap-1.5">
-            <h1 className="font-display text-display font-extrabold leading-tight">Chọn bạn đồng hành</h1>
+            <h1 className="font-display text-display font-extrabold">Chọn bạn đồng hành</h1>
             <p className="text-sm text-muted">Bạn ấy lớn lên theo từng mốc của bạn.</p>
           </header>
           <CompanionChooser
@@ -228,7 +228,7 @@ export function OnboardingFlow() {
       {step === 4 && challenge ? (
         <>
           <header className="flex flex-col gap-1.5">
-            <h1 className="font-display text-display font-extrabold leading-tight">Mốc đầu tiên</h1>
+            <h1 className="font-display text-display font-extrabold">Mốc đầu tiên</h1>
             <p className="text-sm text-muted">{under16 ? "Làm được thì đánh dấu xong." : "Làm được thì quay video."}</p>
           </header>
 
@@ -242,7 +242,7 @@ export function OnboardingFlow() {
             />
             <div className="flex flex-col gap-1.5">
               <p className="text-sm text-accent-ink">{challenge.name}</p>
-              <h2 className="font-display text-title font-extrabold leading-tight">
+              <h2 className="font-display text-title font-extrabold">
                 {milestoneName(challenge.levelTitle, challenge.targetLevel)}
               </h2>
               {challenge.criteria[0] ? (

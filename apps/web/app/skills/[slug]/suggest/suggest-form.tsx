@@ -39,7 +39,7 @@ export function SuggestForm({ skill, levels, initialLevel }: { skill: { slug: st
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback={`/skills/${skill.slug}`} label="Đóng" />
         <div className="flex min-w-0 flex-col">
-          <h1 className="font-display text-title font-extrabold leading-tight">Góp ý mốc</h1>
+          <h1 className="font-display text-title font-extrabold">Góp ý mốc</h1>
           <p className="truncate text-meta text-muted">{skill.name}</p>
         </div>
       </header>

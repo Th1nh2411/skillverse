@@ -257,7 +257,7 @@ export function TrailMap({
           <IconLink href="/discover" label="Quay lại khám phá" icon={ArrowLeft} />
         )}
         <div className="flex min-w-0 flex-1 flex-col pl-1">
-          <h1 className="truncate font-label text-title font-extrabold leading-tight" style={{ color: line }}>
+          <h1 className="-my-0.5 truncate py-0.5 font-label text-title font-extrabold" style={{ color: line }}>
             {tree.category.name}
           </h1>
           <p className="tabular inline-flex items-center gap-1 text-meta text-muted">
@@ -482,7 +482,7 @@ function NodeSheet({ node }: { node: Node }) {
       className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[560px] rounded-t-hero border border-b-0 border-border bg-sheet px-5 shadow-[var(--shadow-float)] pb-[max(env(safe-area-inset-bottom),16px)] pt-3"
     >
       <Link href={`/skills/${node.slug}`} className="-mx-2 flex min-h-11 items-center gap-1 rounded-ctl px-2 hover:bg-surface-3">
-        <h2 className="min-w-0 flex-1 truncate font-display text-title font-extrabold leading-tight">{node.name}</h2>
+        <h2 className="-my-0.5 min-w-0 flex-1 truncate py-0.5 font-display text-title font-extrabold">{node.name}</h2>
         <span className="sr-only">Chi tiết</span>
         <ChevronRight size={20} className="text-muted" aria-hidden />
       </Link>

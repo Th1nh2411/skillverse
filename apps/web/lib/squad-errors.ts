@@ -6,7 +6,7 @@ const SQUAD_ERRORS: Record<string, string> = {
   SQUAD_LIMIT: "Bạn đã ở đủ số tổ. Rời một tổ để vào tổ mới nhé.",
   SQUAD_FULL: "Tổ đã đủ người.",
   SQUAD_INVITE_INVALID: "Lời mời này không còn dùng được. Nhờ bạn gửi lại link mới nhé.",
-  SQUAD_CHEER_LIMIT: "Hôm nay bạn cổ vũ đủ rồi. Mai tiếp nhé.",
+  SQUAD_CHEER_LIMIT: "Hôm nay bạn gửi đủ rồi. Mai tiếp nhé.",
   SQUAD_ALREADY_PRACTICED: "Bạn ấy đã luyện tuần này rồi.",
   FEATURE_DISABLED: "Tổ đội đang tạm tắt.",
 };

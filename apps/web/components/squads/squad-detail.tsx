@@ -66,7 +66,7 @@ export function SquadDetail({ initial }: { initial: Detail }) {
       <header className="flex items-center gap-1 px-3 pt-3">
         <BackButton fallback="/squads" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="truncate font-display text-title font-extrabold leading-tight">{d.name}</h1>
+          <h1 className="-my-0.5 truncate py-0.5 font-display text-title font-extrabold">{d.name}</h1>
         </div>
         {full ? null : <IconButton label="Mời bạn vào tổ" icon={Share2} iconSize={20} onClick={invite} />}
         <IconButton label="Tùy chọn tổ" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setMenu(true)} />

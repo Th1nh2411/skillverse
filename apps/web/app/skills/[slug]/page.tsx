@@ -110,7 +110,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ sl
           className="relative shrink-0"
         />
         <div className="relative flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="font-display text-display font-extrabold leading-[1.15]">{d.name}</h1>
+          <h1 className="font-display text-display font-extrabold">{d.name}</h1>
           {d.selfLevel > 0 ? (
             <p className="tabular flex flex-wrap items-center gap-x-3 text-sm text-muted">
               {d.selfLevel > myLevel ? (

@@ -134,7 +134,8 @@ export function MilestoneTrail({
   return (
     <section aria-labelledby="milestones" className="mt-6 flex flex-col">
       <div className="flex items-center gap-3 px-5">
-        <h2 id="milestones" className="text-lead font-bold">
+        {/* Thanh mốc + "3/5" đã nói đủ; tiêu đề chỉ còn cho trình đọc màn hình. */}
+        <h2 id="milestones" className="sr-only">
           {max} mốc
         </h2>
         <MilestoneBar value={self} max={max} verified={verifiedLevel} showCount className="flex-1" />
@@ -190,9 +191,8 @@ export function MilestoneTrail({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={`text-lead font-bold leading-snug ${state === "locked" ? "text-muted" : "text-text"}`}>{name}</span>
               {state === "verified" || state === "checked" ? <MarkLabel verified={state === "verified"} /> : null}
-              {lv.task ? (
-                <span className={`line-clamp-2 text-sm leading-snug ${isNext ? "text-text" : "text-muted"}`}>{lv.task}</span>
-              ) : null}
+              {/* Ít chữ: việc cần làm chỉ hiện sẵn ở mốc đang tới; mốc khác mở ra mới thấy. */}
+              {lv.task && isNext ? <span className="line-clamp-2 text-sm leading-snug text-text">{lv.task}</span> : null}
             </span>
           );
 
@@ -251,23 +251,26 @@ export function MilestoneTrail({
                 </div>
               ) : (
                 <div className="mb-1 flex min-w-0 flex-1 flex-col">
-                  {lv.description ? (
+                  {lv.description || lv.task ? (
                     <details className="group">
-                      <summary className="flex min-h-14 cursor-pointer list-none items-start gap-2 rounded-ctl px-1 py-2 hover:bg-surface [&::-webkit-details-marker]:hidden">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-ctl px-1 py-2 hover:bg-surface [&::-webkit-details-marker]:hidden">
                         {head}
                         <ChevronRight
                           size={18}
-                          className="mt-1 shrink-0 text-muted transition-transform group-open:rotate-90"
+                          className="shrink-0 text-muted transition-transform group-open:rotate-90"
                           aria-label="Cách làm"
                         />
                       </summary>
-                      <p className="flex items-start gap-2 px-1 pb-2 text-sm leading-relaxed text-muted">
-                        <Lightbulb size={16} className="mt-0.5 shrink-0" aria-hidden />
-                        <span>{lv.description}</span>
-                      </p>
+                      {lv.task ? <p className="px-1 pb-1.5 text-sm leading-snug text-text">{lv.task}</p> : null}
+                      {lv.description ? (
+                        <p className="flex items-start gap-2 px-1 pb-2 text-sm leading-relaxed text-muted">
+                          <Lightbulb size={16} className="mt-0.5 shrink-0" aria-hidden />
+                          <span>{lv.description}</span>
+                        </p>
+                      ) : null}
                     </details>
                   ) : (
-                    <div className="flex min-h-14 px-1 py-2">{head}</div>
+                    <div className="flex min-h-11 items-center px-1 py-2">{head}</div>
                   )}
                   {lv.tipCount > 0 || lv.learnersHere > 0 ? <div className="px-1 pb-2.5">{meta}</div> : null}
                   {verifyLevel === lv.level && state === "checked" && !under16 ? (

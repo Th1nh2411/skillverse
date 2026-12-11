@@ -68,7 +68,7 @@ export default async function PeerProfilePage({ params }: Params) {
       <section className="flex items-center gap-4 px-5 pt-2">
         <Avatar name={p.displayName} size={72} />
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="flex min-w-0 items-center gap-1.5 font-display text-title font-extrabold leading-tight">
+          <h1 className="flex min-w-0 items-center gap-1.5 font-display text-title font-extrabold">
             <span className="truncate">{p.displayName}</span>
             {p.isFounding ? <FoundingMark size={19} /> : null}
           </h1>

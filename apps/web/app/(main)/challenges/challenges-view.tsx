@@ -44,7 +44,7 @@ export function ChallengesView({ initialTab }: { initialTab: Tab }) {
   return (
     <main className="flex flex-col">
       <header className="px-5 pt-5">
-        <h1 className="font-display text-display font-extrabold leading-tight">
+        <h1 className="font-display text-display font-extrabold">
           Thử thách
         </h1>
       </header>
@@ -157,7 +157,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
         </span>
       </div>
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-title font-extrabold leading-tight">
+        <h2 className="font-display text-title font-extrabold">
           {c.title}
         </h2>
         {c.description ? (

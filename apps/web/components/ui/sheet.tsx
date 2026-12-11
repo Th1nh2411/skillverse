@@ -39,7 +39,7 @@ export function Sheet({
         // Bỏ qua chạm vào nền ngay khi sheet đang trượt lên (tránh đóng nhầm khi bấm nút đúng lúc mở).
         if (e.target === e.currentTarget && performance.now() - openedAt.current > 350) onClose();
       }}
-      className="m-0 mt-auto h-auto max-h-[88dvh] w-full max-w-none overscroll-contain bg-transparent p-0 text-text backdrop:bg-black/55 open:flex open:justify-center"
+      className="m-0 mt-auto h-fit max-h-[88dvh] w-full max-w-none overscroll-contain bg-transparent p-0 text-text backdrop:bg-black/55 open:flex open:justify-center"
     >
       <div className="animate-sheet-in max-h-[88dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-hero border border-b-0 border-border bg-sheet px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-2.5 shadow-[var(--shadow-float)]">
         <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-border-strong/60" aria-hidden />

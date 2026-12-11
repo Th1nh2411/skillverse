@@ -109,7 +109,7 @@ export function CharacterCard({
       className={`relative rounded-card border border-border bg-surface p-1.5 ${className}`}
     >
       <div className="rounded-[11px] border-[1.5px] border-dashed border-border-strong/70 px-3 pb-3 pt-3.5">
-        <h2 className="text-center font-label text-title font-extrabold leading-tight tracking-[0.01em] text-balance">
+        <h2 className="text-center font-label text-title font-extrabold tracking-[0.01em] text-balance">
           {character.class.title}
         </h2>
 

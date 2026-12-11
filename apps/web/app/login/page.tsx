@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="flex flex-col items-start gap-5">
         <FieldNotebookArt size={168} className="-ml-2 text-muted" />
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-hero font-extrabold leading-[1.18] tracking-[-0.01em]">
+          <h1 className="font-display text-hero font-extrabold tracking-[-0.01em]">
             <span translate="no">SkillVerse</span>
           </h1>
           <p className="text-body text-muted">Học cái mới, khoe từng mốc.</p>

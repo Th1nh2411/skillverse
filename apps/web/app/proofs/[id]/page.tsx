@@ -43,7 +43,7 @@ export default async function ProofStatusPage({ params }: { params: Promise<{ id
         />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-sm text-muted">{p.skill.name}</p>
-          <h1 className="font-display text-title font-extrabold leading-tight">
+          <h1 className="font-display text-title font-extrabold">
             <span className="sr-only">Mốc </span>
             {milestone}
           </h1>

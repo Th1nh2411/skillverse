@@ -22,7 +22,7 @@ export function GuestHome({ categories }: { categories: { slug: string; name: st
 
       <section className="relative mx-3 mt-2 overflow-hidden rounded-hero border border-border bg-surface bg-dotgrid px-4 pb-4 pt-5">
         <FieldNotebookArt size={150} className="pointer-events-none absolute -right-5 -top-3 text-muted opacity-50" />
-        <h1 className="relative max-w-[15ch] font-display text-hero font-extrabold leading-[1.18] tracking-[-0.01em]">
+        <h1 className="relative max-w-[15ch] font-display text-hero font-extrabold tracking-[-0.01em]">
           Học cái mới, khoe từng mốc
         </h1>
         <p className="relative mt-2 text-body text-muted">Vụng cũng được, miễn là bắt đầu.</p>

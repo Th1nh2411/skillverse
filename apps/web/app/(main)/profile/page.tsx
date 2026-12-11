@@ -58,7 +58,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </span>
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
-            <h1 className="flex min-w-0 items-center gap-1.5 font-display text-title font-extrabold leading-tight">
+            <h1 className="flex min-w-0 items-center gap-1.5 font-display text-title font-extrabold">
               <span className="truncate">{p.displayName}</span>
               {p.isFounding ? <FoundingMark size={19} /> : null}
             </h1>

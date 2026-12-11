@@ -83,7 +83,11 @@ test.describe("Chi tiết kỹ năng", () => {
       "Thành ngọn dưới 5 phút, có nước dập lửa bên cạnh",
       "Tự làm bộ que từ cây tại chỗ, thành ngọn dưới 5 phút",
     ]) {
-      await expect(page.getByText(c).first(), `Thiếu việc cần làm "${c}"`).toBeVisible();
+      // Ít chữ: việc cần làm hiện sẵn ở mốc đang tới; ở các mốc khác nó nằm trong phần mở rộng của hàng (bấm tên mốc).
+      const line = page.getByText(c).first();
+      await expect(line, `Thiếu việc cần làm "${c}"`).toBeAttached();
+      if (!(await line.isVisible())) await line.locator("xpath=ancestor::details[1]/summary").click();
+      await expect(line, `Việc cần làm "${c}" không mở ra được`).toBeVisible();
     }
   });
 

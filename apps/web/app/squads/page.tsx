@@ -18,7 +18,7 @@ export default async function SquadsPage() {
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-10">
       <ArtHeader art={<CampArt size={112} />}>
         <BackButton fallback="/profile" />
-        <h1 className="font-display text-title font-extrabold leading-tight">Tổ đội</h1>
+        <h1 className="font-display text-title font-extrabold">Tổ đội</h1>
       </ArtHeader>
       <SquadList initial={mine} skills={me.featuredSkills.map((s) => ({ skillId: s.skillId, name: s.name }))} />
     </main>

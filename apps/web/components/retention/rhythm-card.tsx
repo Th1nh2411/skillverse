@@ -40,17 +40,20 @@ export function RhythmCard({ rhythm: fromServer, skills, className = "" }: { rhy
     <section aria-labelledby="rhythm-title" className={`flex flex-col gap-3 rounded-card border border-border bg-surface p-3.5 ${className}`}>
       <div className="flex items-center gap-3.5">
         <RhythmNumeral weeks={r.currentWeeks} pop={pop} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="rhythm-title" className="text-meta font-semibold text-muted">
-              Nhịp tuần
-            </h2>
+        {/* Ít chữ: con số lớn + "tuần" + tám dấu đã nói đủ; tên thẻ chỉ còn cho trình đọc màn hình. */}
+        <h2 id="rhythm-title" className="sr-only">
+          Nhịp tuần
+        </h2>
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <div className="min-w-0 flex-1">
+            <WeekMarks weeks={r.weeks} pop={pop} />
+          </div>
+          <div className="flex shrink-0 items-center">
             <InfoSheet title="Nhịp tuần" label="Cách tính nhịp tuần">
               Mỗi tuần chỉ cần một lần: luyện một buổi, đánh dấu một mốc, gửi video hay đăng một mẹo. Lỡ một tuần thì tuần đó thành
               tuần nghỉ, nhịp vẫn giữ.
             </InfoSheet>
           </div>
-          <WeekMarks weeks={r.weeks} pop={pop} />
         </div>
       </div>
       {r.thisWeekDone ? (

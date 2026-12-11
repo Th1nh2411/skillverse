@@ -25,7 +25,7 @@ export default async function ReviewQueuePage() {
       <ArtHeader art={<NotebookArt size={112} />} className="flex-wrap">
         <BackButton fallback="/home" />
         <div className="flex min-w-0 flex-col items-start gap-1">
-          <h1 className="font-display text-title font-extrabold leading-tight">Cần duyệt</h1>
+          <h1 className="font-display text-title font-extrabold">Cần duyệt</h1>
           <ReputationChip value={q.reputation} />
         </div>
       </ArtHeader>

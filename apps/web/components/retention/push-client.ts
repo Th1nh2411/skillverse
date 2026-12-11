@@ -85,6 +85,28 @@ export async function requestAndSubscribe(publicKey: string): Promise<EnableResu
   }
 }
 
+/** Dấu "tab này đã thử nối lại đăng ký" — xóa khi đăng xuất để lần đăng nhập kế tiếp thử lại. */
+export const RESUB_KEY = "sv.push.resub.v1";
+
+/**
+ * Đăng ký lại KHÔNG hỏi (D122): chỉ chạy khi quyền thông báo của trình duyệt đã là "granted" — ví dụ người dùng đăng xuất
+ * (đăng ký của máy bị hủy) rồi đăng nhập lại. Không bao giờ gọi `Notification.requestPermission()`.
+ */
+export async function subscribeSilently(publicKey: string): Promise<SubscriptionPayload | null> {
+  try {
+    if (pushSupport() !== "ok" || permission() !== "granted") return null;
+    const reg = await registration();
+    const sub =
+      (await reg.pushManager.getSubscription()) ??
+      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
+    const json = sub.toJSON();
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) return null;
+    return { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, ua: navigator.userAgent.slice(0, 200) };
+  } catch {
+    return null;
+  }
+}
+
 /** Endpoint đang đăng ký trên máy này (null nếu chưa). */
 export async function currentEndpoint(): Promise<string | null> {
   try {

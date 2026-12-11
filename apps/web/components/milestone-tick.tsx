@@ -224,7 +224,7 @@ export function useMilestoneFlow(onLocal?: (level: number, checked: boolean) => 
                 stitch={first !== null}
                 label={shownFirst.t.name}
               />
-              <p className="pt-4 font-display text-title font-extrabold leading-tight text-text">{shownFirst.t.name}</p>
+              <p className="pt-4 font-display text-title font-extrabold text-text">{shownFirst.t.name}</p>
               <p className="pt-1 text-sm">Vụng cũng được, miễn là đã bắt đầu.</p>
               <Button className="mt-5 w-full" onClick={closeFirst}>
                 {shownFirst.guest ? "Giữ tiến độ" : "Tiếp tục"}

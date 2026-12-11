@@ -1,7 +1,12 @@
 import { Skeleton } from "@/components/ui/misc";
 
-/** Khung chờ chung cho màn chi tiết: nút quay lại, dải tiêu đề, rồi các hàng nội dung. */
-export default function Loading() {
+/**
+ * Khung chờ chung cho màn chi tiết: nút quay lại, dải tiêu đề, rồi các hàng nội dung.
+ * KHÔNG đặt ở `app/loading.tsx` (D120): khung chờ ở gốc làm mọi trang phát theo luồng, nên `notFound()` của trang công khai
+ * trả HTTP 200. Mỗi nhánh RIÊNG TƯ tự có `loading.tsx` xuất lại component này; trang công khai (kỹ năng, mẹo, hồ sơ, thẻ
+ * chia sẻ) dựng xong mới gửi để trả đúng 404.
+ */
+export function PageLoading() {
   return (
     <div role="status" aria-label="Đang tải" className="mx-auto flex max-w-[560px] flex-col px-5 pt-4">
       <Skeleton className="size-9 rounded-full" />

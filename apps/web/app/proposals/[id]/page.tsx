@@ -39,7 +39,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
       </header>
 
       <section className="flex flex-col gap-1.5 px-5 pt-2">
-        <h1 className="font-display text-display font-extrabold leading-tight">{p.title}</h1>
+        <h1 className="font-display text-display font-extrabold">{p.title}</h1>
         <p className="text-meta text-muted">
           <Link href={`/u/${p.author.handle}`} className="font-semibold text-text hover:underline">
             {p.author.displayName}

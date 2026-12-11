@@ -14,6 +14,8 @@ import {
   promptSnoozed,
   pushSupport,
   requestAndSubscribe,
+  RESUB_KEY,
+  subscribeSilently,
   snoozePrompt,
   valueMoment,
   VALUE_MOMENT_EVENT,
@@ -47,6 +49,32 @@ function Host() {
   const busy = useRef(false);
   const subscribe = useMutation(trpc.push.subscribe.mutationOptions());
   const [working, setWorking] = useState(false);
+
+  // Đăng nhập lại trên máy đã cho quyền thông báo: nối lại đăng ký trong im lặng nếu người dùng vẫn để push bật (D122).
+  // Mỗi tab chỉ thử một lần; `push.subscribe` là upsert theo endpoint nên gọi lại không tạo bản trùng.
+  const { mutateAsync: subscribeAsync } = subscribe;
+  useEffect(() => {
+    if (pushSupport() !== "ok" || permission() !== "granted") return;
+    try {
+      if (window.sessionStorage.getItem(RESUB_KEY)) return;
+      window.sessionStorage.setItem(RESUB_KEY, "1");
+    } catch {
+      return;
+    }
+    void (async () => {
+      try {
+        const [pk, prefs] = await Promise.all([
+          qc.fetchQuery(trpc.push.publicKey.queryOptions(undefined, { staleTime: 10 * 60_000 })),
+          qc.fetchQuery(trpc.user.notificationPrefs.queryOptions(undefined, { staleTime: 60_000 })),
+        ]);
+        if (!pk.enabled || !pk.publicKey || !prefs.pushEnabled) return;
+        const sub = await subscribeSilently(pk.publicKey);
+        if (sub) await subscribeAsync(sub);
+      } catch {
+        // Không nối lại được: Cài đặt thông báo vẫn bật tay được.
+      }
+    })();
+  }, [qc, trpc, subscribeAsync]);
 
   useEffect(() => {
     try {

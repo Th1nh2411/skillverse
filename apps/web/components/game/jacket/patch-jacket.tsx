@@ -160,7 +160,7 @@ export function PatchJacket({
               aria-haspopup="dialog"
               aria-label={patchLabel(group, patch)}
               onClick={() => setPicked({ group, patch })}
-              className="jacket-patch absolute flex flex-col items-center"
+              className="jacket-patch absolute flex min-w-11 flex-col items-center"
               style={{
                 left: `${((s.x - SLOT / 2) / VB_W) * 100}%`,
                 top: `${((s.y - SLOT / 2) / VB_H) * 100}%`,

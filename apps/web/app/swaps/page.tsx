@@ -17,7 +17,7 @@ export default async function SwapsPage() {
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col pb-10">
       <ArtHeader art={<SwapArt size={112} />}>
         <BackButton fallback="/profile" />
-        <h1 className="font-display text-title font-extrabold leading-tight">Trao đổi kỹ năng</h1>
+        <h1 className="font-display text-title font-extrabold">Trao đổi kỹ năng</h1>
       </ArtHeader>
       {swaps.length === 0 ? (
         <div className="px-5 pt-4">

@@ -57,7 +57,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ proofI
         ) : null}
       </div>
 
-      <h1 className="rise-in mt-6 font-display text-hero font-extrabold leading-tight [animation-delay:1.9s]">
+      <h1 className="rise-in mt-6 font-display text-hero font-extrabold [animation-delay:1.9s]">
         Xong mốc {milestone}
       </h1>
       <p className="rise-in mt-0.5 text-lead font-semibold text-muted [animation-delay:1.95s]">{s.skill.name}</p>

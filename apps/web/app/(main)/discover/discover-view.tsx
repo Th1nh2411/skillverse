@@ -39,7 +39,7 @@ export function DiscoverView() {
     <main className="flex w-full min-w-0 flex-col">
       <header className="flex flex-col gap-4 px-5 pt-5">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-display font-extrabold leading-tight">Khám phá</h1>
+          <h1 className="font-display text-display font-extrabold">Khám phá</h1>
           {viewer.signedIn && !under16 ? (
             <Link
               href="/skills/propose"
