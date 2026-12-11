@@ -32,6 +32,15 @@ function socialLoginFormTargets(env: Record<string, string | undefined>): string
   return out;
 }
 
+/**
+ * Production phục vụ qua http (bản build chạy trong mạng LAN để demo, vd. http://192.168.x.x:3000) thì không được
+ * ép https: trình duyệt sẽ nâng mọi tài nguyên lên https và trang hỏng. Chỉ coi là http khi URL app ghi rõ http://.
+ */
+function servedOverPlainHttp(env: Record<string, string | undefined>): boolean {
+  const url = env.NEXT_PUBLIC_APP_URL || env.AUTH_URL || "";
+  return url.startsWith("http://");
+}
+
 export function buildCsp(env: Record<string, string | undefined> = process.env): string {
   const isDev = env.NODE_ENV !== "production";
   // Chỉ nới CSP cho Google khi đã cấu hình đăng nhập Google.
@@ -57,7 +66,7 @@ export function buildCsp(env: Record<string, string | undefined> = process.env):
   };
   const parts = Object.entries(directives).map(([k, v]) => `${k} ${v}`);
   // Chỉ production: local dùng MinIO http://localhost:9000, nâng lên https sẽ hỏng upload.
-  if (!isDev) parts.push("upgrade-insecure-requests");
+  if (!isDev && !servedOverPlainHttp(env)) parts.push("upgrade-insecure-requests");
   return parts.join("; ");
 }
 
@@ -74,7 +83,7 @@ export function securityHeaders(env: Record<string, string | undefined> = proces
       value: env.AUTH_GOOGLE_ID || env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "same-origin-allow-popups" : "same-origin",
     },
   ];
-  if (env.NODE_ENV === "production") {
+  if (env.NODE_ENV === "production" && !servedOverPlainHttp(env)) {
     headers.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" });
   }
   return headers;
