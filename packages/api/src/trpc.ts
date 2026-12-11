@@ -15,6 +15,8 @@ const t = initTRPC.context<Context>().create({
         zodError: error.cause instanceof ZodError ? error.cause.flatten() : null,
         /** Mã máy ổn định của DomainError (vd. AGE_REQUIRED, AGE_RESTRICTED, RATE_LIMITED) — null nếu không có. */
         reason: error.cause instanceof DomainError ? error.cause.reason : null,
+        /** Số liệu kèm lỗi (D119), vd. PHONE_CODE_INVALID → `{ attemptsLeft }` — null nếu không có. */
+        details: error.cause instanceof DomainError ? error.cause.details : null,
       },
     };
   },

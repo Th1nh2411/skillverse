@@ -1,10 +1,7 @@
 import { fileAppeal, getLevelUpSummary, getProofStatus, getShareCard, submitProof } from "@skillverse/domain";
 import { fileAppealInput, proofCreateUploadInput, proofIdInput, submitProofInput } from "@skillverse/validation";
-import { createProofUpload, getMediaLimits, proofMediaUrl, verifyUploadedProofMedia } from "../media";
+import { createProofUpload, getMediaLimits, proofMediaUrl, recorderHint, verifyUploadedProofMedia } from "../media";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
-
-/** Dự phòng khi app_config.media_limits chưa có `recorder` (DB chưa chạy migration 0008). */
-const DEFAULT_RECORDER = { height: 480, video_bits_per_second: 1_500_000 };
 
 export const proofRouter = router({
   /** Giới hạn video từ app_config.media_limits (cần trước khi quay: tự dừng ở maxSeconds). */
@@ -16,10 +13,7 @@ export const proofRouter = router({
       maxSeconds: l.max_seconds,
       allowedTypes: l.allowed_types,
       /** Gợi ý máy quay (D75): chiều cao khung hình và bitrate cho MediaRecorder. */
-      recorder: {
-        height: l.recorder?.height ?? DEFAULT_RECORDER.height,
-        videoBitsPerSecond: l.recorder?.video_bits_per_second ?? DEFAULT_RECORDER.video_bits_per_second,
-      },
+      recorder: recorderHint(l),
     };
   }),
 

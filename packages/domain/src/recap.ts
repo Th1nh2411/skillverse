@@ -229,6 +229,48 @@ export async function getRecap(
 }
 
 /**
+ * recap.available — kỳ này có gì để xem không, RẺ và không có tác dụng phụ (D119): KHÔNG ghi `recap_view`, KHÔNG tính /
+ * lưu ảnh chụp. Kỳ đã khép có sẵn ảnh chụp → đọc ảnh chụp; còn lại một truy vấn EXISTS trên các bảng hoạt động (cùng
+ * các nguồn mà tổng kết đếm: mốc tự đánh dấu, bằng chứng nộp / được xác thực, mẹo, buổi luyện, tuần có luyện).
+ * Kỳ chưa bắt đầu → `{ available: false, complete: false }` thay vì lỗi, để UI gọi thoải mái.
+ */
+export async function getRecapAvailability(
+  db: Db,
+  p: { userId: string; year: number; month?: number | null; now?: Date },
+): Promise<{ available: boolean; complete: boolean }> {
+  const now = p.now ?? new Date();
+  let period: ReturnType<typeof periodOf>;
+  try {
+    period = periodOf(p.year, p.month, now);
+  } catch (e) {
+    if (e instanceof DomainError && e.code === "BAD_REQUEST") return { available: false, complete: false };
+    throw e;
+  }
+  if (period.complete) {
+    const cached = await db.recap.findUnique({
+      where: { userId_year_month: { userId: p.userId, year: period.year, month: period.monthKey } },
+      select: { data: true },
+    });
+    if (cached) {
+      const d = cached.data as unknown as StoredRecap;
+      return { available: d.totalActions > 0 || d.practicedWeeks > 0, complete: true };
+    }
+  }
+  const { from, to } = period;
+  const u = Prisma.sql`${p.userId}::uuid`;
+  const rows = await db.$queryRaw<{ has: boolean }[]>`
+    SELECT (
+      EXISTS (SELECT 1 FROM milestone_checks mc WHERE mc.user_id = ${u} AND mc.created_at >= ${from} AND mc.created_at < ${to})
+      OR EXISTS (SELECT 1 FROM proofs p WHERE p.user_id = ${u} AND p.status <> 'disputed' AND p.created_at >= ${from} AND p.created_at < ${to})
+      OR EXISTS (SELECT 1 FROM proofs p WHERE p.user_id = ${u} AND p.status = 'passed' AND p.decided_at >= ${from} AND p.decided_at < ${to})
+      OR EXISTS (SELECT 1 FROM posts t WHERE t.author_id = ${u} AND t.kind = 'tip' AND t.deleted_at IS NULL AND t.created_at >= ${from} AND t.created_at < ${to})
+      OR EXISTS (SELECT 1 FROM practice_logs pl WHERE pl.user_id = ${u} AND pl.created_at >= ${from} AND pl.created_at < ${to})
+      OR EXISTS (SELECT 1 FROM weekly_activity wa WHERE wa.user_id = ${u} AND wa.first_action_at >= ${from} AND wa.first_action_at < ${to})
+    ) AS has`;
+  return { available: rows[0]?.has === true, complete: period.complete };
+}
+
+/**
  * Tạo mã chia sẻ thẻ tổng kết (chỉ kỳ ĐÃ KHÉP). Idempotent: kỳ đã có mã hiệu lực → trả lại đúng mã đó.
  * Chia sẻ là nội dung công khai nên theo quy tắc tuổi D78 (AGE_REQUIRED / AGE_RESTRICTED); tài khoản bị khóa → FORBIDDEN.
  */

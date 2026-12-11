@@ -312,6 +312,17 @@ export type SquadListItem = {
   memberCount: number;
   maxMembers: number;
   weeklyGoal: SquadWeeklyGoal;
+  /** Xem trước tối đa SQUAD_PREVIEW_MEMBERS thành viên (vào sớm trước) — bản gọn của members[] trong squad.get. */
+  members: SquadMemberPreview[];
+};
+
+export const SQUAD_PREVIEW_MEMBERS = 5;
+
+export type SquadMemberPreview = UserSummary & {
+  role: "owner" | "member";
+  isMe: boolean;
+  companion: CompanionBadge | null;
+  practicedThisWeek: boolean;
 };
 
 export type MySquads = {
@@ -321,7 +332,7 @@ export type MySquads = {
   canJoinMore: boolean;
 };
 
-/** squad.mine — các tổ tôi đang ở, kèm tiến độ mục tiêu tuần chung. Ba truy vấn cho cả danh sách. */
+/** squad.mine — các tổ tôi đang ở, kèm tiến độ mục tiêu tuần chung + xem trước thành viên. Số truy vấn cố định cho cả danh sách. */
 export async function listMySquads(db: Db, p: { userId: string; now?: Date }): Promise<MySquads> {
   const now = p.now ?? new Date();
   await assertFeature(db, "groups");
@@ -337,13 +348,21 @@ export async function listMySquads(db: Db, p: { userId: string; now?: Date }): P
           name: true,
           maxMembers: true,
           skill: { select: { id: true, slug: true, name: true } },
-          members: { where: ACTIVE_MEMBER, select: { userId: true } },
+          members: {
+            where: ACTIVE_MEMBER,
+            orderBy: [{ joinedAt: "asc" }, { userId: "asc" }],
+            select: { userId: true, role: true, user: { select: USER_SUMMARY_SELECT } },
+          },
         },
       },
     },
   });
   const week = isoWeekStartVn(now);
-  const done = await practicedThisWeek(db, mine.flatMap((m) => m.squad.members.map((x) => x.userId)), week);
+  const preview = (m: (typeof mine)[number]) => m.squad.members.slice(0, SQUAD_PREVIEW_MEMBERS);
+  const [done, companions] = await Promise.all([
+    practicedThisWeek(db, mine.flatMap((m) => m.squad.members.map((x) => x.userId)), week),
+    loadCompanionBadges(db, mine.flatMap((m) => preview(m).map((x) => x.userId))),
+  ]);
   return {
     items: mine.map((m) => ({
       id: m.squad.id,
@@ -357,6 +376,13 @@ export async function listMySquads(db: Db, p: { userId: string; now?: Date }): P
         practicedFlags: m.squad.members.map((x) => done.has(x.userId)),
         minMembers: rules.min_members,
       }),
+      members: preview(m).map((x) => ({
+        ...x.user,
+        role: x.role === "owner" ? ("owner" as const) : ("member" as const),
+        isMe: x.userId === p.userId,
+        companion: companions.get(x.userId) ?? null,
+        practicedThisWeek: done.has(x.userId),
+      })),
     })),
     maxSquads: rules.max_squads_per_user,
     canJoinMore: mine.length < rules.max_squads_per_user,

@@ -97,7 +97,8 @@ export const squadRouter = router({
     .mutation(({ ctx, input }) => rotateSquadInvite(ctx.db, { userId: ctx.user.id, squadId: input.squadId })),
 
   /**
-   * Các tổ tôi đang ở: { items: [{ id, name, skill, role, memberCount, maxMembers, weeklyGoal }], maxSquads, canJoinMore }.
+   * Các tổ tôi đang ở: { items: [{ id, name, skill, role, memberCount, maxMembers, weeklyGoal, members }], maxSquads, canJoinMore }.
+   * `members` = xem trước tối đa 5 người: tóm tắt hồ sơ + { role, isMe, companion { species, stage } | null, practicedThisWeek }.
    * `weeklyGoal` = { weekStart, practiced, total, active, complete } — "cả tổ đều có luyện tuần này", không xếp hạng.
    */
   mine: protectedProcedure.query(({ ctx }) => listMySquads(ctx.db, { userId: ctx.user.id })),

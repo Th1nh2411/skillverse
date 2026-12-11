@@ -351,6 +351,12 @@ export async function commentOnPost(
   });
 }
 
+/**
+ * Bình luận của một bài — CÔNG KHAI (khách đọc được, D119). Bài phải đang hiển thị công khai theo đúng quy tắc của feed /
+ * trang mẹo: chưa ẩn, tác giả chưa xóa / không bị khóa / không dưới 16 tuổi, mẹo thì kỹ năng còn hoạt động — ngược lại
+ * NOT_FOUND (không lộ bình luận của bài đã ẩn). Bình luận đã xóa và bình luận của người đã xóa / bị khóa / dưới 16 tuổi
+ * không hiện.
+ */
 export async function listComments(
   db: Db,
   p: { postId: string; cursor?: string | null; limit?: number },
@@ -359,8 +365,13 @@ export async function listComments(
   nextCursor: string | null;
 }> {
   const limit = p.limit ?? 30;
+  const post = await db.post.findFirst({
+    where: { id: p.postId, ...visible, OR: [{ kind: { not: "tip" } }, { skill: { status: "active" } }] },
+    select: { id: true },
+  });
+  if (!post) throw new DomainError("NOT_FOUND", "Không tìm thấy bài viết.");
   const rows = await db.comment.findMany({
-    where: { postId: p.postId, deletedAt: null, user: { deletedAt: null, status: { not: "banned" } } },
+    where: { postId: p.postId, deletedAt: null, user: { deletedAt: null, status: { not: "banned" }, ...NOT_UNDER_16 } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit + 1,
     ...(p.cursor ? { cursor: { id: p.cursor }, skip: 1 } : {}),

@@ -17,6 +17,17 @@ export function getMediaLimits(db: PrismaClient): Promise<MediaLimits> {
   return getConfig<MediaLimits>(db, "media_limits");
 }
 
+/** Dự phòng khi app_config.media_limits chưa có `recorder` (DB chưa chạy migration 0008). */
+const DEFAULT_RECORDER = { height: 480, video_bits_per_second: 1_500_000 };
+
+/** Gợi ý máy quay (D75): chiều cao khung hình và bitrate cho MediaRecorder — dùng chung cho proof.limits và tip.limits.clip. */
+export function recorderHint(l: MediaLimits): { height: number; videoBitsPerSecond: number } {
+  return {
+    height: l.recorder?.height ?? DEFAULT_RECORDER.height,
+    videoBitsPerSecond: l.recorder?.video_bits_per_second ?? DEFAULT_RECORDER.video_bits_per_second,
+  };
+}
+
 function bad(message: string): never {
   throw new TRPCError({ code: "BAD_REQUEST", message });
 }

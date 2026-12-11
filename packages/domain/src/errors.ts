@@ -53,11 +53,15 @@ export type DomainErrorReason =
   | "SQUAD_CHEER_LIMIT"
   | "SQUAD_ALREADY_PRACTICED";
 
+/** Số liệu máy đọc được kèm lỗi (vd. `{ attemptsLeft: 3 }`) — api đưa ra ở `error.data.details`. Không chứa dữ liệu cá nhân. */
+export type DomainErrorDetails = Record<string, string | number | boolean | null>;
+
 export class DomainError extends Error {
   constructor(
     public readonly code: DomainErrorCode,
     message: string,
     public readonly reason: DomainErrorReason | null = null,
+    public readonly details: DomainErrorDetails | null = null,
   ) {
     super(message);
     this.name = "DomainError";

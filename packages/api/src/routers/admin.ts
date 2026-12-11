@@ -9,6 +9,7 @@ import {
   listProposals,
   listAppeals,
   listDisputedProofs,
+  listFoundingMembers,
   listReports,
   listUserSanctions,
   resolveAppeal,
@@ -128,6 +129,12 @@ export const adminRouter = router({
   setFounding: editorProcedure.input(setFoundingInput).mutation(({ ctx, input }) =>
     setFounding(ctx.db, { editorId: ctx.user.id, userId: input.userId, handle: input.handle, value: input.value }),
   ),
+
+  /**
+   * Những tài khoản đang mang nhãn "Thành viên sáng lập" (D84), theo handle. Trả { items: [{ userId, handle, displayName,
+   * avatarUrl, isFounding, createdAt }], total } — tối đa 200 dòng; gỡ nhãn bằng admin.setFounding({ userId, value: false }).
+   */
+  foundingMembers: editorProcedure.query(({ ctx }) => listFoundingMembers(ctx.db, { editorId: ctx.user.id })),
 
   /**
    * D108: bật / tắt một cờ tính năng (`groups` | `phone_verification`). Trả các cờ đang lưu { groups, phone_verification }.

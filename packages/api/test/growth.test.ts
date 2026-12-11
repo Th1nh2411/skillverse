@@ -109,7 +109,6 @@ describe("khách (chưa đăng nhập) — D79", () => {
       c.post.create({ body: "Bài của khách" }),
       c.post.react({ postId: id, kind: "like", on: true }),
       c.post.comment({ postId: id, body: "Hay" }),
-      c.post.comments({ postId: id }),
       c.social.follow({ handle: "nguoilon" }),
       c.message.threads(),
       c.notification.list(),

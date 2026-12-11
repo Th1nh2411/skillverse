@@ -153,6 +153,11 @@ export const tipListBySkillInput = z.object({
 });
 export type TipListBySkillInput = z.infer<typeof tipListBySkillInput>;
 
+/** tip.sitemap (công khai) — số mẹo tối đa cho một sơ đồ trang. */
+export const TIP_SITEMAP_MAX = 2000;
+export const tipSitemapInput = z.object({ limit: z.number().int().min(1).max(TIP_SITEMAP_MAX).default(TIP_SITEMAP_MAX) }).default({ limit: TIP_SITEMAP_MAX });
+export type TipSitemapInput = z.infer<typeof tipSitemapInput>;
+
 /** tip.listByUser (công khai). */
 export const tipListByUserInput = z.object({
   handle: handleSchema,

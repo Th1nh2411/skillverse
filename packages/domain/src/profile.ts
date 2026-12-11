@@ -70,6 +70,8 @@ export type Profile = {
   ageBand: AgeBand | null;
   /** Có xuất hiện trong danh sách "Đang học kỹ năng này" (D83) — chỉ có khi xem hồ sơ của chính mình; người khác null. */
   showInLearners: boolean | null;
+  /** Tài khoản có email không (không bao giờ trả địa chỉ) — chỉ có khi xem hồ sơ của chính mình; người khác null. */
+  hasEmail: boolean | null;
   /** Đã đọc quy tắc cộng đồng lúc nào (D86) — chỉ có khi xem hồ sơ của chính mình; người khác null. */
   rulesAckAt: Date | null;
   /** Bạn đồng hành (D101) — công khai cùng hồ sơ; null khi người này chưa chọn. */
@@ -97,6 +99,7 @@ export async function loadVisibleProfileUser(db: Db, input: { handle?: string; u
       isEditor: true,
       isFounding: true,
       showInLearners: true,
+      email: true,
       rulesAckAt: true,
       reputation: true,
       totalXp: true,
@@ -243,6 +246,7 @@ export async function getProfile(
     onboarded: user.onboardedAt !== null,
     ageBand: isMe ? toAgeBand(user.ageBand) : null,
     showInLearners: isMe ? user.showInLearners : null,
+    hasEmail: isMe ? Boolean(user.email) : null,
     rulesAckAt: isMe ? user.rulesAckAt : null,
     companion,
     character,

@@ -6,7 +6,7 @@
  * - Domain chỉ trả KHÓA object của media (`TipMediaRef`); tầng api đổi thành URL ký có thời hạn.
  */
 import { Prisma } from "@skillverse/db";
-import { cleanTipBody, cleanTipLine, tipTextIssue, TIP_TEXT_ISSUE_MESSAGES, type TipMediaKind, type TipSort } from "@skillverse/validation";
+import { cleanTipBody, cleanTipLine, tipTextIssue, TIP_SITEMAP_MAX, TIP_TEXT_ISSUE_MESSAGES, type TipMediaKind, type TipSort } from "@skillverse/validation";
 import { NOT_UNDER_16 } from "./age";
 import { recordEvent } from "./analytics";
 import { getConfig, getRarityThresholds, type MediaLimits, type RarityThresholds } from "./config";
@@ -419,6 +419,23 @@ export async function getTip(db: Db, p: { tipId: string; viewerId?: string | nul
   const [view] = row ? await toTipViews(db, [row], p.viewerId, p.now ?? new Date()) : [];
   if (!view) throw new DomainError("NOT_FOUND", "Không tìm thấy mẹo.");
   return view;
+}
+
+/**
+ * tip.sitemap — id + thời điểm sửa gần nhất của mọi mẹo đang hiển thị công khai (cùng điều kiện `visibleTip`), mới nhất
+ * trước, MỘT truy vấn cho mọi kỹ năng. Không có nội dung, không có tác giả.
+ */
+export async function listTipsForSitemap(
+  db: Db,
+  p: { limit?: number } = {},
+): Promise<{ items: { id: string; skillSlug: string; updatedAt: Date }[] }> {
+  const rows = await db.post.findMany({
+    where: visibleTip,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: Math.min(Math.max(p.limit ?? TIP_SITEMAP_MAX, 1), TIP_SITEMAP_MAX),
+    select: { id: true, createdAt: true, editedAt: true, skill: { select: { slug: true } } },
+  });
+  return { items: rows.flatMap((r) => (r.skill ? [{ id: r.id, skillSlug: r.skill.slug, updatedAt: r.editedAt ?? r.createdAt }] : [])) };
 }
 
 type Cursor = { s: "new"; t: string; id: string } | { s: "top"; o: number };

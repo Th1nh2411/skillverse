@@ -504,7 +504,7 @@ export type ProposalSummary = {
   kind: ProposalKind;
   status: ProposalStatus;
   title: string;
-  author: { handle: string; displayName: string };
+  author: UserSummary;
   skill: { slug: string; name: string } | null;
   targetLevel: number | null;
   /** Tên mốc của targetLevel (sửa tiêu chí). */
@@ -531,7 +531,7 @@ function titleOf(kind: ProposalKind, payload: unknown): string {
 }
 
 const summaryInclude = {
-  author: { select: { handle: true, displayName: true } },
+  author: { select: USER_SUMMARY_SELECT },
   skill: { select: { slug: true, name: true } },
   skillLevel: { select: { level: true, title: true } },
   _count: { select: { proposalComments: true } },

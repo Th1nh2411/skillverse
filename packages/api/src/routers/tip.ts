@@ -3,13 +3,14 @@
  * đăng / sửa / xóa cần đăng nhập, đủ tuổi (reason AGE_REQUIRED / AGE_RESTRICTED) và không bị cấm đăng.
  * Media trả về là URL GET đã ký (`media: { kind, url, posterUrl, expiresAt }`), không bao giờ là khóa object.
  */
-import { createTip, deleteTip, getTip, listTipsBySkill, listTipsByUser, updateTip } from "@skillverse/domain";
+import { createTip, deleteTip, getTip, listTipsBySkill, listTipsByUser, listTipsForSitemap, updateTip } from "@skillverse/domain";
 import {
   tipCreateInput,
   tipIdInput,
   tipListBySkillInput,
   tipListByUserInput,
   tipPresignMediaInput,
+  tipSitemapInput,
   tipUpdateInput,
   TIP_BODY_MAX,
   TIP_MAX_STEPS,
@@ -65,6 +66,13 @@ export const tipRouter = router({
   get: publicProcedure
     .input(tipIdInput)
     .query(async ({ ctx, input }) => signTip(ctx.storage, await getTip(ctx.db, { tipId: input.id, viewerId: ctx.user?.id ?? null }))),
+
+  /**
+   * CÔNG KHAI, cho sitemap: mọi mẹo đang hiển thị của MỌI kỹ năng trong một truy vấn, mới nhất trước.
+   * Input { limit? } (1–2000, mặc định 2000). Trả { items: [{ id, skillSlug, updatedAt }] } (`updatedAt` = lúc sửa gần nhất,
+   * chưa sửa thì lúc đăng).
+   */
+  sitemap: publicProcedure.input(tipSitemapInput).query(({ ctx, input }) => listTipsForSitemap(ctx.db, { limit: input.limit })),
 
   /** Mẹo của một kỹ năng (lọc theo mốc nếu có); sort "top" (mặc định) hoặc "new". Trả { items, nextCursor }. */
   listBySkill: publicProcedure.input(tipListBySkillInput).query(async ({ ctx, input }) =>

@@ -272,6 +272,7 @@ export async function verifyPhoneCode(
       "BAD_REQUEST",
       left > 0 ? `Mã chưa đúng. Bạn còn ${left} lần thử.` : "Mã chưa đúng. Xin mã mới nhé.",
       "PHONE_CODE_INVALID",
+      { attemptsLeft: left },
     );
   }
 

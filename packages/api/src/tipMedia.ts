@@ -23,7 +23,7 @@ import {
 } from "@skillverse/domain";
 import type { TipMediaInput, TipMediaKind, TipUploadKind } from "@skillverse/validation";
 import type { SessionUser } from "./context";
-import { UPLOAD_URL_TTL_S } from "./media";
+import { recorderHint, UPLOAD_URL_TTL_S } from "./media";
 import type { Storage } from "./storage";
 
 /** Thời hạn URL xem media của mẹo (giây) — tham số kỹ thuật. URL còn hiệu lực ít nhất một nửa khoảng này. */
@@ -82,7 +82,14 @@ export async function getTipComposerLimits(db: PrismaClient) {
   const [limits, clip] = await Promise.all([getTipLimits(db), getConfig<MediaLimits>(db, "media_limits")]);
   return {
     image: { maxMb: limits.max_image_mb, maxBytes: limits.max_image_mb * 1024 * 1024, allowedTypes: limits.image_types },
-    clip: { maxMb: clip.max_mb, maxBytes: clip.max_mb * 1024 * 1024, maxSeconds: clip.max_seconds, allowedTypes: clip.allowed_types },
+    clip: {
+      maxMb: clip.max_mb,
+      maxBytes: clip.max_mb * 1024 * 1024,
+      maxSeconds: clip.max_seconds,
+      allowedTypes: clip.allowed_types,
+      /** Cùng gợi ý máy quay với proof.limits (D75) — UI không cần gọi hai truy vấn. */
+      recorder: recorderHint(clip),
+    },
     maxPerDay: limits.max_per_day,
     editWindowHours: limits.edit_window_hours,
   };

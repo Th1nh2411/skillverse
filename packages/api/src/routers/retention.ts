@@ -5,6 +5,7 @@
 import {
   createRecapShare,
   getRecap,
+  getRecapAvailability,
   getRecapShareCard,
   getRhythm,
   listPracticeLogs,
@@ -45,6 +46,14 @@ export const recapRouter = router({
   month: protectedProcedure
     .input(recapPeriodInput)
     .query(({ ctx, input }) => getRecap(ctx.db, { userId: ctx.user.id, year: input.year, month: input.month })),
+
+  /**
+   * Kỳ này có gì để xem không — rẻ, KHÔNG ghi `recap_view`, không tính / lưu tổng kết. Cùng input với recap.month.
+   * Trả { available, complete }. Kỳ chưa bắt đầu → { available: false, complete: false } (không lỗi).
+   */
+  available: protectedProcedure
+    .input(recapPeriodInput)
+    .query(({ ctx, input }) => getRecapAvailability(ctx.db, { userId: ctx.user.id, year: input.year, month: input.month })),
 
   /**
    * Tạo mã chia sẻ thẻ tổng kết của một kỳ ĐÃ KHÉP (kỳ đang chạy → PRECONDITION_FAILED). Idempotent — trả lại mã

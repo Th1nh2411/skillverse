@@ -146,6 +146,7 @@ describe("tùy chọn thông báo (D89)", () => {
       quietHours: null,
       defaultQuietHours: { startHour: 22, endHour: 7 },
       timezone: "Asia/Ho_Chi_Minh",
+      hasEmail: true,
     });
     const a = await updateNotificationPrefs(db, { userId: author.id, emailDigest: false, quietHours: { startHour: 21, endHour: 8 }, now: NOW });
     expect(a).toMatchObject({ emailActivity: true, emailDigest: false, pushEnabled: true, quietHours: { startHour: 21, endHour: 8 } });

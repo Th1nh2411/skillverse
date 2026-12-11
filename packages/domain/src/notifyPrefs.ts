@@ -18,6 +18,8 @@ export type NotificationPrefsView = {
   /** Giờ yên lặng mặc định hiện hành (app_config.push_rules.quiet_hours) để UI hiển thị. */
   defaultQuietHours: { startHour: number; endHour: number };
   timezone: "Asia/Ho_Chi_Minh";
+  /** Tài khoản có địa chỉ email không (tài khoản Zalo / Facebook thì không — UI ẩn công tắc email). Không bao giờ trả địa chỉ. */
+  hasEmail: boolean;
 };
 
 export type UnsubscribeKind = "activity" | "digest";
@@ -66,7 +68,11 @@ const camel = (q: QuietHours) => ({ startHour: q.start_hour, endHour: q.end_hour
 
 /** user.notificationPrefs — tùy chọn của chính người dùng. */
 export async function getNotificationPrefs(db: Db, p: { userId: string }): Promise<NotificationPrefsView> {
-  const [row, dq] = await Promise.all([db.notificationPrefs.findUnique({ where: { userId: p.userId } }), defaultQuiet(db)]);
+  const [row, dq, user] = await Promise.all([
+    db.notificationPrefs.findUnique({ where: { userId: p.userId } }),
+    defaultQuiet(db),
+    db.user.findUnique({ where: { id: p.userId }, select: { email: true } }),
+  ]);
   const own = parseQuietHours(row?.quietHours);
   return {
     emailActivity: row?.emailActivity ?? true,
@@ -75,6 +81,7 @@ export async function getNotificationPrefs(db: Db, p: { userId: string }): Promi
     quietHours: own ? camel(own) : null,
     defaultQuietHours: camel(dq),
     timezone: "Asia/Ho_Chi_Minh",
+    hasEmail: Boolean(user?.email),
   };
 }
 

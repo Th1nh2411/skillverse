@@ -15,6 +15,7 @@ import {
   listDuels,
   listMessages,
   listNotifications,
+  countUnreadNotifications,
   listSwaps,
   listThreads,
   markNotificationsRead,
@@ -53,7 +54,7 @@ import {
 import { VIEW_URL_TTL_S } from "../media";
 import type { Storage } from "../storage";
 import { signFeed } from "../tipMedia";
-import { protectedProcedure, router } from "../trpc";
+import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 /** Thay khóa object của video trong trận đấu bằng URL ký có thời hạn. */
 async function signDuel(storage: Storage, d: DuelView) {
@@ -90,7 +91,11 @@ export const postRouter = router({
   comment: protectedProcedure
     .input(postCommentInput)
     .mutation(({ ctx, input }) => commentOnPost(ctx.db, { postId: input.postId, userId: ctx.user.id, body: input.body })),
-  comments: protectedProcedure
+  /**
+   * CÔNG KHAI (D119): bình luận của một bài đang hiển thị công khai (mẹo, bài viết, bài lên mốc), cũ trước.
+   * Trả { items: [{ id, body, createdAt, author }], nextCursor }. Bài đã ẩn / không tồn tại → NOT_FOUND. Viết vẫn cần đăng nhập.
+   */
+  comments: publicProcedure
     .input(postCommentsInput)
     .query(({ ctx, input }) => listComments(ctx.db, { postId: input.postId, cursor: input.cursor })),
   create: protectedProcedure
@@ -172,6 +177,8 @@ export const notificationRouter = router({
   list: protectedProcedure
     .input(notificationsInput)
     .query(({ ctx, input }) => listNotifications(ctx.db, { userId: ctx.user.id, cursor: input.cursor })),
+  /** Số thông báo chưa đọc cho huy hiệu thanh điều hướng — chỉ đếm, không tải danh sách. Trả { count }. */
+  unreadCount: protectedProcedure.query(({ ctx }) => countUnreadNotifications(ctx.db, { userId: ctx.user.id })),
   markRead: protectedProcedure
     .input(markNotificationsReadInput)
     .mutation(({ ctx, input }) => markNotificationsRead(ctx.db, { userId: ctx.user.id, ids: input.ids })),

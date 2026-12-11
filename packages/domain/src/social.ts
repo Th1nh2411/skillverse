@@ -371,6 +371,11 @@ export async function listNotifications(
   };
 }
 
+/** Chỉ số thông báo chưa đọc — một truy vấn COUNT trên index một phần (cho huy hiệu ở thanh điều hướng). */
+export async function countUnreadNotifications(db: Db, p: { userId: string }): Promise<{ count: number }> {
+  return { count: await db.notification.count({ where: { userId: p.userId, readAt: null } }) };
+}
+
 /** Đánh dấu đã đọc (ids hoặc tất cả). */
 export async function markNotificationsRead(
   db: Db,

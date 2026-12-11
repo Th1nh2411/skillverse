@@ -194,7 +194,7 @@ describe("tổ đội (D109)", () => {
     expect(preview.members).toEqual([{ handle: "an_a", displayName: "An", avatarUrl: null, isFounding: false }]);
     await expectReason(getSquadInvitePreview(db, { userId: b.id, inviteCode: "khong-co-ma-nay-dau-nhe" }), "NOT_FOUND", "SQUAD_INVITE_INVALID");
 
-    expect(await joinSquad(db, { userId: b.id, inviteCode, now: NOW })).toEqual({ squadId: id, alreadyMember: false });
+    expect(await joinSquad(db, { userId: b.id, inviteCode, now: new Date(NOW.getTime() + 1000) })).toEqual({ squadId: id, alreadyMember: false });
     expect(await joinSquad(db, { userId: b.id, inviteCode, now: NOW })).toEqual({ squadId: id, alreadyMember: true });
     expect(await db.event.count({ where: { name: "squad_join" } })).toBe(1);
 
@@ -210,6 +210,10 @@ describe("tổ đội (D109)", () => {
         memberCount: 2,
         maxMembers: 5,
         weeklyGoal: { weekStart: WEEK, practiced: 0, total: 2, active: true, complete: false },
+        members: [
+          { handle: "an_a", displayName: "An", avatarUrl: null, isFounding: false, role: "owner", isMe: false, companion: null, practicedThisWeek: false },
+          { handle: "binh_b", displayName: "Bình", avatarUrl: null, isFounding: false, role: "member", isMe: true, companion: null, practicedThisWeek: false },
+        ],
       },
     ]);
   });

@@ -6,6 +6,7 @@ import { RULES_CONTEXTS, type RulesContext } from "@skillverse/validation";
 import { getConfig, type CommunityRules, type ReviewPresets } from "./config";
 import type { Db } from "./db";
 import { DomainError } from "./errors";
+import { USER_SUMMARY_SELECT, type UserSummary } from "./userSummary";
 
 export type { RulesContext };
 
@@ -54,6 +55,28 @@ export async function ackRules(db: Db, p: { userId: string; now?: Date }): Promi
  * Gắn / gỡ nhãn "Thành viên sáng lập" (chỉ biên tập viên). Nhãn dành cho tài khoản THẬT của đội ngũ và những người
  * dùng đầu tiên — gieo mật độ trung thực, không có tài khoản giả.
  */
+export type FoundingMember = UserSummary & { userId: string; createdAt: Date };
+
+/** admin.foundingMembers — những tài khoản đang mang nhãn "Thành viên sáng lập" (chỉ biên tập viên), theo handle. */
+export async function listFoundingMembers(
+  db: Db,
+  p: { editorId: string; limit?: number },
+): Promise<{ items: FoundingMember[]; total: number }> {
+  const editor = await db.user.findUnique({ where: { id: p.editorId }, select: { isEditor: true, deletedAt: true } });
+  if (!editor?.isEditor || editor.deletedAt) throw new DomainError("FORBIDDEN", "Chỉ biên tập viên được thực hiện.");
+  const where = { isFounding: true, deletedAt: null };
+  const [rows, total] = await Promise.all([
+    db.user.findMany({
+      where,
+      orderBy: { handle: "asc" },
+      take: Math.min(Math.max(p.limit ?? 200, 1), 500),
+      select: { id: true, createdAt: true, ...USER_SUMMARY_SELECT },
+    }),
+    db.user.count({ where }),
+  ]);
+  return { items: rows.map(({ id, ...u }) => ({ ...u, userId: id })), total };
+}
+
 export async function setFounding(
   db: Db,
   p: { editorId: string; userId?: string; handle?: string; value: boolean },
