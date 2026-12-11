@@ -68,18 +68,18 @@ Theo lộ trình trong `reports/Kế hoạch tăng trưởng SkillVerse.md`. Quy
 
 ### Kiểm tra cuối (2026-12-10)
 - `pnpm lint && pnpm typecheck && pnpm test`: xanh; 422 unit test (domain 258, api 115, validation 49).
-- `E2E_PROD=1 pnpm e2e`: 136/136 trên bản build production (một lượt chạy sau khi sửa spec).
+- `E2E_PROD=1 pnpm e2e`: 136/136 trên bản build production, chạy lại sau lượt vá chỗ hở (2026-12-11) vẫn 136/136.
+- Lượt vá (2026-12-11): 10 chỗ hở backend (bình luận mẹo đọc công khai, `hasEmail`, đếm chưa đọc, `recap.available`…); 404 thật cho trang công khai (D120); bảng trượt co theo nội dung; tự bật lại push sau đăng nhập; bớt chữ trang kỹ năng. Unit test: 433.
 - Migration 0001–0019; `SEED_RESET=1 pnpm db:seed` chạy lặp được. DB dev đã seed lại sạch (`groups` bật, `phone_verification` tắt).
 
 ### Còn tồn tại / chưa kiểm chứng
 - Đăng nhập Zalo chưa chạy với máy chủ Zalo thật (chỉ test với bản giả lập); Facebook, Google One Tap chưa chạy thật vì chưa có khóa. Giả định ghi trong `docs/DEPLOY.md`.
-- Tài khoản Zalo/Facebook không có email; chưa có gộp tài khoản, chưa có đổi số điện thoại. Màn cài đặt thông báo chưa ẩn công tắc email cho các tài khoản này.
+- Tài khoản Zalo/Facebook không có email; chưa có gộp tài khoản, chưa có đổi số điện thoại.
 - Chưa nối nhà cung cấp SMS thật (local in mã ra console). Email thật (SMTP) và web push thật chưa chạy trọn vòng.
 - Chưa thử trên điện thoại thật: làm theo `docs/DEVICE-TEST.md`.
 - Pháp lý: Nghị định 147/2024 (xác thực số điện thoại, giấy phép khi đông người dùng) cần luật sư xác nhận.
-- `docs/THEME-REVIEW.md` còn ghi line-height cũ của hero/display (1.15/1.17); giá trị thật là 1.2/1.22. Trang đăng nhập và trang chủ khách còn đặt `leading-[1.18]` riêng.
+- `docs/THEME-REVIEW.md` còn ghi line-height cũ của hero/display (1.15/1.17); giá trị thật là 1.2/1.22.
 - Bộ lọc "nét mực" của thú đồng hành chưa đo hiệu năng trên máy yếu.
-- Khách chưa đọc được bình luận của mẹo (`post.comments` cần đăng nhập). Ảnh OG của mẹo chưa có hình.
-- Thẻ tổ đội trong danh sách chỉ hiện số thành viên, chưa có avatar.
+- Ảnh OG của mẹo chưa có hình. Thông báo đẩy tự bật lại sau đăng nhập chưa thử trên trình duyệt thật.
 - Một số spec e2e có thể để lại trạng thái trong DB dùng chung; mới sửa chỗ gây lỗi (`post_ban`). e2e tự gọi `caffeinate` trên macOS để máy không ngủ giữa lượt chạy.
-- Các mục tồn tại từ MVP (404 trả 200 ở segment có `loading.tsx`, SHA-256 thay perceptual hash, chưa triển khai thật Vercel/Neon/R2) vẫn còn.
+- Các mục tồn tại từ MVP (SHA-256 thay perceptual hash, chưa triển khai thật Vercel/Neon/R2) vẫn còn. Lỗi 404 trả 200 đã sửa (D120).
