@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
         sessionToken: result.sessionToken,
         expires: result.expires.toISOString(),
       })
-    : NextResponse.redirect(new URL(next, req.url), 303);
+    : // Location tương đối: sau proxy/tunnel, req.url mang host nội bộ (vd. 0.0.0.0) chứ không phải host người dùng mở.
+      new NextResponse(null, { status: 303, headers: { Location: next } });
   setSessionCookie(res, req, result);
   return res;
 }
