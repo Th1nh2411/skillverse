@@ -105,7 +105,7 @@ async function PickSkill() {
 
 async function Compose({ slug, levelId }: { slug: string; levelId: string | null }) {
   const api = await getServerCaller();
-  const [d, limits, video] = await Promise.all([orNotFound(api.skill.detail({ slug })), api.tip.limits(), api.proof.limits()]);
+  const [d, limits] = await Promise.all([orNotFound(api.skill.detail({ slug })), api.tip.limits()]);
   return (
     <TipComposer
       limits={{
@@ -115,8 +115,8 @@ async function Compose({ slug, levelId }: { slug: string; levelId: string | null
         stepMax: limits.stepMax,
         maxPerDay: limits.maxPerDay,
         image: limits.image,
-        // Clip dùng chung giới hạn và gợi ý máy quay với video bằng chứng (D75).
-        clip: { maxMb: limits.clip.maxMb, maxSeconds: limits.clip.maxSeconds, allowedTypes: limits.clip.allowedTypes, recorder: video.recorder },
+        // Giới hạn và gợi ý máy quay của clip đến thẳng từ `tip.limits` (D119).
+        clip: { maxMb: limits.clip.maxMb, maxSeconds: limits.clip.maxSeconds, allowedTypes: limits.clip.allowedTypes, recorder: limits.clip.recorder },
       }}
       skill={{ id: d.id, slug: d.slug, name: d.name, categorySlug: d.category.slug, rarity: d.rarity }}
       levels={d.levels.map((l) => ({ skillLevelId: l.skillLevelId, level: l.level, title: l.title }))}

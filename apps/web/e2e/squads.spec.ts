@@ -33,6 +33,9 @@ test.describe("Tổ đội", () => {
     const card = page.locator(`[data-squad="${squad.id}"]`);
     await expect(card).toContainText(SQUAD_NAME);
     await expect(card.locator("[data-goal]")).toBeVisible();
+    // Thẻ có ảnh đại diện từng thành viên (bạn đồng hành nếu có); tên nằm trong nhãn truy cập.
+    await expect(card.locator("[data-squad-members]")).toHaveAttribute("data-squad-members", String(squad.members.length));
+    await expect(card.getByRole("img", { name: new RegExp(`^${squad.members.length} trên \\d+ người: `) })).toBeVisible();
     await expectBasicA11y(page, "Tổ đội (danh sách)");
 
     await card.click();

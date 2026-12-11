@@ -1,13 +1,20 @@
 /** Đọc lỗi tRPC phía trình duyệt: mã `reason` của DomainError và lỗi Zod theo trường (xem errorFormatter ở packages/api). */
 type Loose = {
   message?: unknown;
-  data?: { reason?: unknown; zodError?: { formErrors?: string[]; fieldErrors?: Record<string, string[] | undefined> } | null } | null;
+  data?: { reason?: unknown; details?: unknown; zodError?: { formErrors?: string[]; fieldErrors?: Record<string, string[] | undefined> } | null } | null;
 };
 
 /** Mã máy ổn định: AGE_REQUIRED, TIP_DAILY_LIMIT, TIP_MEDIA_INVALID, RATE_LIMITED, FEEDBACK_REQUIRED… */
 export function reasonOf(e: unknown): string | null {
   const r = (e as Loose | null)?.data?.reason;
   return typeof r === "string" ? r : null;
+}
+
+/** Số liệu kèm lỗi (`data.details`, D119) — ví dụ `{ attemptsLeft }` khi nhập sai mã. Không có → null. */
+export function detailNumber(e: unknown, key: string): number | null {
+  const d = (e as Loose | null)?.data?.details;
+  const v = d && typeof d === "object" ? (d as Record<string, unknown>)[key] : null;
+  return typeof v === "number" ? v : null;
 }
 
 /** Lỗi Zod theo trường (thông điệp đầu tiên của mỗi trường); {} nếu không phải lỗi Zod. */

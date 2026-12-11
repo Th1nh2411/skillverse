@@ -11,8 +11,8 @@ import { devToken, trpcMutation, trpcQuery } from "./helpers/trpc";
  */
 const ok = (data: unknown, dates: Record<string, string[]> = {}) =>
   JSON.stringify([{ result: { data: { json: data, ...(Object.keys(dates).length ? { meta: { values: dates } } : {}) } } }]);
-const fail = (code: string, httpStatus: number, reason: string, message: string) =>
-  JSON.stringify([{ error: { json: { message, code: -32000, data: { code, httpStatus, reason, zodError: null } } } }]);
+const fail = (code: string, httpStatus: number, reason: string, message: string, details: Record<string, number> | null = null) =>
+  JSON.stringify([{ error: { json: { message, code: -32000, data: { code, httpStatus, reason, details, zodError: null } } } }]);
 const reply = (route: Route, status: number, body: string) => route.fulfill({ status, contentType: "application/json", body });
 
 async function setPhoneFlag(request: APIRequestContext, value: boolean): Promise<void> {
@@ -62,7 +62,7 @@ test.describe("Xác minh số điện thoại", () => {
     await page.route("**/api/trpc/phone.verify*", (route) => {
       verifies++;
       return verifies === 1
-        ? reply(route, 400, fail("BAD_REQUEST", 400, "PHONE_CODE_INVALID", "Mã chưa đúng. Bạn còn 4 lần thử."))
+        ? reply(route, 400, fail("BAD_REQUEST", 400, "PHONE_CODE_INVALID", "Mã chưa đúng. Bạn còn 4 lần thử.", { attemptsLeft: 4 }))
         : reply(route, 200, ok({ verified: true, maskedPhone: "•••• ••• 678", verifiedAt: new Date().toISOString() }, { verifiedAt: ["Date"] }));
     });
 

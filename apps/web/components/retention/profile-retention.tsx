@@ -18,7 +18,9 @@ export async function ProfileRetention({ className = "" }: { className?: string 
   const nowVn = new Date(Date.now() + 7 * 60 * 60 * 1000);
   const m0 = nowVn.getUTCMonth();
   const prev = m0 === 0 ? { year: nowVn.getUTCFullYear() - 1, month: 12 } : { year: nowVn.getUTCFullYear(), month: m0 };
-  const showRecap = nowVn.getUTCDate() <= RECAP_CARD_DAYS && rhythm.bestWeeks > 0;
+  // Đầu tháng mới hỏi máy chủ tháng trước có gì để tổng kết không (`recap.available`, D119 — không ghi lượt xem).
+  const showRecap =
+    nowVn.getUTCDate() <= RECAP_CARD_DAYS && (await api.recap.available(prev).then((r) => r.available && r.complete).catch(() => false));
 
   return (
     <div className={`flex flex-col gap-2.5 ${className}`}>

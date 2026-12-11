@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { PHONE_EVENT, type PhoneRetry } from "@/lib/phone-gate";
 import { useTRPC } from "@/lib/trpc";
-import { errorText, reasonOf } from "@/lib/trpc-error";
+import { detailNumber, errorText, reasonOf } from "@/lib/trpc-error";
 
 type Pending = { maskedPhone: string | null; resendAt: Date; attemptsLeft: number | null };
 
@@ -232,7 +232,6 @@ function CodeStep({
   onVerified: () => void;
 }) {
   const trpc = useTRPC();
-  const qc = useQueryClient();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
@@ -247,20 +246,15 @@ function CodeStep({
   const verify = useMutation(
     trpc.phone.verify.mutationOptions({
       onSuccess: () => onVerified(),
-      onError: async (e) => {
+      onError: (e) => {
         const r = reasonOf(e);
         setCode("");
         if (r === "PHONE_ALREADY_VERIFIED") return onVerified();
         if (r === "PHONE_TAKEN") return onChangeNumber(PHONE_ERRORS.PHONE_TAKEN);
         setError(phoneErrorText(e, "Mã chưa đúng. Thử lại nhé."));
         input.current?.focus();
-        if (r === "PHONE_CODE_INVALID") {
-          // Số lần còn lại lấy từ máy chủ (bộ đếm tăng trước khi so mã).
-          const s = await qc.fetchQuery(trpc.phone.status.queryOptions(undefined, { staleTime: 0 })).catch(() => null);
-          setLeft(s?.pending?.attemptsLeft ?? null);
-        } else {
-          setLeft(null);
-        }
+        // Số lần còn lại đi kèm ngay trong lỗi (`data.details.attemptsLeft`, D119).
+        setLeft(r === "PHONE_CODE_INVALID" ? detailNumber(e, "attemptsLeft") : null);
       },
     }),
   );

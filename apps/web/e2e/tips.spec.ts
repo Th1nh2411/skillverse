@@ -130,7 +130,7 @@ test.describe.serial("Mẹo nhanh — viết, sửa, lưu, xóa", () => {
     await expect(page.getByRole("list", { name: "Các bước" }).getByRole("listitem")).toHaveCount(2);
   });
 
-  test("thích, bình luận, Lưu (đếm số), thấy trong bộ sưu tập Đã lưu, sửa trong 24 giờ, rồi xóa", async ({ page, request }) => {
+  test("thích, bình luận, Lưu (đếm số), thấy trong bộ sưu tập Đã lưu, sửa trong 24 giờ, rồi xóa", async ({ page, request, browser }) => {
     const token = await devToken(request, "hoangnam");
     const mine = await trpcQuery(request, token, "tip.listByUser", { handle: "hoangnam", limit: 30 });
     const tip = (mine.data as { items: Tip[] }).items.find((t) => t.title.startsWith("E2E"));
@@ -142,6 +142,20 @@ test.describe.serial("Mẹo nhanh — viết, sửa, lưu, xóa", () => {
     await page.getByRole("textbox", { name: "Bình luận" }).fill("Mẹo hay quá");
     await page.getByRole("button", { name: "Gửi bình luận" }).click();
     await expect(page.getByRole("region", { name: "Bình luận" }).getByText("Mẹo hay quá")).toBeVisible();
+
+    // D119: khách đọc được bình luận; chỉ khi bấm viết mới gặp lời mời đăng nhập.
+    const guest = await browser.newContext({ baseURL: new URL(page.url()).origin, locale: "vi-VN", viewport: { width: 390, height: 844 } });
+    try {
+      const gp = await guest.newPage();
+      await gotoScreen(gp, `/tips/${tip!.id}`, "Trang mẹo (khách)");
+      const comments = gp.getByRole("region", { name: "Bình luận" });
+      await expect(comments.getByText("Mẹo hay quá")).toBeVisible();
+      await expect(comments.getByRole("textbox")).toHaveCount(0);
+      await comments.getByRole("button", { name: "Viết bình luận" }).click();
+      await expect(gp.getByRole("dialog", { name: "Giữ tiến độ của bạn" }).getByText("Đăng nhập để bình luận.")).toBeVisible();
+    } finally {
+      await guest.close();
+    }
     await page.getByRole("button", { name: "Lưu", exact: true }).click();
     await expect(page.getByRole("button", { name: "Bỏ lưu" })).toHaveText("1");
     await expectBasicA11y(page, "Trang mẹo (tác giả)");
@@ -227,7 +241,18 @@ test.describe("Đang học, nhãn sáng lập, quyền riêng tư", () => {
     await expect(page.getByRole("status").filter({ hasText: "@hoangnam" })).toContainText("đã có nhãn");
     const p = await trpcQuery(request, null, "profile.byHandle", { handle: "hoangnam" });
     expect((p.data as { isFounding: boolean }).isFounding).toBe(true);
-    await page.getByRole("button", { name: "Gỡ nhãn" }).click();
+    // Danh sách "Đang có nhãn" (admin.foundingMembers) cập nhật theo; mỗi dòng có nút gỡ riêng.
+    const row = page.locator('[data-founding-member="hoangnam"]');
+    await expect(row).toBeVisible();
+    await page.getByRole("button", { name: "Gỡ nhãn", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "@hoangnam" })).toContainText("đã gỡ nhãn");
+    await expect(row).toHaveCount(0);
+    // Gắn lại rồi gỡ bằng nút trên dòng.
+    await page.getByRole("button", { name: "Gắn nhãn" }).click();
+    await expect(row).toBeVisible();
+    await row.getByRole("button", { name: "Gỡ nhãn của Hoàng Nam" }).click();
+    await expect(row).toHaveCount(0);
+    const after = await trpcQuery(request, null, "profile.byHandle", { handle: "hoangnam" });
+    expect((after.data as { isFounding: boolean }).isFounding).toBe(false);
   });
 });

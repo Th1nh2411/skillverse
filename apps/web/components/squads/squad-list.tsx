@@ -6,7 +6,8 @@ import { useState } from "react";
 import type { RouterOutputs } from "@skillverse/api";
 import { CampArt } from "@/components/illustrations";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { EmptyState, QueryError } from "@/components/ui/misc";
+import { Avatar, EmptyState, QueryError } from "@/components/ui/misc";
+import { CompanionAvatar } from "@/components/game/companion/companion";
 import { skillIcon } from "@/lib/skill-visual";
 import { useTRPC } from "@/lib/trpc";
 import { CreateSquadSheet, type SquadSkillOption } from "./create-squad";
@@ -87,9 +88,29 @@ function SquadCard({ s }: { s: Item }) {
             <span className="truncate">{s.name}</span>
             {s.role === "owner" ? <Crown size={15} className="shrink-0 text-accent" role="img" aria-label="Bạn là chủ tổ" /> : null}
           </span>
-          <span className="flex items-center gap-2 text-meta text-muted">
-            <span className="truncate">{s.skill.name}</span>
-            <span className="tabular inline-flex shrink-0 items-center gap-1" aria-label={`${s.memberCount} trên ${s.maxMembers} người`}>
+          <span className="truncate text-meta text-muted">{s.skill.name}</span>
+          {/* Thành viên (tối đa 5, vào sớm trước): bạn đồng hành nếu có, không thì chữ cái đầu. Tên nằm trong nhãn truy cập. */}
+          <span
+            className="mt-1 flex items-center gap-2"
+            role="img"
+            aria-label={`${s.memberCount} trên ${s.maxMembers} người: ${s.members.map((m) => (m.isMe ? "bạn" : m.displayName)).join(", ")}`}
+          >
+            <span className="flex -space-x-1.5" aria-hidden data-squad-members={s.members.length}>
+              {s.members.map((m) =>
+                m.companion ? (
+                  <CompanionAvatar
+                    key={m.handle}
+                    species={m.companion.species}
+                    stage={m.companion.stage}
+                    size={26}
+                    className={`rounded-full ring-2 ${m.practicedThisWeek ? "ring-teal" : "ring-surface"}`}
+                  />
+                ) : (
+                  <Avatar key={m.handle} name={m.displayName} size={26} className={`ring-2 ${m.practicedThisWeek ? "ring-teal" : "ring-surface"}`} />
+                ),
+              )}
+            </span>
+            <span className="tabular inline-flex shrink-0 items-center gap-1 text-meta text-muted">
               <Users size={13} aria-hidden />
               {s.memberCount}/{s.maxMembers}
             </span>

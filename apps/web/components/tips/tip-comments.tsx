@@ -12,11 +12,11 @@ import { ageErrorOf } from "@/lib/age";
 import { formatNumber } from "@/lib/skill-visual";
 import { timeAgo } from "@/lib/time";
 import { useTRPC } from "@/lib/trpc";
-import { errorText } from "@/lib/trpc-error";
+import { errorText, reasonOf } from "@/lib/trpc-error";
 
 /**
- * Bình luận của một mẹo. Người đã đăng nhập đọc và viết; khách thấy số bình luận và lời mời đăng nhập
- * (`post.comments` hiện cần tài khoản). Quy tắc cộng đồng nằm ngay trên ô nhập.
+ * Bình luận của một mẹo. Ai cũng đọc được (`post.comments` công khai, D119); viết thì cần tài khoản: khách bấm
+ * "Viết bình luận" mới thấy lời mời đăng nhập. Quy tắc cộng đồng nằm ngay trên ô nhập.
  */
 export function TipComments({ tipId, initialCount, onCount }: { tipId: string; initialCount: number; onCount?: (n: number) => void }) {
   const trpc = useTRPC();
@@ -27,7 +27,7 @@ export function TipComments({ tipId, initialCount, onCount }: { tipId: string; i
   const q = useInfiniteQuery(
     trpc.post.comments.infiniteQueryOptions(
       { postId: tipId },
-      { getNextPageParam: (p) => p.nextCursor ?? undefined, enabled: viewer.signedIn },
+      { getNextPageParam: (p) => p.nextCursor ?? undefined },
     ),
   );
   const send = useMutation(
@@ -50,12 +50,7 @@ export function TipComments({ tipId, initialCount, onCount }: { tipId: string; i
         {count > 0 ? <span className="text-sm font-semibold text-muted">{formatNumber(count)}</span> : null}
       </h2>
 
-      {!viewer.signedIn ? (
-        <Button variant="secondary" size="md" className="self-start" aria-haspopup="dialog" onClick={() => requireAccount("comment")}>
-          <MessageCircle size={17} aria-hidden />
-          Viết bình luận
-        </Button>
-      ) : (
+      {
         <>
           {q.isPending ? (
             <Skeleton className="h-12" />
@@ -88,7 +83,12 @@ export function TipComments({ tipId, initialCount, onCount }: { tipId: string; i
             </Button>
           ) : null}
 
-          {under16 ? null : (
+          {!viewer.signedIn ? (
+            <Button variant="secondary" size="md" className="self-start" aria-haspopup="dialog" onClick={() => requireAccount("comment")}>
+              <MessageCircle size={17} aria-hidden />
+              Viết bình luận
+            </Button>
+          ) : under16 ? null : (
             <form
               className="flex flex-col gap-2"
               onSubmit={(e) => {
@@ -119,7 +119,7 @@ export function TipComments({ tipId, initialCount, onCount }: { tipId: string; i
                   <Send size={18} aria-hidden />
                 </button>
               </div>
-              {send.error && !ageErrorOf(send.error) ? (
+              {send.error && !ageErrorOf(send.error) && reasonOf(send.error) !== "PHONE_REQUIRED" ? (
                 <p role="alert" className="text-meta text-danger">
                   {errorText(send.error, "Chưa gửi được. Thử lại nhé.")}
                 </p>
@@ -127,7 +127,7 @@ export function TipComments({ tipId, initialCount, onCount }: { tipId: string; i
             </form>
           )}
         </>
-      )}
+      }
     </section>
   );
 }

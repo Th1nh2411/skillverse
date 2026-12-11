@@ -1,3 +1,4 @@
+import { FoundingMark } from "@/components/community/founding-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Clock, Lightbulb, Plus, ShieldAlert, TriangleAlert, Video } from "lucide-react";
@@ -43,7 +44,8 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         <p className="text-meta text-muted">
           <Link href={`/u/${p.author.handle}`} className="font-semibold text-text hover:underline">
             {p.author.displayName}
-          </Link>{" "}
+          </Link>
+          {p.author.isFounding ? <FoundingMark size={13} className="ml-1 inline-block align-[-2px]" /> : null}{" "}
           đề xuất {timeAgo(p.createdAt)}
         </p>
         <p className={`text-sm font-semibold ${st.tone}`}>{st.label}</p>

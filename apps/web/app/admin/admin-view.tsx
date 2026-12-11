@@ -18,6 +18,7 @@ import { timeAgo } from "@/lib/time";
 import { milestoneName } from "@/lib/milestone";
 import { useTRPC } from "@/lib/trpc";
 import { FoundingAdmin } from "@/components/community/founding-admin";
+import { FoundingMark } from "@/components/community/founding-mark";
 import { FeaturesAdmin } from "@/components/community/features-admin";
 import { MetricsPanel } from "./metrics";
 
@@ -408,7 +409,8 @@ function ProposalCard({ p }: { p: SkillProposal }) {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 className="text-body font-bold leading-snug">{p.title}</h2>
           <span className="tabular text-meta font-normal text-muted">
-            {p.author.displayName}, {p.supportCount} người ủng hộ
+            {p.author.displayName}
+            {p.author.isFounding ? <FoundingMark size={12} className="mx-1 inline-block align-[-2px]" /> : null}, {p.supportCount} người ủng hộ
           </span>
         </span>
         <ChevronRight size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />

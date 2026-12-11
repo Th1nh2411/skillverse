@@ -30,10 +30,11 @@ export function BottomNav() {
   const onNotifications = pathname === "/notifications";
   // Số chưa đọc: hỏi lại mỗi khi đổi màn; đang ở màn Thông báo thì coi như đã xem.
   const enabled = viewer.signedIn && !onNotifications;
+  // Chỉ lấy con số (`notification.unreadCount`, D119), không kéo cả danh sách thông báo ở mọi màn.
   const { data: unreadCount, refetch } = useQuery({
-    ...trpc.notification.list.queryOptions({}),
+    ...trpc.notification.unreadCount.queryOptions(),
     enabled,
-    select: (d) => d.unreadCount,
+    select: (d) => d.count,
   });
   useEffect(() => {
     if (enabled) void refetch({ cancelRefetch: false });

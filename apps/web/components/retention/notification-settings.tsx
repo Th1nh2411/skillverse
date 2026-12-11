@@ -131,20 +131,30 @@ export function NotificationSettings() {
 
   return (
     <div className="flex flex-col px-5 pt-3">
-      <SwitchRow
-        icon={Mail}
-        label="Email hoạt động"
-        hint="Có người xem video, lưu mẹo, bình luận"
-        checked={p.emailActivity}
-        onChange={(v) => update.mutate({ emailActivity: v })}
-      />
-      <SwitchRow
-        icon={Newspaper}
-        label="Bản tin tuần"
-        hint="Chủ nhật, theo kỹ năng bạn chọn"
-        checked={p.emailDigest}
-        onChange={(v) => update.mutate({ emailDigest: v })}
-      />
+      {p.hasEmail ? (
+        <>
+          <SwitchRow
+            icon={Mail}
+            label="Email hoạt động"
+            hint="Có người xem video, lưu mẹo, bình luận"
+            checked={p.emailActivity}
+            onChange={(v) => update.mutate({ emailActivity: v })}
+          />
+          <SwitchRow
+            icon={Newspaper}
+            label="Bản tin tuần"
+            hint="Chủ nhật, theo kỹ năng bạn chọn"
+            checked={p.emailDigest}
+            onChange={(v) => update.mutate({ emailDigest: v })}
+          />
+        </>
+      ) : (
+        // Tài khoản Zalo / Facebook không có email (D114): không có gì để bật, chỉ nói ngắn gọn vì sao.
+        <p data-no-email className="flex min-h-14 items-center gap-3 border-b border-border py-2 text-sm text-muted">
+          <Mail size={20} className="shrink-0" aria-hidden />
+          Tài khoản này chưa có email nên bạn nhận tin qua thông báo trong ứng dụng.
+        </p>
+      )}
       {support === "inapp" && pushAvailable ? <InAppBanner action="install" className="my-2" /> : null}
       {pushAvailable && support !== "inapp" ? (
         <>
